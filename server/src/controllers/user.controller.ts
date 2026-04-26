@@ -1,0 +1,174 @@
+import bcrypt from 'bcrypt';
+import { Response } from 'express';
+import { db } from '../db/db';
+import { projects, tasks, users, workspaces, workspaceMembers } from '../db/schema';
+import { and, eq, inArray, ne } from 'drizzle-orm';
+import { AuthRequest } from "../middleware/auth.middleware";
+import {
+    ok,
+    badRequest,
+    unauthorized,
+    notFound,
+    internalServerError,
+} from '../utils/httpResponses';
+import { validateRequiredFields } from '../utils/fieldValidator';
+
+const excludePassword = (user: any) => {
+    const { passwordHash, ...userWithoutPassword } = user;
+    return userWithoutPassword;
+}
+
+export const getCurrentUser = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+
+        if (!user) {
+            notFound(res, "User not found");
+            return;
+        }
+
+        ok(res, excludePassword(user));
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}
+
+export const updateProfile = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const missingFields = validateRequiredFields(
+            req.body || {},
+            ['name']
+        );
+        if (missingFields) {
+            badRequest(res, missingFields);
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+        const { name, role, email } = req.body;
+
+        if (email) {
+            const [existingUser] = await db
+                .select({ id: users.id })
+                .from(users)
+                .where(and(eq(users.email, email), ne(users.id, userId)))
+                .limit(1);
+
+            if (existingUser) {
+                badRequest(res, 'Email is already in use');
+                return;
+            }
+        }
+
+        const [updatedUser] = await db
+            .update(users)
+            .set({ name, role, email })
+            .where(eq(users.id, userId))
+            .returning();
+
+        ok(res, excludePassword(updatedUser));
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}
+
+export const updatePassword = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const missingFields = validateRequiredFields(
+            req.body || {},
+            ['oldPassword', 'newPassword']
+        );
+        if (missingFields) {
+            badRequest(res, missingFields);
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+        const { oldPassword, newPassword } = req.body;
+
+        const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+        if (!user) {
+            notFound(res, "User not found");
+            return;
+        }
+
+        const isMatch = await bcrypt.compare(oldPassword, user.passwordHash);
+        if (!isMatch) {
+            badRequest(res, "Invalid current password");
+            return;
+        }
+
+        const saltRounds = 10;
+        const newHash = await bcrypt.hash(newPassword, saltRounds);
+
+        await db.update(users).set({ passwordHash: newHash }).where(eq(users.id, userId))
+
+        ok(res, {
+            message: "Password updated successfully"
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}
+
+export const deleteAccount = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        await db.transaction(async (tx) => {
+            const ownedWorkspaces = await tx
+                .select({ id: workspaces.id })
+                .from(workspaces)
+                .where(eq(workspaces.ownerId, userId));
+
+            const ownedWorkspaceIds = ownedWorkspaces.map((workspace) => workspace.id);
+
+            if (ownedWorkspaceIds.length > 0) {
+                const ownedProjects = await tx
+                    .select({ id: projects.id })
+                    .from(projects)
+                    .where(inArray(projects.workspaceId, ownedWorkspaceIds));
+
+                const ownedProjectIds = ownedProjects.map((project) => project.id);
+
+                if (ownedProjectIds.length > 0) {
+                    await tx.delete(tasks).where(inArray(tasks.projectId, ownedProjectIds));
+                }
+
+                await tx.delete(projects).where(inArray(projects.workspaceId, ownedWorkspaceIds));
+                await tx.delete(workspaceMembers).where(inArray(workspaceMembers.workspaceId, ownedWorkspaceIds));
+                await tx.delete(workspaces).where(inArray(workspaces.id, ownedWorkspaceIds));
+            }
+
+            await tx.delete(workspaceMembers).where(eq(workspaceMembers.userId, userId));
+            await tx.delete(tasks).where(eq(tasks.assigneeId, userId));
+            await tx.delete(users).where(eq(users.id, userId));
+        });
+
+        res.clearCookie('token');
+
+        ok(res, {
+            message: "Password updated successfully"
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}

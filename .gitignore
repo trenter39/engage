@@ -1,0 +1,16 @@
+node_modules
+dist
+*.log
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+client/node_modules
+client/dist
+server/node_modules
+server/.env
+server/.env.local
+server/.env.development
+server/.env.production
+server/.env.test

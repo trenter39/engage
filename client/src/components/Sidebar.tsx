@@ -1,0 +1,289 @@
+import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight, PanelRightClose } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { CreateWorkspaceModal, InvitePeopleModal } from './modals/workspace';
+import { CreateProjectModal, EditProjectModal } from './modals/project';
+import { type Project, type Workspace } from '../types/domain';
+import { PROJECTS_UPDATED_EVENT, WORKSPACES_UPDATED_EVENT } from '../constants/events';
+import { useSidebarWorkspaces } from '../hooks/useSidebarWorkspaces';
+import { useSidebarProjects } from '../hooks/useSidebarProjects';
+import { SidebarHeader } from './sidebar/SidebarHeader';
+import { WorkspaceDropdown } from './sidebar/WorkspaceDropdown';
+import { WorkspaceMenu } from './sidebar/WorkspaceMenu';
+import { ProjectsList } from './sidebar/ProjectsList';
+import { SidebarBottomNav } from './sidebar/SidebarBottomNav';
+
+export const Sidebar = () => {
+    const { workspaceId, projectId } = useParams<{ workspaceId: string; projectId: string }>();
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    // Initialize workspace hook with route param
+    const {
+        workspaces,
+        activeWorkspaceId,
+        activeWorkspace,
+        setActiveWorkspaceId,
+        fetchWorkspaces,
+        addWorkspace,
+    } = useSidebarWorkspaces(workspaceId ? Number(workspaceId) : undefined);
+
+    // Initialize projects hook
+    const {
+        projects,
+        isLoadingProjects,
+        fetchProjects,
+        handleDeleteProject: deleteProjectHandler,
+    } = useSidebarProjects();
+
+    // UI States
+    const [isWorkspaceSectionOpen, setIsWorkspaceSectionOpen] = useState(true);
+    const [isProjectsSectionOpen, setIsProjectsSectionOpen] = useState(true);
+    const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(false);
+
+    // Project state management
+    const [activeProjectId, setActiveProjectId] = useState<number | null>(projectId ? Number(projectId) : null);
+
+    // Modal states
+    const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
+    const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+    const [isEditProjectModalOpen, setIsEditProjectModalOpen] = useState(false);
+    const [editingProject, setEditingProject] = useState<Project | null>(null);
+
+    // Refresh workspaces on global event
+    useEffect(() => {
+        const handleWorkspacesUpdated = () => {
+            fetchWorkspaces();
+        };
+
+        window.addEventListener(WORKSPACES_UPDATED_EVENT, handleWorkspacesUpdated);
+        return () => window.removeEventListener(WORKSPACES_UPDATED_EVENT, handleWorkspacesUpdated);
+    }, [fetchWorkspaces]);
+
+    // Refresh projects on global event
+    useEffect(() => {
+        const handleProjectsUpdated = (event: Event) => {
+            if (!activeWorkspaceId) return;
+
+            const customEvent = event as CustomEvent<{ workspaceId?: number }>;
+            const updatedWorkspaceId = customEvent.detail?.workspaceId;
+
+            if (!updatedWorkspaceId || updatedWorkspaceId === activeWorkspaceId) {
+                fetchProjects(activeWorkspaceId);
+            }
+        };
+
+        window.addEventListener(PROJECTS_UPDATED_EVENT, handleProjectsUpdated);
+        return () => window.removeEventListener(PROJECTS_UPDATED_EVENT, handleProjectsUpdated);
+    }, [activeWorkspaceId, fetchProjects]);
+
+    // Load projects when workspace changes
+    useEffect(() => {
+        if (activeWorkspaceId) {
+            setActiveProjectId(null);
+            setIsEditProjectModalOpen(false);
+            setEditingProject(null);
+            fetchProjects(activeWorkspaceId);
+        } else {
+            setActiveProjectId(null);
+            setIsEditProjectModalOpen(false);
+            setEditingProject(null);
+        }
+    }, [activeWorkspaceId, fetchProjects]);
+
+    // Keep route param in sync
+    useEffect(() => {
+        if (projectId) {
+            setActiveProjectId(Number(projectId));
+        } else {
+            setActiveProjectId(null);
+        }
+    }, [projectId]);
+
+    useEffect(() => {
+        if (workspaceId) {
+            setActiveWorkspaceId(Number(workspaceId));
+        }
+    }, [workspaceId, setActiveWorkspaceId]);
+
+    const handleSelectWorkspace = (id: number) => {
+        setActiveWorkspaceId(id);
+        setActiveProjectId(null);
+        setIsWorkspaceSectionOpen(true);
+        setIsProjectsSectionOpen(true);
+        setIsWorkspaceDropdownOpen(false);
+        navigate(`/workspace/${id}/dashboard`);
+    };
+
+    const handleWorkspaceCreated = (workspace: Workspace) => {
+        addWorkspace({ id: workspace.id, name: workspace.name });
+        handleSelectWorkspace(workspace.id);
+    };
+
+    const handleOpenEditProjectModal = (project: Project) => {
+        setEditingProject(project);
+        setIsEditProjectModalOpen(true);
+    };
+
+    const handleCloseEditProjectModal = () => {
+        setIsEditProjectModalOpen(false);
+        setEditingProject(null);
+    };
+
+    const handleProjectUpdated = (updatedProject: Project) => {
+        handleCloseEditProjectModal();
+
+        window.dispatchEvent(
+            new CustomEvent(PROJECTS_UPDATED_EVENT, {
+                detail: { workspaceId: updatedProject.workspaceId },
+            })
+        );
+
+        if (activeProjectId === updatedProject.id && activeWorkspaceId) {
+            navigate(`/workspace/${activeWorkspaceId}/project/${updatedProject.id}`);
+        }
+    };
+
+    const handleProjectCreated = (project: Project) => {
+        setIsProjectModalOpen(false);
+
+        window.dispatchEvent(
+            new CustomEvent(PROJECTS_UPDATED_EVENT, {
+                detail: { workspaceId: project.workspaceId },
+            })
+        );
+
+        if (project.workspaceId === activeWorkspaceId) {
+            navigate(`/workspace/${project.workspaceId}/project/${project.id}`);
+        }
+    };
+
+    const handleProjectSelect = (projectId: number) => {
+        setActiveProjectId(projectId);
+        navigate(`/workspace/${activeWorkspaceId}/project/${projectId}`);
+    };
+
+    return (
+        <>
+            {isCollapsed && (
+                <button
+                    type="button"
+                    className="fixed left-0 top-1/2 z-50 -translate-y-1/2 rounded-r-lg border border-l-0 border-gray-200 bg-white px-2.5 py-3 text-gray-500 shadow-lg hover:text-black md:hidden"
+                    onClick={() => setIsCollapsed(false)}
+                    aria-label="Open sidebar">
+                    <PanelRightClose size={18} />
+                </button>
+            )}
+
+            <aside
+                className={`${
+                    isCollapsed
+                        ? 'md:w-18 max-md:hidden'
+                        : 'fixed inset-y-0 left-0 z-50 w-60 max-w-[85vw] shadow-xl md:static md:z-auto md:w-60 md:max-w-none md:shadow-none'
+                } flex h-screen flex-col border-r border-gray-200 bg-white px-3 py-4 font-sans transition-[width,transform] duration-300`}>
+
+                <SidebarHeader isCollapsed={isCollapsed} onToggleCollapse={() => setIsCollapsed((prev) => !prev)} />
+
+            {!isCollapsed && (
+                <>
+                    <WorkspaceDropdown
+                        workspaces={workspaces}
+                        activeWorkspace={activeWorkspace}
+                        isOpen={isWorkspaceDropdownOpen}
+                        onOpenChange={setIsWorkspaceDropdownOpen}
+                        onSelectWorkspace={handleSelectWorkspace}
+                        onAddWorkspace={() => {
+                            setIsWorkspaceDropdownOpen(false);
+                            setIsWorkspaceModalOpen(true);
+                        }}
+                    />
+
+                    <nav className="flex-1 overflow-y-auto overflow-x-hidden space-y-6">
+                        {activeWorkspaceId && (
+                            <>
+                                {/* Workspace Menu Section Header */}
+                                <div className="mb-1.5">
+                                    <button
+                                        onClick={() => setIsWorkspaceSectionOpen((prev) => !prev)}
+                                        className="w-full flex items-center gap-1.5 m-auto px-1 mb-1.5 text-[#5B5B5B] hover:text-black hover:cursor-pointer transition">
+                                        <span className="text-sm font-medium">Workspace</span>
+                                        {isWorkspaceSectionOpen ? (
+                                            <ChevronDown size={15} />
+                                        ) : (
+                                            <ChevronRight size={15} />
+                                        )}
+                                    </button>
+
+                                    {isWorkspaceSectionOpen && (
+                                        <WorkspaceMenu
+                                            activeWorkspaceId={activeWorkspaceId}
+                                            isOpen={true}
+                                            currentPathname={location.pathname}
+                                            onDashboardClick={() => navigate(`/workspace/${activeWorkspaceId}/dashboard`)}
+                                            onInviteClick={() => setIsInviteModalOpen(true)}
+                                        />
+                                    )}
+                                </div>
+
+                                {/* Projects Section */}
+                                <ProjectsList
+                                    projects={projects}
+                                    activeProjectId={activeProjectId}
+                                    isLoading={isLoadingProjects}
+                                    isOpen={isProjectsSectionOpen}
+                                    onToggle={() => setIsProjectsSectionOpen((prev) => !prev)}
+                                    onProjectSelect={handleProjectSelect}
+                                    onAddProject={() => setIsProjectModalOpen(true)}
+                                    onEditProject={handleOpenEditProjectModal}
+                                    onDeleteProject={async (project) => {
+                                        await deleteProjectHandler(project);
+                                        if (activeProjectId === project.id && activeWorkspaceId) {
+                                            setActiveProjectId(null);
+                                            navigate(`/workspace/${activeWorkspaceId}/dashboard`);
+                                        }
+                                    }}
+                                />
+                            </>
+                        )}
+                    </nav>
+
+                    <SidebarBottomNav
+                        currentPathname={location.pathname}
+                        onAccountClick={() => navigate('/account')}
+                    />
+                </>
+            )}
+
+            {/* Modals */}
+            <CreateWorkspaceModal
+                isOpen={isWorkspaceModalOpen}
+                onClose={() => setIsWorkspaceModalOpen(false)}
+                onCreated={handleWorkspaceCreated}
+            />
+
+            <CreateProjectModal
+                isOpen={isProjectModalOpen}
+                onClose={() => setIsProjectModalOpen(false)}
+                workspaceId={activeWorkspaceId}
+                onCreated={handleProjectCreated}
+            />
+
+            <EditProjectModal
+                isOpen={isEditProjectModalOpen}
+                onClose={handleCloseEditProjectModal}
+                project={editingProject}
+                onUpdated={handleProjectUpdated}
+            />
+
+            <InvitePeopleModal
+                isOpen={isInviteModalOpen}
+                onClose={() => setIsInviteModalOpen(false)}
+                workspaceId={activeWorkspaceId}
+                workspaceName={activeWorkspace?.name}
+            />
+            </aside>
+        </>
+    );
+};
