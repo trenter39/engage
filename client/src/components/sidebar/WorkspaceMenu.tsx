@@ -6,12 +6,13 @@ interface WorkspaceMenuProps {
     isOpen: boolean;
     currentPathname: string;
     onDashboardClick: () => void;
+    onMembersClick: () => void;
     onInviteClick: () => void;
 }
 
 export const WorkspaceMenu = ({
     activeWorkspaceId, isOpen, currentPathname,
-    onDashboardClick, onInviteClick,
+    onDashboardClick, onMembersClick, onInviteClick,
 }: WorkspaceMenuProps) => {
     if (!activeWorkspaceId || !isOpen) return null;
 
@@ -25,7 +26,12 @@ export const WorkspaceMenu = ({
                     isActive={currentPathname === `/workspace/${activeWorkspaceId}/dashboard`}
                     onClick={onDashboardClick}
                 />
-                <NavItem icon={<UsersRound size={15} />} label="Members" />
+                <NavItem
+                    icon={<UsersRound size={15} />}
+                    label="Members"
+                    isActive={currentPathname === `/workspace/${activeWorkspaceId}/members`}
+                    onClick={onMembersClick}
+                />
                 <NavItem
                     icon={<LinkIcon size={15} />}
                     label="Invite"

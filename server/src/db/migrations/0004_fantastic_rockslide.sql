@@ -1,0 +1,2 @@
+ALTER TABLE "workspace_members" ADD COLUMN "role" varchar(50) DEFAULT 'member' NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "workspace_members_workspace_user_unique" ON "workspace_members" USING btree ("workspace_id","user_id");

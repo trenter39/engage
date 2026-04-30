@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
-import { MoreHorizontal, CalendarX, Trash2, Pencil } from 'lucide-react';
+import { MoreHorizontal, CalendarX, Trash2, Pencil, CircleUserRound } from 'lucide-react';
 import { type TaskCardProps } from './types';
 import { EditTaskModal } from './modals/task';
 
-export const TaskCard = ({ task, index, onUpdated, onDeleted }: TaskCardProps) => {
+export const TaskCard = ({ task, index, onUpdated, onDeleted, workspaceId }: TaskCardProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
     const priorityStyles = {
+        none: 'bg-gray-100 text-gray-600',
         low: 'bg-green-100 text-green-700',
         medium: 'bg-yellow-100 text-yellow-700',
         high: 'bg-red-100 text-red-700',
     };
+
+    const priorityLabel = task.priority === 'none' ? 'No Priority' : task.priority;
 
     const dateFormatter = useMemo(
         () => new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit' }),
@@ -21,7 +24,21 @@ export const TaskCard = ({ task, index, onUpdated, onDeleted }: TaskCardProps) =
     );
 
     const createdDate = task.createdAt ? dateFormatter.format(new Date(task.createdAt)) : '-';
-    const dueDate = task.dueDate ? dateFormatter.format(new Date(task.dueDate)) : '-';
+    const dueDate = task.dueDate ? dateFormatter.format(new Date(task.dueDate)) : 'No due date';
+
+    const getAssigneeInitials = (name: string | null | undefined): string => {
+        if (!name) return 'U';
+        return name
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part: string) => part[0]?.toUpperCase())
+            .join('') || 'U';
+    };
+
+    const projectKeyDisplay = task.projectKeyPrefix && task.taskNumber
+        ? `${task.projectKeyPrefix}-${task.taskNumber}`
+        : '-';
 
     const openEditModal = () => {
         setIsMenuOpen(false);
@@ -57,11 +74,25 @@ export const TaskCard = ({ task, index, onUpdated, onDeleted }: TaskCardProps) =
                         {...provided.dragHandleProps}
                         className="bg-white p-4 rounded-xl shadow-sm border border-gray-200/60 mb-3 hover:border-gray-300 transition-colors group cursor-grab active:cursor-grabbing">
 
-                        {/* Header */}
+                        {/* Top Row: Key Prefix Badge and Action Menu */}
                         <div className="flex justify-between items-start mb-1.5">
-                            <h4 className="font-semibold text-black text-sm leading-snug pr-4">
-                                {task.title}
-                            </h4>
+                            {/* Assignee Badge and Priority */}
+                            <div className="flex items-center gap-2 mb-2">
+                                <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded">
+                                    {projectKeyDisplay}
+                                </span>
+                                <span className={`text-xs font-bold uppercase px-2 py-1 rounded ${priorityStyles[task.priority]}`}>
+                                    {priorityLabel}
+                                </span>
+                                {task.assigneeId && task.assigneeName ? (
+                                    <div className="w-6 h-6 rounded-full bg-gray-300 text-gray-800 flex items-center justify-center text-[10px] font-semibold shrink-0">
+                                        {getAssigneeInitials(task.assigneeName)}
+                                    </div>
+                                ) : (
+                                    <CircleUserRound size={18} className="text-gray-400 shrink-0" />
+                                )}
+                            </div>
+
                             <div ref={menuContainerRef} className="relative">
                                 <button
                                     type="button"
@@ -94,20 +125,18 @@ export const TaskCard = ({ task, index, onUpdated, onDeleted }: TaskCardProps) =
                             </div>
                         </div>
 
-                        {/* Description */}
+                        {/* Title */}
+                        <h4 className="font-semibold text-black text-sm leading-snug mb-1.5">
+                            {task.title}
+                        </h4>
+
                         {task.description && (
-                            <p className="text-sm text-gray-500 line-clamp-2 mb-2">
+                            <p className="text-sm text-gray-500 line-clamp-2 mb-1.5">
                                 {task.description}
                             </p>
                         )}
 
-                        {/* Priority Badge */}
-                        <div className="mb-2">
-                            <span className={`text-xs font-bold uppercase px-2 py-1 rounded ${priorityStyles[task.priority]}`}>
-                                {task.priority}
-                            </span>
-                        </div>
-
+                        {/* Footer: Dates */}
                         <div className="flex items-center justify-between text-sm text-gray-500">
                             <span>Created {createdDate}</span>
                             <div className="flex items-center gap-1 font-medium text-[#5B5B5B]">
@@ -126,6 +155,7 @@ export const TaskCard = ({ task, index, onUpdated, onDeleted }: TaskCardProps) =
                     setIsMenuOpen(false);
                 }}
                 task={task}
+                workspaceId={workspaceId}
                 onUpdated={onUpdated}
             />
         </>

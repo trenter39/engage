@@ -7,6 +7,7 @@ import { AccountPage } from './pages/AccountPage';
 import { FirstWorkspacePage } from './pages/FirstWorkspacePage';
 import { JoinWorkspacePage } from './pages/JoinWorkspacePage';
 import { DashboardPage } from './pages/DashboardPage';
+import { WorkspaceMembersPage } from './pages/WorkspaceMembersPage';
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
         <Route element={<MainLayout />}>
           <Route path='/account' element={<AccountPage />} />
           <Route path="/workspace/:workspaceId/dashboard" element={<DashboardPage />} />
+          <Route path="/workspace/:workspaceId/members" element={<WorkspaceMembersPage />} />
           <Route path='/workspace/:workspaceId/project/:projectId' element={<ProjectPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" />} />

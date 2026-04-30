@@ -4,7 +4,8 @@ import {
     varchar,
     timestamp,
     integer,
-    text
+    text,
+    uniqueIndex
 } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
@@ -29,25 +30,47 @@ export const workspaceMembers = pgTable('workspace_members', {
     id: serial('id').primaryKey(),
     workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
     userId: integer('user_id').references(() => users.id).notNull(),
+    role: varchar('role', { length: 50 }).notNull().default('member'),
     joinedAt: timestamp('joined_at').defaultNow().notNull(),
-});
+}, (table) => [
+    uniqueIndex('workspace_members_workspace_user_unique').on(table.workspaceId, table.userId),
+]);
 
 export const projects = pgTable('projects', {
     id: serial('id').primaryKey(),
     name: varchar('name', { length: 255 }).notNull(),
     workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+    keyPrefix: varchar('key_prefix', { length: 4 }),
+}, (table) => [
+    uniqueIndex('projects_workspace_key_prefix_unique').on(table.workspaceId, table.keyPrefix),
+]);
 
 export const tasks = pgTable('tasks', {
     id: serial('id').primaryKey(),
     title: varchar('title', { length: 255 }).notNull(),
     description: text('description'),
     status: varchar('status', { length: 50 }).notNull().default('todo'),
-    priority: varchar('priority', { length: 50 }).notNull().default('medium'),
+    startedAt: timestamp('started_at'),
+    resolvedAt: timestamp('resolved_at'),
+    completedById: integer('completed_by_id').references(() => users.id),
+    priority: varchar('priority', { length: 50 }),
     projectId: integer('project_id').references(() => projects.id).notNull(),
     assigneeId: integer('assignee_id').references(() => users.id),
     dueDate: timestamp('due_date'),
+    taskNumber: integer('task_number'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const taskEvents = pgTable('task_events', {
+    id: serial('id').primaryKey(),
+    taskId: integer('task_id').references(() => tasks.id, { onDelete: 'cascade' }).notNull(),
+    actorId: integer('actor_id').references(() => users.id).notNull(),
+    eventType: varchar('event_type', { length: 50 }).notNull(),
+    fromStatus: varchar('from_status', { length: 50 }),
+    toStatus: varchar('to_status', { length: 50 }),
+    fromAssigneeId: integer('from_assignee_id').references(() => users.id),
+    toAssigneeId: integer('to_assignee_id').references(() => users.id),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
 });

@@ -5,24 +5,35 @@ import { TaskCard } from './TaskCard';
 import { useEffect, useState } from 'react';
 import { type KanbanBoardProps } from './types';
 import { CreateTaskModal } from './modals/task';
-import { type Task, type TaskStatus } from '../types/domain';
+import { type Task, type TaskStatus, type Project } from '../types/domain';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 
 const COLUMNS = [
-    { id: 'todo', title: 'To Do' },
+    { id: 'todo', title: 'Todo' },
     { id: 'in_progress', title: 'In Progress' },
     { id: 'done', title: 'Done' }
 ] as const;
 
-export const KanbanBoard = ({ projectId }: KanbanBoardProps) => {
+export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState<TaskStatus>('todo');
+    const [project, setProject] = useState<Project | null>(null);
 
     useEffect(() => {
         setTasks([]);
+        fetchProject();
         fetchTasks();
     }, [projectId]);
+
+    const fetchProject = async () => {
+        try {
+            const response = await api.get(`/projects/${projectId}`);
+            setProject(response.data.project);
+        } catch (error) {
+            console.error('Error fetching project');
+        }
+    };
 
     const fetchTasks = async () => {
         try {
@@ -39,11 +50,21 @@ export const KanbanBoard = ({ projectId }: KanbanBoardProps) => {
     };
 
     const handleTaskCreated = (newTask: Task) => {
-        setTasks((prev) => [...prev, newTask]);
+        // Enrich the newly created task with project keyPrefix
+        const enrichedTask: Task = {
+            ...newTask,
+            projectKeyPrefix: project?.keyPrefix,
+        };
+        setTasks((prev) => [...prev, enrichedTask]);
     };
 
     const handleTaskUpdated = (updatedTask: Task) => {
-        setTasks((prev) => prev.map((task) => (task.id === updatedTask.id ? updatedTask : task)));
+        // Preserve project keyPrefix when updating
+        const enrichedTask: Task = {
+            ...updatedTask,
+            projectKeyPrefix: updatedTask.projectKeyPrefix || project?.keyPrefix,
+        };
+        setTasks((prev) => prev.map((task) => (task.id === enrichedTask.id ? enrichedTask : task)));
     };
 
     const handleTaskDeleted = async (taskId: number) => {
@@ -120,6 +141,7 @@ export const KanbanBoard = ({ projectId }: KanbanBoardProps) => {
                                                         index={index}
                                                         onUpdated={handleTaskUpdated}
                                                         onDeleted={handleTaskDeleted}
+                                                        workspaceId={workspaceId}
                                                     />
                                                 ))}
                                             {provided.placeholder}
@@ -136,6 +158,7 @@ export const KanbanBoard = ({ projectId }: KanbanBoardProps) => {
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 projectId={projectId}
+                workspaceId={workspaceId}
                 initialStatus={selectedStatus}
                 onCreated={handleTaskCreated}
             />

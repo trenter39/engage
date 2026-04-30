@@ -22,6 +22,41 @@
       "when": 1776859214298,
       "tag": "0002_right_vivisector",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1777154400000,
+      "tag": "0003_bright_vanguard",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1777214347257,
+      "tag": "0004_fantastic_rockslide",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1777400000000,
+      "tag": "0005_resolved_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1777400001000,
+      "tag": "0006_task_productivity_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1777448136905,
+      "tag": "0007_cooing_firebrand",
+      "breakpoints": true
     }
   ]
 }

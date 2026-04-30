@@ -76,7 +76,7 @@ export const CreateProjectModal = ({ isOpen, onClose, workspaceId, onCreated }: 
                     {/* Required project name */}
                     <input
                         type="text"
-                        placeholder="Project Name"
+                        placeholder="Project name"
                         className="w-full h-11 px-4 border border-gray-200 rounded-lg outline-none focus:border-gray-400 placeholder:text-gray-400"
                         value={projectName}
                         onChange={(e) => setProjectName(e.target.value)}

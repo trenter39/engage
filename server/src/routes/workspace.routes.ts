@@ -3,11 +3,14 @@ import {
     createWorkspace,
     getUserWorkspaces,
     getWorkspace,
-    getWorkspaceUsers,
     updateWorkspace,
     deleteWorkspace,
     joinWorkspace,
-    leaveWorkspace
+    leaveWorkspace,
+    getWorkspaceMembers,
+    updateWorkspaceMemberRole,
+    removeWorkspaceMember,
+    transferWorkspaceOwnership
 } from '../controllers/workspace.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 
@@ -17,7 +20,10 @@ router.use(authenticateToken);
 
 router.post('/', createWorkspace);
 router.get('/', getUserWorkspaces);
-router.get('/:id/users', getWorkspaceUsers);
+router.get('/:id/members', getWorkspaceMembers);
+router.patch('/:id/members/:memberUserId/role', updateWorkspaceMemberRole);
+router.delete('/:id/members/:memberUserId', removeWorkspaceMember);
+router.post('/:id/transfer-ownership', transferWorkspaceOwnership);
 router.get('/:id', getWorkspace);
 router.put('/:id', updateWorkspace);
 router.delete('/:id', deleteWorkspace);

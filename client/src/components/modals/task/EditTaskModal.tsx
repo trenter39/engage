@@ -1,43 +1,149 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
-import { useEffect, useState, type SubmitEvent } from 'react';
-import { Pencil, X } from 'lucide-react';
-import { type TaskPriority } from '../../../types/domain';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import {
+    Calendar,
+    Check,
+    CircleUserRound,
+    Loader2,
+    Pencil,
+    X,
+    CalendarX2,
+} from 'lucide-react';
+import { type TaskPriority, type TaskStatus } from '../../../types/domain';
 import { type EditTaskModalProps } from '../../types';
+import { DatePickerModal } from './DatePickerModal';
+import { formatDateDisplay } from '../../../utils/dateHelpers';
+import { DUE_DATE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS, type WorkspaceAssigneeOption } from './taskModalOptions.ts';
 
-export const EditTaskModal = ({ isOpen, onClose, task, onUpdated }: EditTaskModalProps) => {
-    // Form state for task fields and submit status
+export const EditTaskModal = ({ isOpen, onClose, task, workspaceId, onUpdated }: EditTaskModalProps) => {
     const [title, setTitle] = useState(task.title);
     const [description, setDescription] = useState(task.description ?? '');
+    const [status, setStatus] = useState<TaskStatus>(task.status);
     const [priority, setPriority] = useState<TaskPriority>(task.priority);
+    const [assignees, setAssignees] = useState<WorkspaceAssigneeOption[]>([]);
+    const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(task.assigneeId ?? null);
     const [dueDate, setDueDate] = useState(task.dueDate ? task.dueDate.slice(0, 10) : '');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
+    const [isPriorityMenuOpen, setIsPriorityMenuOpen] = useState(false);
+    const [isAssigneeMenuOpen, setIsAssigneeMenuOpen] = useState(false);
+    const [isDueDateMenuOpen, setIsDueDateMenuOpen] = useState(false);
+    const [isDatePickerModalOpen, setIsDatePickerModalOpen] = useState(false);
+    const [isAssigneesLoading, setIsAssigneesLoading] = useState(false);
+    const statusMenuRef = useRef<HTMLDivElement | null>(null);
+    const priorityMenuRef = useRef<HTMLDivElement | null>(null);
+    const assigneeMenuRef = useRef<HTMLDivElement | null>(null);
+    const dueDateMenuRef = useRef<HTMLDivElement | null>(null);
 
-    // Fetch task info
     useEffect(() => {
         if (!isOpen) return;
         setTitle(task.title);
         setDescription(task.description ?? '');
+        setStatus(task.status);
         setPriority(task.priority);
+        setSelectedAssigneeId(task.assigneeId ?? null);
         setDueDate(task.dueDate ? task.dueDate.slice(0, 10) : '');
+        setIsStatusMenuOpen(false);
+        setIsPriorityMenuOpen(false);
+        setIsAssigneeMenuOpen(false);
+        setIsDueDateMenuOpen(false);
+        setIsDatePickerModalOpen(false);
     }, [isOpen, task]);
 
-    // Submit form and edit a task via API
+    useEffect(() => {
+        if (!isOpen || !workspaceId) {
+            setAssignees([]);
+            return;
+        }
+
+        let isActive = true;
+
+        const fetchAssignees = async () => {
+            setIsAssigneesLoading(true);
+            try {
+                const response = await api.get<{ users?: WorkspaceAssigneeOption[] }>(`/workspaces/${workspaceId}/members?view=assignee`);
+                if (!isActive) return;
+                setAssignees(response.data.users ?? []);
+            } catch (error) {
+                if (!isActive) return;
+                setAssignees([]);
+                toast.error('Failed to load assignees');
+            } finally {
+                if (isActive) {
+                    setIsAssigneesLoading(false);
+                }
+            }
+        };
+
+        fetchAssignees();
+
+        return () => {
+            isActive = false;
+        };
+    }, [isOpen, workspaceId]);
+
+    useEffect(() => {
+        if (!isStatusMenuOpen && !isPriorityMenuOpen && !isAssigneeMenuOpen && !isDueDateMenuOpen) return;
+
+        const handlePointerDown = (event: MouseEvent) => {
+            const target = event.target as Node;
+
+            if (!statusMenuRef.current?.contains(target)) {
+                setIsStatusMenuOpen(false);
+            }
+
+            if (!priorityMenuRef.current?.contains(target)) {
+                setIsPriorityMenuOpen(false);
+            }
+
+            if (!assigneeMenuRef.current?.contains(target)) {
+                setIsAssigneeMenuOpen(false);
+            }
+
+            if (!dueDateMenuRef.current?.contains(target)) {
+                setIsDueDateMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handlePointerDown);
+        return () => document.removeEventListener('mousedown', handlePointerDown);
+    }, [isStatusMenuOpen, isPriorityMenuOpen, isAssigneeMenuOpen, isDueDateMenuOpen]);
+
+    const statusOption = STATUS_OPTIONS.find((option) => option.value === status) ?? STATUS_OPTIONS[0];
+    const priorityOption = PRIORITY_OPTIONS.find((option) => option.value === priority) ?? PRIORITY_OPTIONS[0];
+    const selectedAssignee = assignees.find((assignee) => assignee.id === selectedAssigneeId) ?? null;
+    const selectedAssigneeLabel = selectedAssignee?.name ?? 'Unassigned';
+    const selectedDueDateLabel = dueDate ? formatDateDisplay(dueDate) : 'Due date';
+
+    const getRoleLabel = (member: WorkspaceAssigneeOption) => {
+        if (member.isOwner) return 'Owner';
+        if (member.role === 'admin') return 'Admin';
+        return 'Member';
+    };
+
     const handleSubmit = async (e: SubmitEvent) => {
         e.preventDefault();
         if (!title.trim()) return;
 
         setIsSubmitting(true);
         try {
-            const payload = {
+            const response = await api.put(`/tasks/${task.id}`, {
                 title: title.trim(),
                 description: description.trim() || null,
+                status,
                 priority,
+                assigneeId: selectedAssigneeId,
                 dueDate: dueDate || null,
-            };
-            const response = await api.put(`/tasks/${task.id}`, payload);
+            });
 
-            onUpdated({ ...task, ...response.data.task });
+            const updatedTask = {
+                ...task,
+                ...response.data.task,
+                assigneeName: selectedAssignee?.name || null
+            };
+
+            onUpdated(updatedTask);
             toast.success('Task successfully updated');
             handleClose();
         } catch (error) {
@@ -47,7 +153,6 @@ export const EditTaskModal = ({ isOpen, onClose, task, onUpdated }: EditTaskModa
         }
     };
 
-    // Close the modal
     const handleClose = () => {
         if (isSubmitting) return;
         onClose();
@@ -56,90 +161,302 @@ export const EditTaskModal = ({ isOpen, onClose, task, onUpdated }: EditTaskModa
     if (!isOpen) return null;
 
     return (
-        // Backdrop overlay, clicking it closes the modal
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4"
             onClick={handleClose}>
-            {/* Modal container; prevent clicks inside the modal from closing it */}
             <div
-                className="w-full max-w-125 rounded-xl bg-white shadow-xl"
+                className="w-full max-w-125 rounded-xl bg-white shadow-[0_24px_80px_rgba(15,23,42,0.18)]"
                 onClick={(e) => e.stopPropagation()}>
-                {/* Header with title and close button */}
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
-                    <h1 className="text-[16px] font-semibold text-black flex items-center gap-1.5">
-                        <Pencil size={15} />
+                    <h1 className="flex items-center gap-2 text-[16px] font-semibold text-black">
+                        <Pencil size={16} />
                         Edit task
                     </h1>
                     <button
                         type="button"
                         onClick={handleClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close edit task modal">
+                        aria-label="Close task modal">
                         <X size={17} />
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="px-6 pb-6">
-                    {/* Helper text */}
-                    <p className="max-w-87.5 text-[16px] text-[#5B5B5B] mb-5">
-                        Update task details and save your changes.
+                    <p className="mb-5 max-w-90 text-[15px] leading-6 text-[#5B5B5B]">
+                        Modify the task details and update the options below to save your changes.
                     </p>
 
                     <div className="space-y-3">
-                        {/* Required task title */}
                         <input
                             type="text"
-                            className="w-full h-11 px-4 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
+                            className="w-full h-11 rounded-lg border border-gray-200 px-4 outline-none placeholder:text-gray-400 focus:border-gray-400"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            placeholder="Task Name"
+                            placeholder="Task name"
                             required
                             autoFocus
                         />
 
-                        {/* Optional task description */}
                         <textarea
-                            className="w-full min-h-28 px-4 py-3 border border-gray-300 rounded-lg outline-none resize-none focus:border-gray-400"
+                            className="min-h-28 w-full resize-none rounded-lg border border-gray-200 px-4 py-3 outline-none placeholder:text-gray-400 focus:border-gray-400"
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Task Description"
+                            placeholder="Task description"
                         />
 
-                        {/* Optional due date */}
-                        <input
-                            type="date"
-                            value={dueDate}
-                            onChange={(e) => setDueDate(e.target.value)}
-                            className="w-full h-11 px-4 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
-                        />
-
-                        {/* Priority quick-select buttons */}
-                        <div className="grid grid-cols-3 gap-2">
-                            {(['low', 'medium', 'high'] as const).map((p) => (
+                        <div className="grid grid-cols-2 gap-2">
+                            <div className="relative col-span-1" ref={statusMenuRef}>
                                 <button
-                                    key={p}
                                     type="button"
-                                    onClick={() => setPriority(p)}
-                                    className={`h-10 text-xs font-semibold uppercase rounded-lg border transition-colors hover:cursor-pointer ${priority === p
-                                        ? 'bg-black text-white border-black'
-                                        : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400'
-                                        }`}>
-                                    {p === 'low' ? 'Low' : p === 'medium' ? 'Medium' : 'High'}
+                                    onClick={() => setIsStatusMenuOpen((value) => !value)}
+                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
+                                    aria-haspopup="menu"
+                                    aria-expanded={isStatusMenuOpen}>
+                                    <span className="flex items-center gap-2">
+                                        <statusOption.icon size={15} className="text-gray-500" />
+                                        {statusOption.label}
+                                    </span>
                                 </button>
-                            ))}
+
+                                {isStatusMenuOpen && (
+                                    <div className="absolute left-0 bottom-[calc(100%+4px)] z-20 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        <div className="p-1">
+                                            {STATUS_OPTIONS.map((option) => {
+                                                const OptionIcon = option.icon;
+                                                const isActive = option.value === status;
+
+                                                return (
+                                                    <button
+                                                        key={option.value}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setStatus(option.value);
+                                                            setIsStatusMenuOpen(false);
+                                                        }}
+                                                        className="flex w-full items-center justify-between px-4 py-3 text-left text-sm rounded-xl transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                        <span className="flex items-center gap-2.5 text-gray-800">
+                                                            <OptionIcon
+                                                                size={16}
+                                                                className="text-gray-400"
+                                                            />
+                                                            {option.label}
+                                                        </span>
+                                                        {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="relative col-span-1" ref={priorityMenuRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsPriorityMenuOpen((value) => !value)}
+                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
+                                    aria-haspopup="menu"
+                                    aria-expanded={isPriorityMenuOpen}>
+                                    <span className="flex items-center gap-2">
+                                        <priorityOption.icon size={15} className="text-gray-500" />
+                                        {priorityOption.label}
+                                    </span>
+                                </button>
+
+                                {isPriorityMenuOpen && (
+                                    <div className="absolute right-0 bottom-[calc(100%+4px)] z-20 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        <div className="p-1">
+                                            {PRIORITY_OPTIONS.map((option) => {
+                                                const isActive = option.value === priority;
+                                                const OptionIcon = option.icon;
+
+                                                return (
+                                                    <button
+                                                        key={option.value}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setPriority(option.value);
+                                                            setIsPriorityMenuOpen(false);
+                                                        }}
+                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                        <span className="flex items-center gap-2.5 text-gray-800">
+                                                            <OptionIcon
+                                                                size={16}
+                                                                className={option.value === 'none' ? 'text-gray-400' : 'text-gray-500'}
+                                                            />
+                                                            {option.label}
+                                                        </span>
+                                                        {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="relative col-span-1" ref={assigneeMenuRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsAssigneeMenuOpen((value) => !value)}
+                                    disabled={!workspaceId || isAssigneesLoading}
+                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                    aria-haspopup="menu"
+                                    aria-expanded={isAssigneeMenuOpen}>
+                                    <span className="flex items-center gap-2">
+                                        <CircleUserRound size={15} className="text-gray-500" />
+                                        {selectedAssigneeLabel}
+                                    </span>
+                                </button>
+
+                                {isAssigneeMenuOpen && (
+                                    <div className="absolute left-0 bottom-[calc(100%+4px)] z-20 w-70 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        <div className="p-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedAssigneeId(null);
+                                                    setIsAssigneeMenuOpen(false);
+                                                }}
+                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                <span className="flex items-center gap-2.5 text-gray-800">
+                                                    <CircleUserRound size={16} className="text-gray-400" />
+                                                    Unassigned
+                                                </span>
+                                                {selectedAssigneeId === null ? <Check size={16} className="text-gray-700" /> : null}
+                                            </button>
+
+                                            {isAssigneesLoading ? (
+                                                <div className="flex items-center gap-2 px-4 py-3 text-sm text-gray-500">
+                                                    <Loader2 size={16} className="animate-spin" />
+                                                    Loading assignees...
+                                                </div>
+                                            ) : assignees.length === 0 ? (
+                                                <div className="px-4 py-3 text-sm text-gray-500">No workspace members found</div>
+                                            ) : (
+                                                assignees.map((member) => {
+                                                    const isActive = member.id === selectedAssigneeId;
+
+                                                    return (
+                                                        <button
+                                                            key={member.id}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setSelectedAssigneeId(member.id);
+                                                                setIsAssigneeMenuOpen(false);
+                                                            }}
+                                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                            <span className="flex min-w-0 items-center gap-2.5 text-gray-800">
+                                                                <CircleUserRound size={16} className="shrink-0 text-gray-400" />
+                                                                <span className="min-w-0 truncate">{member.name}</span>
+                                                                <span className="shrink-0 text-xs text-gray-400">{getRoleLabel(member)}</span>
+                                                            </span>
+                                                            {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                        </button>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="relative col-span-1" ref={dueDateMenuRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsDueDateMenuOpen((value) => !value)}
+                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
+                                    aria-haspopup="menu"
+                                    aria-expanded={isDueDateMenuOpen}>
+                                    <span className="flex items-center gap-2">
+                                        <Calendar size={15} className="text-gray-500" />
+                                        {selectedDueDateLabel}
+                                    </span>
+                                </button>
+
+                                {isDueDateMenuOpen && (
+                                    <div className="absolute right-0 bottom-[calc(100%+4px)] z-20 w-70 max-h-80 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        <div className="p-1">
+                                            {dueDate ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setDueDate('');
+                                                        setIsDueDateMenuOpen(false);
+                                                    }}
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                    <span className="flex items-center gap-2 text-gray-800">
+                                                        <CalendarX2 size={15} className="text-gray-500" />
+                                                        Remove due date
+                                                    </span>
+                                                    <span />
+                                                </button>
+                                            ) : null}
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsDatePickerModalOpen(true);
+                                                    setIsDueDateMenuOpen(false);
+                                                }}
+                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                <span className="flex items-center gap-2 text-gray-800">
+                                                    <Calendar size={15} className="text-gray-500" />
+                                                    Custom...
+                                                </span>
+                                            </button>
+
+                                            {DUE_DATE_OPTIONS.map((option) => {
+                                                const dateData = option.getValue();
+                                                const isActive = dueDate === dateData.dateString;
+
+                                                return (
+                                                    <button
+                                                        key={option.label}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setDueDate(dateData.dateString);
+                                                            setIsDueDateMenuOpen(false);
+                                                        }}
+                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                        <span className="flex items-center gap-2 text-gray-800">
+                                                            <Calendar size={15} className="text-gray-500" />
+                                                            <span>{option.label}</span>
+                                                        </span>
+
+                                                        <span className="flex items-center gap-2">
+                                                            <span className="text-gray-500">{dateData.display}</span>
+                                                            {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
 
-                    {/* Primary submit action */}
                     <div className="mt-6 flex justify-end">
                         <button
                             type="submit"
                             disabled={isSubmitting || !title.trim()}
-                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            className="w-full rounded-xl bg-black py-3.5 font-medium text-white transition-colors hover:cursor-pointer hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
                             {isSubmitting ? 'Saving changes...' : 'Save changes'}
                         </button>
                     </div>
                 </form>
+
+                <DatePickerModal
+                    isOpen={isDatePickerModalOpen}
+                    onClose={() => setIsDatePickerModalOpen(false)}
+                    onSelect={(dateString) => {
+                        setDueDate(dateString);
+                        setIsDatePickerModalOpen(false);
+                    }}
+                    initialDate={dueDate}
+                />
             </div>
         </div>
     );

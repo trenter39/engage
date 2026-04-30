@@ -16,6 +16,56 @@ import {
 } from '../utils/httpResponses';
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 
+type WorkspaceRole = 'owner' | 'admin' | 'member';
+
+type WorkspaceAccessContext = {
+    workspace: typeof workspaces.$inferSelect;
+    role: WorkspaceRole | null;
+    isMember: boolean;
+    isAdminOrOwner: boolean;
+    isOwner: boolean;
+};
+
+const ALLOWED_MEMBER_ROLES: WorkspaceRole[] = ['admin', 'member'];
+
+const getWorkspaceAccessContext = async (workspaceId: number, userId: number): Promise<WorkspaceAccessContext | null> => {
+    const workspaceResult = await db
+        .select()
+        .from(workspaces)
+        .where(eq(workspaces.id, workspaceId));
+
+    const workspace = workspaceResult[0];
+    if (!workspace) {
+        return null;
+    }
+
+    const membershipResult = await db
+        .select({
+            role: workspaceMembers.role,
+        })
+        .from(workspaceMembers)
+        .where(
+            and(
+                eq(workspaceMembers.workspaceId, workspaceId),
+                eq(workspaceMembers.userId, userId)
+            )
+        );
+
+    const membershipRole = membershipResult[0]?.role as WorkspaceRole | undefined;
+    const isOwner = workspace.ownerId === userId;
+    const role: WorkspaceRole | null = isOwner ? 'owner' : membershipRole ?? null;
+    const isMember = isOwner || !!membershipRole;
+    const isAdminOrOwner = isOwner || membershipRole === 'admin' || membershipRole === 'owner';
+
+    return {
+        workspace,
+        role,
+        isMember,
+        isAdminOrOwner,
+        isOwner,
+    };
+};
+
 export const createWorkspace = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const missingFields = validateRequiredFields(
@@ -50,6 +100,7 @@ export const createWorkspace = async (req: AuthRequest, res: Response): Promise<
             await tx.insert(workspaceMembers).values({
                 workspaceId: workspace.id,
                 userId: userId,
+                role: 'owner',
             });
 
             return workspace;
@@ -120,37 +171,13 @@ export const getWorkspace = async (req: AuthRequest, res: Response): Promise<voi
             return;
         }
 
-        const workspaceResult = await db
-            .select()
-            .from(workspaces)
-            .where(eq(workspaces.id, workspaceId));
-
-        const workspace = workspaceResult[0];
-
-        if (!workspace) {
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
             notFound(res, 'Workspace not found');
             return;
         }
 
-        let isAuthorized = workspace.ownerId === userId;
-
-        if (!isAuthorized) {
-            const memberCheck = await db
-                .select()
-                .from(workspaceMembers)
-                .where(
-                    and(
-                        eq(workspaceMembers.workspaceId, workspaceId),
-                        eq(workspaceMembers.userId, userId)
-                    )
-                );
-
-            if (memberCheck.length > 0) {
-                isAuthorized = true;
-            }
-        }
-
-        if (!isAuthorized) {
+        if (!accessContext.isMember) {
             forbidden(res, 'Access denied');
             return;
         }
@@ -170,7 +197,7 @@ export const getWorkspace = async (req: AuthRequest, res: Response): Promise<voi
 
         ok(res, {
             workspace: {
-                ...workspace,
+                ...accessContext.workspace,
                 projectsCount,
                 membersCount
             }
@@ -180,7 +207,7 @@ export const getWorkspace = async (req: AuthRequest, res: Response): Promise<voi
     }
 };
 
-export const getWorkspaceUsers = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const workspaceId = validateID(req.params.id);
         if (!workspaceId) {
@@ -194,59 +221,53 @@ export const getWorkspaceUsers = async (req: AuthRequest, res: Response): Promis
             return;
         }
 
-        const workspaceResult = await db
-            .select({
-                id: workspaces.id,
-                ownerId: workspaces.ownerId,
-            })
-            .from(workspaces)
-            .where(eq(workspaces.id, workspaceId));
-
-        const workspace = workspaceResult[0];
-        if (!workspace) {
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
             notFound(res, 'Workspace not found');
             return;
         }
 
-        let isAuthorized = workspace.ownerId === userId;
-
-        if (!isAuthorized) {
-            const memberCheck = await db
-                .select({ id: workspaceMembers.id })
-                .from(workspaceMembers)
-                .where(
-                    and(
-                        eq(workspaceMembers.workspaceId, workspaceId),
-                        eq(workspaceMembers.userId, userId)
-                    )
-                );
-
-            if (memberCheck.length > 0) {
-                isAuthorized = true;
-            }
-        }
-
-        if (!isAuthorized) {
+        if (!accessContext.isMember) {
             forbidden(res, 'Access denied');
             return;
         }
 
+        const isAssigneeView = req.query.view === 'assignee';
+
         const members = await db
             .select({
+                id: users.id,
                 name: users.name,
                 email: users.email,
-                role: users.role,
+                jobTitle: users.role,
+                role: workspaceMembers.role,
                 memberUserId: workspaceMembers.userId,
             })
             .from(workspaceMembers)
             .innerJoin(users, eq(workspaceMembers.userId, users.id))
             .where(eq(workspaceMembers.workspaceId, workspaceId));
 
+        if (isAssigneeView) {
+            const assigneeOptions = members.map((member) => ({
+                id: member.id,
+                name: member.name,
+                role: member.role,
+                isOwner: member.memberUserId === accessContext.workspace.ownerId,
+            }));
+
+            ok(res, {
+                users: assigneeOptions,
+            });
+            return;
+        }
+
         const workspaceUsers = members.map((member) => ({
+            id: member.id,
             name: member.name,
             email: member.email,
+            jobTitle: member.jobTitle || 'Not provided',
             role: member.role,
-            isOwner: member.memberUserId === workspace.ownerId,
+            isOwner: member.memberUserId === accessContext.workspace.ownerId,
         }));
 
         ok(res, {
@@ -279,20 +300,14 @@ export const updateWorkspace = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const workspaceResult = await db
-            .select()
-            .from(workspaces)
-            .where(eq(workspaces.id, workspaceId));
-
-        const workspace = workspaceResult[0];
-
-        if (!workspace) {
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
             notFound(res, 'Workspace not found');
             return;
         }
 
-        if (workspace.ownerId !== userId) {
-            forbidden(res, 'Only owner can edit this workspace');
+        if (!accessContext.isAdminOrOwner) {
+            forbidden(res, 'Only workspace admins or owner can edit this workspace');
             return;
         }
 
@@ -413,6 +428,7 @@ export const joinWorkspace = async (req: AuthRequest, res: Response): Promise<vo
         await db.insert(workspaceMembers).values({
             workspaceId: workspace.id,
             userId: userId,
+            role: 'member',
         });
 
         ok(res, {
@@ -480,6 +496,254 @@ export const leaveWorkspace = async (req: AuthRequest, res: Response): Promise<v
             );
 
         ok(res, 'You successfully left the workspace');
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+export const updateWorkspaceMemberRole = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        const memberUserId = validateID(req.params.memberUserId);
+
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        if (!memberUserId) {
+            badRequest(res, 'Invalid member user ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const nextRole = req.body?.role as WorkspaceRole | undefined;
+        if (!nextRole || !ALLOWED_MEMBER_ROLES.includes(nextRole)) {
+            badRequest(res, 'Role must be either admin or member');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isOwner) {
+            forbidden(res, 'Only owner can grant or revoke administrator role');
+            return;
+        }
+
+        if (accessContext.workspace.ownerId === memberUserId) {
+            forbidden(res, 'Owner role cannot be changed through this endpoint');
+            return;
+        }
+
+        const membershipResult = await db
+            .select({
+                userId: workspaceMembers.userId,
+                role: workspaceMembers.role,
+            })
+            .from(workspaceMembers)
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, workspaceId),
+                    eq(workspaceMembers.userId, memberUserId)
+                )
+            );
+
+        const membership = membershipResult[0];
+        if (!membership) {
+            notFound(res, 'Workspace member not found');
+            return;
+        }
+
+        const updatedMembership = await db
+            .update(workspaceMembers)
+            .set({ role: nextRole })
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, workspaceId),
+                    eq(workspaceMembers.userId, memberUserId)
+                )
+            )
+            .returning({
+                userId: workspaceMembers.userId,
+                role: workspaceMembers.role,
+            });
+
+        ok(res, {
+            message: 'Workspace member role updated',
+            member: updatedMembership[0],
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+export const removeWorkspaceMember = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        const memberUserId = validateID(req.params.memberUserId);
+
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        if (!memberUserId) {
+            badRequest(res, 'Invalid member user ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isAdminOrOwner) {
+            forbidden(res, 'Only workspace admins or owner can remove members');
+            return;
+        }
+
+        if (accessContext.workspace.ownerId === memberUserId) {
+            forbidden(res, 'Workspace owner cannot be removed');
+            return;
+        }
+
+        if (userId === memberUserId) {
+            badRequest(res, 'Use leave workspace endpoint to remove yourself');
+            return;
+        }
+
+        const deletedMembers = await db
+            .delete(workspaceMembers)
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, workspaceId),
+                    eq(workspaceMembers.userId, memberUserId)
+                )
+            )
+            .returning({
+                userId: workspaceMembers.userId,
+            });
+
+        if (deletedMembers.length === 0) {
+            notFound(res, 'Workspace member not found');
+            return;
+        }
+
+        ok(res, {
+            message: 'Workspace member removed',
+            userId: deletedMembers[0].userId,
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+export const transferWorkspaceOwnership = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const newOwnerUserId = validateID(req.body?.newOwnerUserId);
+        if (!newOwnerUserId) {
+            badRequest(res, 'Invalid new owner user ID');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isOwner) {
+            forbidden(res, 'Only owner can transfer workspace ownership');
+            return;
+        }
+
+        if (newOwnerUserId === userId) {
+            badRequest(res, 'You already own this workspace');
+            return;
+        }
+
+        const targetMemberResult = await db
+            .select({ id: workspaceMembers.id })
+            .from(workspaceMembers)
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, workspaceId),
+                    eq(workspaceMembers.userId, newOwnerUserId)
+                )
+            );
+
+        if (targetMemberResult.length === 0) {
+            badRequest(res, 'New owner must be a workspace member before transfer');
+            return;
+        }
+
+        await db.transaction(async (tx) => {
+            await tx
+                .update(workspaces)
+                .set({ ownerId: newOwnerUserId })
+                .where(eq(workspaces.id, workspaceId));
+
+            await tx
+                .insert(workspaceMembers)
+                .values({
+                    workspaceId,
+                    userId,
+                    role: 'admin',
+                })
+                .onConflictDoUpdate({
+                    target: [workspaceMembers.workspaceId, workspaceMembers.userId],
+                    set: {
+                        role: 'admin',
+                    },
+                });
+
+            await tx
+                .insert(workspaceMembers)
+                .values({
+                    workspaceId,
+                    userId: newOwnerUserId,
+                    role: 'owner',
+                })
+                .onConflictDoUpdate({
+                    target: [workspaceMembers.workspaceId, workspaceMembers.userId],
+                    set: {
+                        role: 'owner',
+                    },
+                });
+        });
+
+        ok(res, {
+            message: 'Workspace ownership transferred',
+            ownerId: newOwnerUserId,
+        });
     } catch (error) {
         internalServerError(res, error);
     }

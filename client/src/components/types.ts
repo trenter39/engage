@@ -10,6 +10,7 @@ export interface ModalProps {
 
 export interface KanbanBoardProps {
     projectId: number;
+    workspaceId: number | null;
 }
 
 export interface TaskCardProps {
@@ -17,6 +18,7 @@ export interface TaskCardProps {
     index: number;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
+    workspaceId: number | null;
 }
 
 export interface CreateWorkspaceModalProps {
@@ -36,6 +38,7 @@ export interface CreateTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
     projectId: number;
+    workspaceId: number | null;
     initialStatus: TaskStatus;
     onCreated: (task: Task) => void;
 }
@@ -58,6 +61,7 @@ export interface EditTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
     task: Task;
+    workspaceId: number | null;
     onUpdated: (task: Task) => void;
 }
 

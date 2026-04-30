@@ -83,7 +83,7 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="Workspace Name"
+                            placeholder="Workspace name"
                             className="w-full h-11 px-4 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
                             required
                             autoFocus
@@ -93,7 +93,7 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
                         <textarea
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Workspace Description"
+                            placeholder="Workspace description"
                             className="w-full min-h-28 px-4 py-3 border border-gray-300 rounded-lg outline-none resize-none focus:border-gray-400"
                         />
                     </div>

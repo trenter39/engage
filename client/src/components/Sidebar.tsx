@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, PanelRightClose } from 'lucide-react';
+import { ChevronDown, ChevronRight, PanelRightClose, Plus } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CreateWorkspaceModal, InvitePeopleModal } from './modals/workspace';
 import { CreateProjectModal, EditProjectModal } from './modals/project';
@@ -216,35 +216,68 @@ export const Sidebar = () => {
                                         )}
                                     </button>
 
-                                    {isWorkspaceSectionOpen && (
+                                        <div
+                                        className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                                            isWorkspaceSectionOpen
+                                                ? 'max-h-96 opacity-100'
+                                                : 'max-h-0 opacity-0'
+                                        }`}>
                                         <WorkspaceMenu
                                             activeWorkspaceId={activeWorkspaceId}
                                             isOpen={true}
                                             currentPathname={location.pathname}
                                             onDashboardClick={() => navigate(`/workspace/${activeWorkspaceId}/dashboard`)}
+                                            onMembersClick={() => navigate(`/workspace/${activeWorkspaceId}/members`)}
                                             onInviteClick={() => setIsInviteModalOpen(true)}
                                         />
-                                    )}
+                                    </div>
                                 </div>
 
                                 {/* Projects Section */}
-                                <ProjectsList
-                                    projects={projects}
-                                    activeProjectId={activeProjectId}
-                                    isLoading={isLoadingProjects}
-                                    isOpen={isProjectsSectionOpen}
-                                    onToggle={() => setIsProjectsSectionOpen((prev) => !prev)}
-                                    onProjectSelect={handleProjectSelect}
-                                    onAddProject={() => setIsProjectModalOpen(true)}
-                                    onEditProject={handleOpenEditProjectModal}
-                                    onDeleteProject={async (project) => {
-                                        await deleteProjectHandler(project);
-                                        if (activeProjectId === project.id && activeWorkspaceId) {
-                                            setActiveProjectId(null);
-                                            navigate(`/workspace/${activeWorkspaceId}/dashboard`);
-                                        }
-                                    }}
-                                />
+                                <div className="mb-1.5">
+                                    <button
+                                        onClick={() => setIsProjectsSectionOpen((prev) => !prev)}
+                                        className="w-full flex items-center justify-between px-1 mb-1.5">
+                                        <div className="flex items-center gap-1.5 text-[#5B5B5B] hover:text-black hover:cursor-pointer transition">
+                                            <span className="text-sm font-medium">Projects</span>
+                                            {isProjectsSectionOpen ? (
+                                                <ChevronDown size={15} />
+                                            ) : (
+                                                <ChevronRight size={15} />
+                                            )}
+                                        </div>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setIsProjectModalOpen(true);
+                                            }}
+                                            className="text-gray-500 hover:text-black transition p-1 hover:cursor-pointer">
+                                            <Plus size={15} />
+                                        </button>
+                                    </button>
+
+                                    <div
+                                        className={`overflow-hidden transition-all duration-150 ease-in-out ${
+                                            isProjectsSectionOpen
+                                                ? 'max-h-96 opacity-100'
+                                                : 'max-h-0 opacity-0'
+                                        }`}>
+                                        <ProjectsList
+                                            projects={projects}
+                                            activeProjectId={activeProjectId}
+                                            isLoading={isLoadingProjects}
+                                            onProjectSelect={handleProjectSelect}
+                                            onEditProject={handleOpenEditProjectModal}
+                                            onDeleteProject={async (project) => {
+                                                await deleteProjectHandler(project);
+                                                if (activeProjectId === project.id && activeWorkspaceId) {
+                                                    setActiveProjectId(null);
+                                                    navigate(`/workspace/${activeWorkspaceId}/dashboard`);
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                </div>
                             </>
                         )}
                     </nav>

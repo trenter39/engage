@@ -15,6 +15,70 @@ import {
     internalServerError,
 } from '../utils/httpResponses';
 
+const buildPrefixCandidates = (name: string): string[] => {
+    const cleaned = (name || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+    const base = cleaned || 'PRJ';
+    const candidates = new Set<string>();
+
+    for (let length = 3; length <= 4; length += 1) {
+        if (base.length >= length) {
+            candidates.add(base.slice(0, length));
+        } else {
+            candidates.add(base.padEnd(length, 'X'));
+        }
+    }
+
+    candidates.add('PRJ');
+
+    return Array.from(candidates);
+};
+
+const resolveKeyPrefix = async (workspaceId: number, name: string, excludeProjectId?: number): Promise<string> => {
+    const candidates = buildPrefixCandidates(name);
+
+    for (const candidate of candidates) {
+        const conflict = await db
+            .select({ id: projects.id })
+            .from(projects)
+            .where(
+                and(
+                    eq(projects.workspaceId, workspaceId),
+                    eq(projects.keyPrefix, candidate),
+                    excludeProjectId ? sql`${projects.id} <> ${excludeProjectId}` : sql`true`
+                )
+            )
+            .limit(1);
+
+        if (conflict.length === 0) {
+            return candidate;
+        }
+    }
+
+    let suffix = 1;
+    while (suffix <= 99) {
+        const fallback = `${candidates[0].slice(0, Math.max(1, 4 - String(suffix).length))}${suffix}`.slice(0, 4);
+        const conflict = await db
+            .select({ id: projects.id })
+            .from(projects)
+            .where(
+                and(
+                    eq(projects.workspaceId, workspaceId),
+                    eq(projects.keyPrefix, fallback),
+                    excludeProjectId ? sql`${projects.id} <> ${excludeProjectId}` : sql`true`
+                )
+            )
+            .limit(1);
+
+        if (conflict.length === 0) {
+            return fallback;
+        }
+
+        suffix += 1;
+    }
+
+    throw new Error('Unable to resolve a unique project prefix');
+};
+
 const checkWorkspaceAccess = async (workspaceId: number, userId: number): Promise<boolean> => {
     const membership = await db
         .select()
@@ -54,11 +118,14 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
+        const keyPrefix = await resolveKeyPrefix(workspaceId, name);
+
         const newProject = await db
             .insert(projects)
             .values({
                 name,
                 workspaceId,
+                keyPrefix,
             }).returning();
 
         created(res, {
@@ -154,9 +221,16 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
+        const nextKeyPrefix = name !== project.name
+            ? await resolveKeyPrefix(project.workspaceId, name, projectId)
+            : project.keyPrefix;
+
         const updatedProject = await db
             .update(projects)
-            .set({ name })
+            .set({
+                name,
+                keyPrefix: nextKeyPrefix,
+            })
             .where(eq(projects.id, projectId)).returning();
 
         ok(res, {

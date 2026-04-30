@@ -78,7 +78,7 @@ export const ProjectPage = () => {
 
             {/* Main Board Area */}
             <div className="flex-1 min-h-0 overflow-auto p-6">
-                <KanbanBoard projectId={Number(projectId)} />
+                <KanbanBoard projectId={Number(projectId)} workspaceId={workspaceId ? Number(workspaceId) : null} />
             </div>
         </div>
     );
