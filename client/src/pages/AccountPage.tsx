@@ -1,7 +1,7 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
 import { Plus, UserRound, Pencil, Camera, LogOut, Lock, UserX } from 'lucide-react';
 import { CreateWorkspaceModal, EditWorkspaceModal } from '../components/modals/workspace';
 import { ChangePasswordModal, EditPersonalInfoModal, DeleteAccountModal } from '../components/modals/account';
@@ -9,7 +9,21 @@ import { WorkspaceCard } from '../components/WorkspaceCard';
 import { type Workspace } from '../types/domain';
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
 
+type AccountLoaderData = {
+    workspaces: Workspace[];
+};
+
+export const accountLoader = async (_args: LoaderFunctionArgs): Promise<AccountLoaderData> => {
+    try {
+        const response = await api.get('/workspaces');
+        return { workspaces: response.data ?? [] };
+    } catch {
+        return { workspaces: [] };
+    }
+};
+
 export const AccountPage = () => {
+    const loaderData = useLoaderData() as AccountLoaderData;
     const storedUserRaw = localStorage.getItem('user');
     const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
 
@@ -20,8 +34,7 @@ export const AccountPage = () => {
         role: storedUser?.role || 'Not provided',
     });
 
-    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [workspaces, setWorkspaces] = useState<Workspace[]>(loaderData.workspaces);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const [isEditPersonalInfoOpen, setIsEditPersonalInfoOpen] = useState(false);
@@ -29,21 +42,14 @@ export const AccountPage = () => {
     const [editingWorkspace, setEditingWorkspace] = useState<Workspace | null>(null);
 
     const fetchWorkspaces = async () => {
-        setIsLoading(true);
         try {
             const response = await api.get('/workspaces');
             setWorkspaces(response.data);
         } catch (error) {
             toast.error('Failed to load workspaces');
-        } finally {
-            setIsLoading(false);
         }
     };
     const navigate = useNavigate();
-
-    useEffect(() => {
-        fetchWorkspaces();
-    }, []);
 
     const handleWorkspaceCreated = (newWorkspace: Workspace) => {
         setWorkspaces((prev) => [...prev, newWorkspace]);
@@ -120,7 +126,7 @@ export const AccountPage = () => {
                             <span className="font-semibold text-black text-sm">Personal profile</span>
                             <button
                                 onClick={() => setIsEditPersonalInfoOpen(true)}
-                                className="text-gray-500 hover:text-black hover:cursor-pointer transition-colors">
+                                className="text-gray-500 hover:text-black hover:cursor-pointer p-1 transition-colors">
                                 <Pencil size={15} />
                             </button>
                         </div>
@@ -215,15 +221,13 @@ export const AccountPage = () => {
                             <span className="font-semibold text-black text-sm">Your workspaces</span>
                             <button
                                 onClick={() => setIsCreateModalOpen(true)}
-                                className="text-gray-500 hover:text-black hover:cursor-pointer transition-colors">
+                                className="text-gray-500 hover:text-black hover:cursor-pointer p-1 transition-colors">
                                 <Plus size={15} />
                             </button>
                         </div>
 
                         <div className="bg-[#f4f4f5] rounded-xl p-3.5 xl:flex-1 xl:min-h-0 overflow-visible xl:overflow-auto mb-4">
-                            {isLoading ? (
-                                <div className="text-gray-500 text-sm">Loading workspaces...</div>
-                            ) : workspaces.length === 0 ? (
+                            {workspaces.length === 0 ? (
                                 <div className="rounded-lg border border-gray-200 bg-white px-4 py-5 text-center">
                                     <p className="text-sm font-medium text-black">No workspaces yet</p>
                                     <p className="mt-1 text-sm text-gray-500">

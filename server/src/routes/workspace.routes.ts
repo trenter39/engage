@@ -10,7 +10,9 @@ import {
     getWorkspaceMembers,
     updateWorkspaceMemberRole,
     removeWorkspaceMember,
-    transferWorkspaceOwnership
+    transferWorkspaceOwnership,
+    getWorkspaceProjects,
+    getWorkspaceProjectsStats
 } from '../controllers/workspace.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 
@@ -24,6 +26,7 @@ router.get('/:id/members', getWorkspaceMembers);
 router.patch('/:id/members/:memberUserId/role', updateWorkspaceMemberRole);
 router.delete('/:id/members/:memberUserId', removeWorkspaceMember);
 router.post('/:id/transfer-ownership', transferWorkspaceOwnership);
+router.get('/:id/projects', (req, res) => req.query.include ? getWorkspaceProjectsStats(req, res) : getWorkspaceProjects(req, res));
 router.get('/:id', getWorkspace);
 router.put('/:id', updateWorkspace);
 router.delete('/:id', deleteWorkspace);

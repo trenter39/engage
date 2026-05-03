@@ -57,6 +57,13 @@
       "when": 1777448136905,
       "tag": "0007_cooing_firebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1777534100324,
+      "tag": "0008_green_luckman",
+      "breakpoints": true
     }
   ]
 }

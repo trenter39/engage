@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     ArrowDown, ArrowUp, ArrowUpDown, Briefcase, ChevronRight, MoreHorizontal, Search, UserRoundPlus, UserRoundMinus, UsersRound
 } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { type LoaderFunctionArgs, useLoaderData } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { InvitePeopleModal } from '../components/modals/workspace';
@@ -14,6 +15,43 @@ type SortDirection = 'asc' | 'desc';
 type WorkspaceMembersResponse = {
     count: number;
     users: WorkspaceMember[];
+};
+
+type WorkspaceMembersLoaderData = {
+    workspaceId: string;
+    workspaceName: string;
+    members: WorkspaceMember[];
+};
+
+export const workspaceMembersLoader = async ({ params }: LoaderFunctionArgs): Promise<WorkspaceMembersLoaderData> => {
+    const workspaceId = params.workspaceId ?? '';
+
+    if (!workspaceId) {
+        return {
+            workspaceId: '',
+            workspaceName: 'Workspace',
+            members: [],
+        };
+    }
+
+    try {
+        const [workspaceResponse, membersResponse] = await Promise.all([
+            api.get(`/workspaces/${workspaceId}`),
+            api.get<WorkspaceMembersResponse>(`/workspaces/${workspaceId}/members`),
+        ]);
+
+        return {
+            workspaceId,
+            workspaceName: workspaceResponse.data?.workspace?.name ?? 'Workspace',
+            members: membersResponse.data?.users ?? [],
+        };
+    } catch {
+        return {
+            workspaceId,
+            workspaceName: 'Workspace',
+            members: [],
+        };
+    }
 };
 
 const roleLabelMap: Record<WorkspaceMemberRole, string> = {
@@ -31,16 +69,15 @@ const sortValue = (member: WorkspaceMember, key: SortKey) => {
 };
 
 export const WorkspaceMembersPage = () => {
-    const { workspaceId } = useParams<{ workspaceId: string }>();
-    const tableWrapperRef = useRef<HTMLDivElement>(null);
+    const loaderData = useLoaderData() as WorkspaceMembersLoaderData;
+    const workspaceId = loaderData.workspaceId;
 
     const storedUserRaw = localStorage.getItem('user');
     const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
     const currentUserId = Number(storedUser?.id) || 0;
 
-    const [workspaceName, setWorkspaceName] = useState('Workspace');
-    const [members, setMembers] = useState<WorkspaceMember[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const workspaceName = loaderData.workspaceName;
+    const [members, setMembers] = useState<WorkspaceMember[]>(loaderData.members);
     const [searchTerm, setSearchTerm] = useState('');
     const [sortKey, setSortKey] = useState<SortKey>('name');
     const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -50,41 +87,10 @@ export const WorkspaceMembersPage = () => {
     const [hoveredHeaderKey, setHoveredHeaderKey] = useState<SortKey | null>(null);
 
     useEffect(() => {
-        const fetchMembers = async () => {
-            if (!workspaceId) return;
-
-            setIsLoading(true);
-            try {
-                const [workspaceResponse, membersResponse] = await Promise.all([
-                    api.get(`/workspaces/${workspaceId}`),
-                    api.get<WorkspaceMembersResponse>(`/workspaces/${workspaceId}/members`),
-                ]);
-
-                setWorkspaceName(workspaceResponse.data.workspace.name);
-                setMembers(membersResponse.data.users || []);
-                setSelectedMemberIds([]);
-            } catch (error: any) {
-                const message = error?.response?.data?.message || 'Failed to load members';
-                toast.error(message);
-                setMembers([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchMembers();
-    }, [workspaceId]);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (tableWrapperRef.current && !tableWrapperRef.current.contains(event.target as Node)) {
-                setOpenMemberMenuId(null);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+        setMembers(loaderData.members);
+        setSelectedMemberIds([]);
+        setOpenMemberMenuId(null);
+    }, [loaderData.workspaceId, loaderData.members]);
 
     const currentMember = useMemo(
         () => members.find((member) => member.id === currentUserId),
@@ -192,10 +198,6 @@ export const WorkspaceMembersPage = () => {
 
     const membersGridColumns = 'grid-cols-[40px_minmax(0,1.5fr)_minmax(0,1.6fr)_minmax(0,1.45fr)_minmax(0,1fr)_30px]';
 
-    if (isLoading) {
-        return <div className="flex justify-center mt-20 text-gray-400">Loading...</div>;
-    }
-
     return (
         <div className="flex h-full flex-col bg-white">
             <div className="flex items-center gap-2.5 border-b border-gray-200 px-6 py-4 text-sm">
@@ -245,7 +247,7 @@ export const WorkspaceMembersPage = () => {
                         </div>
                     </div>
 
-                    <div ref={tableWrapperRef} className="overflow-hidden rounded-lg bg-white">
+                    <div className="overflow-hidden rounded-lg bg-white">
                         <div className="overflow-x-auto min-h-150">
                             <div className="min-w-full text-sm">
                                 <div className={`grid items-center gap-0 border border-gray-200 rounded-lg px-3 py-2 lg:px-6 lg:py-4 text-[#5B5B5B] ${membersGridColumns}`}>
@@ -303,32 +305,37 @@ export const WorkspaceMembersPage = () => {
                                                         <span className="text-sm font-medium text-black">{roleLabelMap[member.role]}</span>
                                                     </div>
                                                     <div className="text-right">
-                                                        <div className="relative inline-flex">
-                                                            <button
-                                                                type="button"
-                                                                disabled={!canOpenMenu}
-                                                                onClick={() => setOpenMemberMenuId((current) => (current === member.id ? null : member.id))}
-                                                                className={`inline-flex items-center rounded-lg p-2 transition-colors ${
-                                                                    canOpenMenu
-                                                                        ? 'text-gray-500 hover:bg-gray-100 hover:text-black hover:cursor-pointer'
-                                                                        : 'cursor-not-allowed text-gray-300'
-                                                                }`}
-                                                                aria-label={`Member actions for ${member.name}`}>
-                                                                <MoreHorizontal size={16} />
-                                                            </button>
+                                                        <DropdownMenu.Root
+                                                            open={openMemberMenuId === member.id}
+                                                            onOpenChange={(open) => setOpenMemberMenuId(open ? member.id : null)}>
+                                                            <DropdownMenu.Trigger asChild>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={!canOpenMenu}
+                                                                    className={`inline-flex items-center rounded-lg p-2 transition-colors ${
+                                                                        canOpenMenu
+                                                                            ? 'text-gray-500 hover:bg-gray-100 hover:text-black hover:cursor-pointer'
+                                                                            : 'cursor-not-allowed text-gray-300'
+                                                                    }`}
+                                                                    aria-label={`Member actions for ${member.name}`}>
+                                                                    <MoreHorizontal size={16} />
+                                                                </button>
+                                                            </DropdownMenu.Trigger>
 
-                                                            {openMemberMenuId === member.id && canOpenMenu && (
-                                                                <div className="absolute right-0 top-10 z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleRemoveMember(member)}
-                                                                        className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:cursor-pointer hover:bg-red-50">
+                                                            <DropdownMenu.Portal>
+                                                                <DropdownMenu.Content
+                                                                    align="end"
+                                                                    sideOffset={6}
+                                                                    className="z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                                                                    <DropdownMenu.Item
+                                                                        onSelect={() => handleRemoveMember(member)}
+                                                                        className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
                                                                         <UserRoundMinus size={14} />
                                                                         Remove member
-                                                                    </button>
-                                                                </div>
-                                                            )}
-                                                        </div>
+                                                                    </DropdownMenu.Item>
+                                                                </DropdownMenu.Content>
+                                                            </DropdownMenu.Portal>
+                                                        </DropdownMenu.Root>
                                                     </div>
                                                 </div>
                                             );

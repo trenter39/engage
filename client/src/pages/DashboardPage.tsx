@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Briefcase, ChevronRight, Hash, LineChart, Plus } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { CreateProjectModal } from '../components/modals/project';
@@ -16,38 +16,56 @@ type ProjectStats = {
     doneCount: string;
 };
 
+type DashboardLoaderData = {
+    workspaceId: string;
+    workspaceName: string;
+    projects: ProjectStats[];
+};
+
+export const dashboardLoader = async ({ params }: LoaderFunctionArgs): Promise<DashboardLoaderData> => {
+    const workspaceId = params.workspaceId ?? '';
+
+    if (!workspaceId) {
+        return {
+            workspaceId: '',
+            workspaceName: 'Workspace',
+            projects: [],
+        };
+    }
+
+    try {
+        const [workspaceResponse, projectsResponse] = await Promise.all([
+            api.get(`/workspaces/${workspaceId}`),
+            api.get(`/workspaces/${workspaceId}/projects?include=stats`),
+        ]);
+
+        return {
+            workspaceId,
+            workspaceName: workspaceResponse.data?.workspace?.name ?? 'Workspace',
+            projects: projectsResponse.data ?? [],
+        };
+    } catch {
+        return {
+            workspaceId,
+            workspaceName: 'Workspace',
+            projects: [],
+        };
+    }
+};
+
 export const DashboardPage = () => {
-    const { workspaceId } = useParams<{ workspaceId: string }>();
+    const loaderData = useLoaderData() as DashboardLoaderData;
+    const workspaceId = loaderData.workspaceId;
     const navigate = useNavigate();
 
-    const [workspaceName, setWorkspaceName] = useState('Workspace');
-    const [projects, setProjects] = useState<ProjectStats[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [projects, setProjects] = useState<ProjectStats[]>(loaderData.projects);
+    const workspaceName = loaderData.workspaceName;
 
     const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] = useState(false);
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
-            if (!workspaceId) return;
-
-            setIsLoading(true);
-            try {
-                const [workspaceResponse, projectsResponse] = await Promise.all([
-                    api.get(`/workspaces/${workspaceId}`),
-                    api.get(`/projects/workspace/${workspaceId}?include=stats`),
-                ]);
-
-                setWorkspaceName(workspaceResponse.data.workspace.name);
-                setProjects(projectsResponse.data);
-            } catch (error) {
-                setProjects([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchDashboardData();
-    }, [workspaceId]);
+        setProjects(loaderData.projects);
+    }, [loaderData.workspaceId, loaderData.projects]);
 
     useEffect(() => {
         const handleProjectsUpdated = async (event: Event) => {
@@ -61,7 +79,7 @@ export const DashboardPage = () => {
             }
 
             try {
-                const response = await api.get(`/projects/workspace/${workspaceId}?include=stats`);
+                const response = await api.get(`/workspaces/${workspaceId}/projects?include=stats`);
                 setProjects(response.data);
             } catch (error) {
                 toast.error('Unable to refresh projects');
@@ -114,10 +132,6 @@ export const DashboardPage = () => {
         );
         navigate(`/workspace/${workspaceId}/project/${createdProject.id}`);
     };
-
-    if (isLoading) {
-        return <div className="flex justify-center mt-20 text-gray-400">Loading...</div>;
-    }
 
     return (
         <div className="flex flex-col h-full bg-white">

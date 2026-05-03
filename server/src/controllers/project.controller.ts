@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { sql, eq, and } from 'drizzle-orm';
 import { db } from '../db/db';
-import { tasks, projects, workspaceMembers } from '../db/schema';
+import { tasks, projects, workspaceMembers, users } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 import {
@@ -287,11 +287,11 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
     }
 };
 
-export const getWorkspaceProjects = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const workspaceId = validateID(req.params.workspaceId);
-        if (!workspaceId) {
-            badRequest(res, 'Invalid workspace ID');
+        const projectId = validateID(req.params.id);
+        if (!projectId) {
+            badRequest(res, 'Invalid project ID');
             return;
         }
 
@@ -302,77 +302,49 @@ export const getWorkspaceProjects = async (req: AuthRequest, res: Response): Pro
             return;
         }
 
-        const hasAccess = await checkWorkspaceAccess(workspaceId, userId);
-        if (!hasAccess) {
-            forbidden(res, 'You are not allowed to this workspace');
+        const projectResult = await db
+            .select()
+            .from(projects)
+            .where(eq(projects.id, projectId));
+
+        const project = projectResult[0];
+
+        if (!project) {
+            notFound(res, 'Project not found');
             return;
         }
 
-        const workspaceProjects = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.workspaceId, workspaceId));
+        const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
 
-        ok(res, workspaceProjects);
+        if (!hasAccess) {
+            forbidden(res, 'Access denied. You must be a workspace owner or member to view project tasks');
+            return;
+        }
+
+        const projectTasks = await db
+            .select({
+                id: tasks.id,
+                title: tasks.title,
+                description: tasks.description,
+                status: tasks.status,
+                priority: tasks.priority,
+                createdAt: tasks.createdAt,
+                dueDate: tasks.dueDate,
+                assigneeId: tasks.assigneeId,
+                assigneeName: users.name,
+                projectKeyPrefix: projects.keyPrefix,
+                taskNumber: tasks.taskNumber,
+                startedAt: tasks.startedAt,
+                resolvedAt: tasks.resolvedAt,
+                completedById: tasks.completedById,
+            })
+            .from(tasks)
+            .innerJoin(projects, eq(tasks.projectId, projects.id))
+            .leftJoin(users, eq(tasks.assigneeId, users.id))
+            .where(eq(tasks.projectId, projectId));
+
+        ok(res, projectTasks);
     } catch (error) {
         internalServerError(res, error);
     }
 };
-
-export const getWorkspaceProjectsStats = async (req: AuthRequest, res: Response): Promise<void> => {
-    try {
-        const workspaceId = validateID(req.params.workspaceId);
-        if (!workspaceId) {
-            badRequest(res, 'Invalid workspace ID');
-            return;
-        }
-
-        const userId = req.user?.id;
-
-        if (!userId) {
-            unauthorized(res, 'Not authorized');
-            return;
-        }
-
-        const hasAccess = await checkWorkspaceAccess(workspaceId, userId);
-        if (!hasAccess) {
-            forbidden(res, 'You are not allowed to this workspace');
-            return;
-        }
-
-        const include = req.query.include;
-        const shouldIncludeStats = include === 'stats';
-        if (!shouldIncludeStats) {
-            badRequest(res, 'Invalid include parameter');
-            return;
-        }
-
-        const workspaceProjects = await db
-            .select({
-                id: projects.id,
-                name: projects.name,
-                workspaceId: projects.workspaceId,
-                createdAt: projects.createdAt,
-
-                todoCount: sql<number>`
-                    count(${tasks.id}) filter (where lower(${tasks.status}) = 'todo')
-                `,
-
-                inProgressCount: sql<number>`
-                    count(${tasks.id}) filter (where lower(${tasks.status}) = 'in_progress')
-                `,
-
-                doneCount: sql<number>`
-                    count(${tasks.id}) filter (where lower(${tasks.status}) = 'done')
-                `
-            })
-            .from(projects)
-            .leftJoin(tasks, eq(projects.id, tasks.projectId))
-            .where(eq(projects.workspaceId, workspaceId))
-            .groupBy(projects.id);
-
-        ok(res, workspaceProjects);
-    } catch (error) {
-        internalServerError(res, error);
-    }
-}

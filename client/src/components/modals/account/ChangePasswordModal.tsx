@@ -80,7 +80,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                 </div>
 
                 <form onSubmit={handleSubmit} className="px-6 pb-6">
-                    <p className="max-w-90 text-[16px] text-[#5B5B5B] mb-5">
+                    <p className="max-w-full text-[16px] text-[#5B5B5B] mb-5">
                         Enter your current password and choose a new one.
                     </p>
 
@@ -91,7 +91,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 value={oldPassword}
                                 onChange={(e) => setOldPassword(e.target.value)}
                                 placeholder="Current password"
-                                className="w-full h-11 px-4 pr-11 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
+                                className="w-full h-11 px-4 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
                                 required
                                 autoFocus
                             />

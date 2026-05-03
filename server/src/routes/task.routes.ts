@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import {
     createTask,
-    getProjectTasks,
+    getTask,
+    getTaskEvents,
     updateTask,
     deleteTask
 } from '../controllers/task.controller';
@@ -12,8 +13,9 @@ const router = Router();
 router.use(authenticateToken);
 
 router.post('/', createTask);
-router.get('/project/:projectId', getProjectTasks);
-router.put('/:id', updateTask);
+router.get('/:id/events', getTaskEvents);
+router.get('/:id', getTask);
+router.patch('/:id', updateTask);
 router.delete('/:id', deleteTask);
 
 export default router;

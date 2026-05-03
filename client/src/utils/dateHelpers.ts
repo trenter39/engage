@@ -15,6 +15,30 @@ export function formatDateDisplay(dateString: string): string {
   return formatter.format(date);
 }
 
+export function formatDateShort(dateString: string): string {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '-';
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  return formatter.format(date);
+}
+
+export function formatDateTime(dateString: string): string {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '-';
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return formatter.format(date);
+}
+
 export function getTomorrow(): { dateString: string; display: string } {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -27,10 +51,10 @@ export function getEndOfWeek(): { dateString: string; display: string } {
   const today = new Date();
   const currentDayOfWeek = today.getDay();
   const daysUntilFriday = (5 - currentDayOfWeek + 7) % 7 || 7;
-  
+
   const friday = new Date(today);
   friday.setDate(friday.getDate() + daysUntilFriday);
-  
+
   const dateString = getDateString(friday);
   const display = formatDateDisplay(dateString);
   return { dateString, display };

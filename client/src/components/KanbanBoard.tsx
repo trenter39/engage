@@ -7,12 +7,9 @@ import { type KanbanBoardProps } from './types';
 import { CreateTaskModal } from './modals/task';
 import { type Task, type TaskStatus, type Project } from '../types/domain';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
+import { STATUS_OPTIONS } from './modals/task/taskModalOptions';
 
-const COLUMNS = [
-    { id: 'todo', title: 'Todo' },
-    { id: 'in_progress', title: 'In Progress' },
-    { id: 'done', title: 'Done' }
-] as const;
+const COLUMNS = STATUS_OPTIONS;
 
 export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -37,7 +34,7 @@ export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
 
     const fetchTasks = async () => {
         try {
-            const response = await api.get(`/tasks/project/${projectId}`);
+            const response = await api.get(`/projects/${projectId}/tasks`);
             setTasks(response.data);
         } catch (error) {
             toast.error('Error fetching tasks');
@@ -92,7 +89,7 @@ export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
         setTasks(updatedTasks);
 
         try {
-            await api.put(`/tasks/${taskId}`, { status: newStatus });
+            await api.patch(`/tasks/${taskId}`, { status: newStatus });
         } catch (error) {
             toast.error("Couldn't save any changes");
             fetchTasks();
@@ -104,21 +101,22 @@ export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
             <DragDropContext onDragEnd={onDragEnd}>
                 <div className="flex h-full min-h-0 items-start gap-4 overflow-x-auto pb-4">
                     {COLUMNS.map((column) => (
-                        <div key={column.id} className="flex max-h-full w-87.5 shrink-0 min-h-0 flex-col">
+                        <div key={column.value} className="flex max-h-full w-87.5 shrink-0 min-h-0 flex-col">
 
                             {/* Column Header */}
                             <div className="flex items-center justify-between border border-gray-200 rounded-lg p-3 mb-4">
                                 <div className="flex items-center gap-2">
+                                    <column.icon size={16} className="text-gray-500" />
                                     <h3 className="font-medium text-sm text-black">
-                                        {column.title}
+                                        {column.label}
                                     </h3>
                                     <span className="text-gray-500 text-sm">
-                                        {tasks.filter(t => t.status === column.id).length}
+                                        {tasks.filter(t => t.status === column.value).length}
                                     </span>
                                 </div>
 
                                 <button
-                                    onClick={() => openCreateModal(column.id)}
+                                    onClick={() => openCreateModal(column.value)}
                                     className="text-gray-500 hover:text-black hover:cursor-pointer transition-colors">
                                     <Plus size={16} />
                                 </button>
@@ -126,14 +124,14 @@ export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
                             
                             {/* Column Body */}
                             <div className="flex-1 min-h-0 overflow-y-auto rounded-xl bg-[#f4f4f5] p-4">
-                                <Droppable droppableId={column.id}>
+                                <Droppable droppableId={column.value}>
                                     {(provided) => (
                                         <div
                                             ref={provided.innerRef}
                                             {...provided.droppableProps}
                                             className="min-h-37.5 h-full">
                                             {tasks
-                                                .filter((task) => task.status === column.id)
+                                                .filter((task) => task.status === column.value)
                                                 .map((task, index) => (
                                                     <TaskCard
                                                         key={task.id}
@@ -142,6 +140,7 @@ export const KanbanBoard = ({ projectId, workspaceId }: KanbanBoardProps) => {
                                                         onUpdated={handleTaskUpdated}
                                                         onDeleted={handleTaskDeleted}
                                                         workspaceId={workspaceId}
+                                                        projectId={projectId}
                                                     />
                                                 ))}
                                             {provided.placeholder}

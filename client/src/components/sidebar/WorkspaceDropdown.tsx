@@ -1,5 +1,5 @@
 import { ChevronDown, Plus, Check } from 'lucide-react';
-import { useRef, useEffect } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { type WorkspaceOption } from '../../types/domain';
 
 interface WorkspaceDropdownProps {
@@ -12,29 +12,9 @@ interface WorkspaceDropdownProps {
 }
 
 export const WorkspaceDropdown = ({
-    workspaces,
-    activeWorkspace,
-    isOpen,
-    onOpenChange,
-    onSelectWorkspace,
-    onAddWorkspace,
+    workspaces, activeWorkspace, isOpen,
+    onOpenChange, onSelectWorkspace, onAddWorkspace,
 }: WorkspaceDropdownProps) => {
-    const dropdownRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                onOpenChange(false);
-            }
-        };
-
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen, onOpenChange]);
-
     const handleSelectWorkspace = (id: number) => {
         onSelectWorkspace(id);
         onOpenChange(false);
@@ -46,37 +26,42 @@ export const WorkspaceDropdown = ({
     };
 
     return (
-        <div className="relative mb-3 px-1" ref={dropdownRef}>
-            <button
-                onClick={() => onOpenChange(!isOpen)}
-                className="w-full bg-[#f4f4f5] text-[#5B5B5B] font-medium py-2 px-3 rounded-lg flex items-center justify-between hover:bg-gray-200 hover:cursor-pointer transition">
-                <span className="truncate text-sm">{activeWorkspace?.name || 'Select Workspace'}</span>
-                <ChevronDown size={15} className="text-gray-500" />
-            </button>
+        <DropdownMenu.Root open={isOpen} onOpenChange={onOpenChange}>
+            <DropdownMenu.Trigger asChild>
+                <button
+                    type="button"
+                    className="mb-1 w-full rounded-lg bg-[#f4f4f5] px-3 py-2 font-medium text-[#5B5B5B] transition hover:cursor-pointer hover:bg-gray-200 data-[state=open]:bg-gray-200 flex items-center justify-between">
+                    <span className="truncate text-sm">{activeWorkspace?.name || 'Select Workspace'}</span>
+                    <ChevronDown size={14} className="text-gray-500" />
+                </button>
+            </DropdownMenu.Trigger>
 
-            {isOpen && (
-                <div className="absolute top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-lg p-1 shadow-lg z-50">
+            <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                    sideOffset={4}
+                    align="start"
+                    className="z-50 w-(--radix-dropdown-menu-trigger-width) rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
                     {workspaces.length > 0 && (
                         <>
                             {workspaces.map((ws) => (
-                                <button
+                                <DropdownMenu.Item
                                     key={ws.id}
-                                    onClick={() => handleSelectWorkspace(ws.id)}
-                                    className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:cursor-pointer hover:rounded-lg flex items-center justify-between">
+                                    onSelect={() => handleSelectWorkspace(ws.id)}
+                                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-gray-700 outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
                                     <span className="truncate">{ws.name}</span>
-                                    {activeWorkspace?.id === ws.id && <Check size={15} className="text-black" />}
-                                </button>
+                                    {activeWorkspace?.id === ws.id && <Check size={14} className="text-black" />}
+                                </DropdownMenu.Item>
                             ))}
-                            <div className="h-px bg-gray-200 mt-1 mb-1"></div>
+                            <DropdownMenu.Separator className="my-1 h-px bg-gray-200" />
                         </>
                     )}
-                    <button
-                        onClick={handleAddWorkspace}
-                        className="w-full text-left px-3 py-2 text-sm text-black hover:bg-gray-100 hover:cursor-pointer hover:rounded-lg flex items-center gap-2">
-                        <Plus size={15} /> Add Workspace
-                    </button>
-                </div>
-            )}
-        </div>
+                    <DropdownMenu.Item
+                        onSelect={handleAddWorkspace}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-black outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                        <Plus size={14} /> Add Workspace
+                    </DropdownMenu.Item>
+                </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+        </DropdownMenu.Root>
     );
 };

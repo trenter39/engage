@@ -18,26 +18,26 @@ export const WorkspaceMenu = ({
 
     return (
         // Workspace menu with dashboard, members, invite link and settings
-        <div className="mb-1.5">
+        <div className="mb-1">
             <div className="space-y-0.5">
                 <NavItem
-                    icon={<LineChart size={15} />}
+                    icon={<LineChart size={14} />}
                     label="Dashboard"
                     isActive={currentPathname === `/workspace/${activeWorkspaceId}/dashboard`}
                     onClick={onDashboardClick}
                 />
                 <NavItem
-                    icon={<UsersRound size={15} />}
+                    icon={<UsersRound size={14} />}
                     label="Members"
                     isActive={currentPathname === `/workspace/${activeWorkspaceId}/members`}
                     onClick={onMembersClick}
                 />
                 <NavItem
-                    icon={<LinkIcon size={15} />}
+                    icon={<LinkIcon size={14} />}
                     label="Invite"
                     onClick={onInviteClick}
                 />
-                <NavItem icon={<Settings size={15} />} label="Settings" />
+                <NavItem icon={<Settings size={14} />} label="Settings" />
             </div>
         </div>
     );

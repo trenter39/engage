@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql, desc } from 'drizzle-orm';
 import { db } from '../db/db';
 import { tasks, projects, workspaceMembers, taskEvents, users } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
@@ -15,10 +15,21 @@ import {
 } from '../utils/httpResponses';
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 
-const STATUS_ORDER = ['todo', 'in_progress', 'done', 'canceled'] as const;
+const STATUS_ORDER = ['todo', 'in_progress', 'done'] as const;
 
 const isTaskStatus = (value: unknown): value is typeof STATUS_ORDER[number] =>
     typeof value === 'string' && STATUS_ORDER.includes(value as typeof STATUS_ORDER[number]);
+
+const PRIORITY_ORDER = ['none', 'low', 'medium', 'high'] as const;
+
+const isPriority = (value: unknown): value is typeof PRIORITY_ORDER[number] =>
+    typeof value === 'string' && PRIORITY_ORDER.includes(value as typeof PRIORITY_ORDER[number]);
+
+type ChangePayload = {
+    field: string;
+    from: string | null;
+    to: string | null;
+};
 
 const recordTaskEvent = async (
     tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
@@ -26,13 +37,15 @@ const recordTaskEvent = async (
         taskId: number;
         actorId: number;
         eventType: string;
-        fromStatus?: string | null;
-        toStatus?: string | null;
-        fromAssigneeId?: number | null;
-        toAssigneeId?: number | null;
+        changes?: ChangePayload[];
     }
 ) => {
-    await tx.insert(taskEvents).values(event);
+    await tx.insert(taskEvents).values({
+        taskId: event.taskId,
+        actorId: event.actorId,
+        eventType: event.eventType,
+        changes: event.changes || [],
+    });
 };
 
 const checkProjectAccess = async (projectId: number, userId: number): Promise<boolean> => {
@@ -80,6 +93,10 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
         }
 
         const parsedDueDate = dueDate ? new Date(dueDate) : null;
+        if (parsedDueDate && Number.isNaN(parsedDueDate.getTime())) {
+            badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
+            return;
+        }
         const taskStatus = isTaskStatus(status) ? status : 'todo';
         const now = new Date();
 
@@ -94,7 +111,7 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                         title,
                         description,
                         status: taskStatus,
-                        startedAt: taskStatus === 'todo' || taskStatus === 'canceled' ? null : now,
+                        startedAt: taskStatus === 'todo' ? null : now,
                         resolvedAt: taskStatus === 'done' ? now : null,
                         completedById: taskStatus === 'done' ? userId : null,
                         priority: priority || null,
@@ -104,12 +121,23 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                         taskNumber: currentMax + 1,
                     }).returning();
 
+                    const changes: ChangePayload[] = [
+                        { field: 'status', from: null, to: taskStatus },
+                    ];
+                    if (priority) {
+                        changes.push({ field: 'priority', from: null, to: priority });
+                    }
+                    if (assigneeId) {
+                        changes.push({ field: 'assigneeId', from: null, to: String(assigneeId) });
+                    }
+                    if (dueDate) {
+                        changes.push({ field: 'dueDate', from: null, to: dueDate?.toISOString() || null });
+                    }
                     await recordTaskEvent(tx, {
                         taskId: newTask[0].id,
                         actorId: userId,
-                        eventType: 'created',
-                        toStatus: taskStatus,
-                        toAssigneeId: assigneeId || null,
+                        eventType: 'task_created',
+                        changes,
                     });
 
                     return newTask;
@@ -129,11 +157,11 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
     }
 };
 
-export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getTask = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const projectId = validateID(req.params.projectId);
-        if (!projectId) {
-            badRequest(res, 'Invalid project ID');
+        const taskId = validateID(req.params.id);
+        if (!taskId) {
+            badRequest(res, 'Invalid task ID');
             return;
         }
 
@@ -144,35 +172,84 @@ export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const hasAccess = await checkProjectAccess(projectId, userId);
-        if (!hasAccess) {
-            forbidden(res, 'You are not allowed to this project');
+        const taskResult = await db
+            .select()
+            .from(tasks)
+            .where(eq(tasks.id, taskId));
+
+        const task = taskResult[0];
+        if (!task) {
+            notFound(res, 'Task not found');
             return;
         }
 
-        const projectTasks = await db
-            .select({
-                id: tasks.id,
-                title: tasks.title,
-                description: tasks.description,
-                status: tasks.status,
-                priority: tasks.priority,
-                createdAt: tasks.createdAt,
-                dueDate: tasks.dueDate,
-                assigneeId: tasks.assigneeId,
-                assigneeName: users.name,
-                projectKeyPrefix: projects.keyPrefix,
-                taskNumber: tasks.taskNumber,
-                startedAt: tasks.startedAt,
-                resolvedAt: tasks.resolvedAt,
-                completedById: tasks.completedById,
-            })
-            .from(tasks)
-            .innerJoin(projects, eq(tasks.projectId, projects.id))
-            .leftJoin(users, eq(tasks.assigneeId, users.id))
-            .where(eq(tasks.projectId, projectId));
+        const hasAccess = await checkProjectAccess(task.projectId, userId);
+        if (!hasAccess) {
+            forbidden(res, 'You are not allowed to view this task');
+            return;
+        }
 
-        ok(res, projectTasks);
+        ok(res, {
+            task: task
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}
+
+export const getTaskEvents = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const taskId = validateID(req.params.id);
+        if (!taskId) {
+            badRequest(res, 'Invalid task ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const taskResult = await db
+            .select()
+            .from(tasks)
+            .where(eq(tasks.id, taskId));
+
+        const task = taskResult[0];
+        if (!task) {
+            notFound(res, 'Task not found');
+            return;
+        }
+
+        const hasAccess = await checkProjectAccess(task.projectId, userId);
+        if (!hasAccess) {
+            forbidden(res, 'You are not allowed to view this task');
+            return;
+        }
+
+        const events = await db
+            .select({
+                id: taskEvents.id,
+                taskId: taskEvents.taskId,
+                eventType: taskEvents.eventType,
+                changes: taskEvents.changes,
+                createdAt: taskEvents.createdAt,
+                actorId: taskEvents.actorId,
+                actorName: users.name,
+            })
+            .from(taskEvents)
+            .leftJoin(users, eq(taskEvents.actorId, users.id))
+            .where(eq(taskEvents.taskId, taskId))
+            .orderBy(desc(taskEvents.createdAt));
+
+        ok(res, {
+            events: events.map((event) => ({
+                ...event,
+                changes: event.changes || [],
+            })),
+        });
     } catch (error) {
         internalServerError(res, error);
     }
@@ -207,72 +284,203 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
 
         const hasAccess = await checkProjectAccess(task.projectId, userId);
         if (!hasAccess) {
-            forbidden(res, 'You are not allow to edit this task');
+            forbidden(res, 'You are not allowed to edit this task');
             return;
         }
 
-        const parsedDueDate = dueDate ? new Date(dueDate) : task.dueDate;
-        const nextStatus = isTaskStatus(status) ? status : task.status;
-        const hasStatusChange = isTaskStatus(status) && status !== task.status;
-        const hasAssigneeChange = assigneeId !== undefined && assigneeId !== task.assigneeId;
+        const mutableKeys = ['title', 'description', 'status', 'priority', 'assigneeId', 'dueDate'];
+        const provided = mutableKeys.filter((k) => Object.prototype.hasOwnProperty.call(req.body, k));
+
+        if (provided.length === 0) {
+            badRequest(res, 'No updatable field provided');
+            return;
+        }
+
+        if (provided.length > 1) {
+            badRequest(res, 'Only one field may be updated per request');
+            return;
+        }
+
+        const field = provided[0];
         const now = new Date();
 
         const updatedTask = await db.transaction(async (tx) => {
-            const nextStartedAt = hasStatusChange
-                ? (nextStatus === 'todo' || nextStatus === 'canceled'
-                    ? null
-                    : (task.startedAt ?? now))
-                : task.startedAt;
+            let updatedRows;
 
-            const nextResolvedAt = hasStatusChange
-                ? (nextStatus === 'done' ? now : null)
-                : task.resolvedAt;
+            if (field === 'title') {
+                if (!title || title === task.title) {
+                    badRequest(res, 'No change detected for title');
+                    return;
+                }
 
-            const nextCompletedById = hasStatusChange
-                ? (nextStatus === 'done' ? userId : null)
-                : task.completedById;
+                updatedRows = await tx
+                    .update(tasks)
+                    .set({ title, updatedAt: now })
+                    .where(eq(tasks.id, taskId))
+                    .returning();
 
-            const updatedRows = await tx.update(tasks).set({
-                ...(title && { title }),
-                ...(description !== undefined && { description }),
-                ...(isTaskStatus(status) && { status }),
-                ...(hasStatusChange && {
-                    startedAt: nextStartedAt,
-                    resolvedAt: nextResolvedAt,
-                    completedById: nextCompletedById,
-                }),
-                ...(priority && { priority }),
-                ...(assigneeId !== undefined && { assigneeId }),
-                ...(dueDate !== undefined && { dueDate: parsedDueDate }),
-                updatedAt: now,
-            }).where(eq(tasks.id, taskId)).returning();
-
-            if (hasStatusChange) {
                 await recordTaskEvent(tx, {
                     taskId,
                     actorId: userId,
-                    eventType: 'status_changed',
-                    fromStatus: task.status,
-                    toStatus: nextStatus,
-                    fromAssigneeId: task.assigneeId,
-                    toAssigneeId: assigneeId !== undefined ? assigneeId : task.assigneeId,
+                    eventType: 'title_changed',
+                    changes: [{ field: 'title', from: task.title, to: title }],
                 });
-            }
+            } else if (field === 'description') {
+                const newDesc = description === null ? null : description;
+                if (newDesc === task.description) {
+                    badRequest(res, 'No change detected for description');
+                    return;
+                }
 
-            if (hasAssigneeChange) {
+                updatedRows = await tx
+                    .update(tasks)
+                    .set({ description: newDesc, updatedAt: now })
+                    .where(eq(tasks.id, taskId))
+                    .returning();
+
                 await recordTaskEvent(tx, {
                     taskId,
                     actorId: userId,
-                    eventType: 'assignee_changed',
-                    fromAssigneeId: task.assigneeId,
-                    toAssigneeId: assigneeId,
-                    fromStatus: task.status,
-                    toStatus: nextStatus,
+                    eventType: 'description_changed',
+                    changes: [{ field: 'description', from: task.description || null, to: newDesc || null }],
                 });
+            } else if (field === 'status') {
+                if (!isTaskStatus(status)) {
+                    badRequest(res, 'Invalid status value');
+                    return;
+                }
+
+                if (status === task.status) {
+                    badRequest(res, 'No change detected for status');
+                    return;
+                }
+
+                const nextStartedAt = status === 'todo' ? null : (task.startedAt ?? now);
+                const nextResolvedAt = status === 'done' ? now : null;
+                const nextCompletedById = status === 'done' ? userId : null;
+
+                updatedRows = await tx
+                    .update(tasks)
+                    .set({ status, startedAt: nextStartedAt, resolvedAt: nextResolvedAt, completedById: nextCompletedById, updatedAt: now })
+                    .where(eq(tasks.id, taskId))
+                    .returning();
+
+                const eventType = status === 'done' ? 'task_resolved' : (task.status === 'done' ? 'task_reopened' : 'status_changed');
+
+                await recordTaskEvent(tx, {
+                    taskId,
+                    actorId: userId,
+                    eventType,
+                    changes: [{ field: 'status', from: task.status, to: status }],
+                });
+            } else if (field === 'priority') {
+                const newPriority = priority === undefined ? null : priority;
+
+                if (newPriority === task.priority) {
+                    badRequest(res, 'No change detected for priority');
+                    return;
+                }
+
+                if (newPriority !== null && !isPriority(newPriority)) {
+                    badRequest(res, 'Invalid priority value');
+                    return;
+                }
+
+                updatedRows = await tx
+                    .update(tasks)
+                    .set({ priority: newPriority, updatedAt: now })
+                    .where(eq(tasks.id, taskId))
+                    .returning();
+
+                await recordTaskEvent(tx, {
+                    taskId,
+                    actorId: userId,
+                    eventType: 'priority_changed',
+                    changes: [{ field: 'priority', from: task.priority || null, to: newPriority }],
+                });
+            } else if (field === 'assigneeId') {
+                if (assigneeId === task.assigneeId) {
+                    badRequest(res, 'No change detected for assignee');
+                    return;
+                }
+
+                if (assigneeId !== null && assigneeId !== undefined) {
+                    const assigneeNum = Number(assigneeId);
+                    if (Number.isNaN(assigneeNum)) {
+                        badRequest(res, 'Invalid assigneeId');
+                        return;
+                    }
+
+                    const isMember = await checkProjectAccess(task.projectId, assigneeNum);
+                    if (!isMember) {
+                        badRequest(res, 'Assignee must be a member of the workspace');
+                        return;
+                    }
+
+                    const newAssignee = assigneeNum;
+                    updatedRows = await tx
+                        .update(tasks)
+                        .set({ assigneeId: newAssignee, updatedAt: now })
+                        .where(eq(tasks.id, taskId))
+                        .returning();
+
+                    await recordTaskEvent(tx, {
+                        taskId,
+                        actorId: userId,
+                        eventType: 'assignee_changed',
+                        changes: [{ field: 'assigneeId', from: task.assigneeId ? String(task.assigneeId) : null, to: newAssignee ? String(newAssignee) : null }],
+                    });
+                } else {
+                    const newAssignee = null;
+                    updatedRows = await tx
+                        .update(tasks)
+                        .set({ assigneeId: newAssignee, updatedAt: now })
+                        .where(eq(tasks.id, taskId))
+                        .returning();
+
+                    await recordTaskEvent(tx, {
+                        taskId,
+                        actorId: userId,
+                        eventType: 'assignee_changed',
+                        changes: [{ field: 'assigneeId', from: task.assigneeId ? String(task.assigneeId) : null, to: null }],
+                    });
+                }
+            } else if (field === 'dueDate') {
+                const parsed = dueDate === null ? null : (dueDate ? new Date(dueDate) : null);
+                if (parsed && Number.isNaN(parsed.getTime())) {
+                    badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
+                    return;
+                }
+                const fromVal = task.dueDate ? task.dueDate.toISOString() : null;
+                const toVal = parsed ? parsed.toISOString() : null;
+                if (fromVal === toVal) {
+                    badRequest(res, 'No change detected for dueDate');
+                    return;
+                }
+
+                updatedRows = await tx
+                    .update(tasks)
+                    .set({ dueDate: parsed, updatedAt: now })
+                    .where(eq(tasks.id, taskId))
+                    .returning();
+
+                await recordTaskEvent(tx, {
+                    taskId,
+                    actorId: userId,
+                    eventType: 'due_date_changed',
+                    changes: [{ field: 'dueDate', from: fromVal, to: toVal }],
+                });
+            } else {
+                badRequest(res, 'Unsupported field');
+                return;
             }
 
             return updatedRows;
         });
+
+        if (!updatedTask || updatedTask.length === 0) {
+            return;
+        }
 
         ok(res, {
             message: 'Task updated',

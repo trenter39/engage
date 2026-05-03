@@ -748,3 +748,103 @@ export const transferWorkspaceOwnership = async (req: AuthRequest, res: Response
         internalServerError(res, error);
     }
 };
+
+export const getWorkspaceProjects = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isMember) {
+            forbidden(res, 'Access denied');
+            return;
+        }
+
+        const workspaceProjects = await db
+            .select()
+            .from(projects)
+            .where(eq(projects.workspaceId, workspaceId));
+
+        ok(res, workspaceProjects);
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+export const getWorkspaceProjectsStats = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isMember) {
+            forbidden(res, 'Access denied');
+            return;
+        }
+
+        const include = req.query.include;
+        const shouldIncludeStats = include === 'stats';
+        if (!shouldIncludeStats) {
+            badRequest(res, 'Invalid include parameter');
+            return;
+        }
+
+        const workspaceProjects = await db
+            .select({
+                id: projects.id,
+                name: projects.name,
+                workspaceId: projects.workspaceId,
+                createdAt: projects.createdAt,
+
+                todoCount: sql<number>`
+                    count(${tasks.id}) filter (where lower(${tasks.status}) = 'todo')
+                `,
+
+                inProgressCount: sql<number>`
+                    count(${tasks.id}) filter (where lower(${tasks.status}) = 'in_progress')
+                `,
+
+                doneCount: sql<number>`
+                    count(${tasks.id}) filter (where lower(${tasks.status}) = 'done')
+                `
+            })
+            .from(projects)
+            .leftJoin(tasks, eq(projects.id, tasks.projectId))
+            .where(eq(projects.workspaceId, workspaceId))
+            .groupBy(projects.id);
+
+        ok(res, workspaceProjects);
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}

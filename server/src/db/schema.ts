@@ -1,12 +1,25 @@
 import {
-    pgTable,
-    serial,
-    varchar,
-    timestamp,
-    integer,
-    text,
-    uniqueIndex
+    pgTable, serial, varchar, timestamp, integer, text, jsonb, uniqueIndex, pgEnum
 } from 'drizzle-orm/pg-core';
+
+export const eventTypeEnum = pgEnum('event_type', [
+    'task_created',
+    'task_resolved',
+    'task_reopened',
+    'priority_changed',
+    'assignee_changed',
+    'title_changed',
+    'description_changed',
+    'status_changed',
+    'due_date_changed',
+    'field_updated'
+]);
+
+export type ChangePayload = {
+    field: string;
+    from: string | null;
+    to: string | null;
+};
 
 export const users = pgTable('users', {
     id: serial('id').primaryKey(),
@@ -14,7 +27,7 @@ export const users = pgTable('users', {
     email: varchar('email', { length: 255 }).notNull().unique(),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
-    role: varchar('role', {length: 100})
+    role: varchar('role', { length: 100 })
 });
 
 export const workspaces = pgTable('workspaces', {
@@ -66,11 +79,8 @@ export const tasks = pgTable('tasks', {
 export const taskEvents = pgTable('task_events', {
     id: serial('id').primaryKey(),
     taskId: integer('task_id').references(() => tasks.id, { onDelete: 'cascade' }).notNull(),
-    actorId: integer('actor_id').references(() => users.id).notNull(),
+    actorId: integer('actor_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
     eventType: varchar('event_type', { length: 50 }).notNull(),
-    fromStatus: varchar('from_status', { length: 50 }),
-    toStatus: varchar('to_status', { length: 50 }),
-    fromAssigneeId: integer('from_assignee_id').references(() => users.id),
-    toAssigneeId: integer('to_assignee_id').references(() => users.id),
+    changes: jsonb('changes').$type<ChangePayload[]>(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
 });

@@ -11,7 +11,7 @@ export const useSidebarProjects = () => {
     const fetchProjects = useCallback(async (id: number) => {
         setIsLoadingProjects(true);
         try {
-            const response = await api.get(`/projects/workspace/${id}`);
+            const response = await api.get(`workspaces/${id}/projects`);
             setProjects(response.data);
         } catch (error) {
             toast.error('Unable to fetch projects');

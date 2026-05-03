@@ -1,14 +1,9 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
-    Calendar,
-    Check,
-    CircleDashed,
-    CircleUserRound,
-    Loader2,
-    X,
-    CalendarX2
+    Calendar, Check, CircleDashed, CircleUserRound, Loader2, X, CalendarX2,
 } from 'lucide-react';
 import { type TaskPriority, type TaskStatus } from '../../../types/domain';
 import { type CreateTaskModalProps } from '../../types';
@@ -25,6 +20,7 @@ export const CreateTaskModal = ({ isOpen, onClose, projectId, workspaceId, initi
     const [assignees, setAssignees] = useState<WorkspaceAssigneeOption[]>([]);
     const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(null);
     const [dueDate, setDueDate] = useState('');
+    
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
     const [isPriorityMenuOpen, setIsPriorityMenuOpen] = useState(false);
@@ -32,10 +28,6 @@ export const CreateTaskModal = ({ isOpen, onClose, projectId, workspaceId, initi
     const [isDueDateMenuOpen, setIsDueDateMenuOpen] = useState(false);
     const [isDatePickerModalOpen, setIsDatePickerModalOpen] = useState(false);
     const [isAssigneesLoading, setIsAssigneesLoading] = useState(false);
-    const statusMenuRef = useRef<HTMLDivElement | null>(null);
-    const priorityMenuRef = useRef<HTMLDivElement | null>(null);
-    const assigneeMenuRef = useRef<HTMLDivElement | null>(null);
-    const dueDateMenuRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -79,33 +71,6 @@ export const CreateTaskModal = ({ isOpen, onClose, projectId, workspaceId, initi
             isActive = false;
         };
     }, [isOpen, workspaceId]);
-
-    useEffect(() => {
-        if (!isStatusMenuOpen && !isPriorityMenuOpen && !isAssigneeMenuOpen && !isDueDateMenuOpen) return;
-
-        const handlePointerDown = (event: MouseEvent) => {
-            const target = event.target as Node;
-
-            if (!statusMenuRef.current?.contains(target)) {
-                setIsStatusMenuOpen(false);
-            }
-
-            if (!priorityMenuRef.current?.contains(target)) {
-                setIsPriorityMenuOpen(false);
-            }
-
-            if (!assigneeMenuRef.current?.contains(target)) {
-                setIsAssigneeMenuOpen(false);
-            }
-
-            if (!dueDateMenuRef.current?.contains(target)) {
-                setIsDueDateMenuOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handlePointerDown);
-        return () => document.removeEventListener('mousedown', handlePointerDown);
-    }, [isStatusMenuOpen, isPriorityMenuOpen, isAssigneeMenuOpen, isDueDateMenuOpen]);
 
     const statusOption = STATUS_OPTIONS.find((option) => option.value === status) ?? STATUS_OPTIONS[0];
     const priorityOption = PRIORITY_OPTIONS.find((option) => option.value === priority) ?? PRIORITY_OPTIONS[0];
@@ -215,232 +180,265 @@ export const CreateTaskModal = ({ isOpen, onClose, projectId, workspaceId, initi
                         />
 
                         <div className="grid grid-cols-2 gap-2">
-                            <div className="relative col-span-1" ref={statusMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsStatusMenuOpen((value) => !value)}
-                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
-                                    aria-haspopup="menu"
-                                    aria-expanded={isStatusMenuOpen}>
-                                    <span className="flex items-center gap-2">
-                                        <statusOption.icon size={15} className="text-gray-500" />
-                                        {statusOption.label}
-                                    </span>
-                                </button>
+                            <DropdownMenu.Root
+                                open={isStatusMenuOpen}
+                                onOpenChange={(open) => {
+                                    setIsStatusMenuOpen(open);
+                                    if (open) {
+                                        setIsPriorityMenuOpen(false);
+                                        setIsAssigneeMenuOpen(false);
+                                        setIsDueDateMenuOpen(false);
+                                    }
+                                }}>
+                                <DropdownMenu.Trigger asChild>
+                                    <button
+                                        type="button"
+                                        className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50">
+                                        <span className="flex items-center gap-2">
+                                            <statusOption.icon size={15} className="text-gray-500" />
+                                            {statusOption.label}
+                                        </span>
+                                    </button>
+                                </DropdownMenu.Trigger>
 
-                                {isStatusMenuOpen && (
-                                    <div className="absolute left-0 bottom-[calc(100%+4px)] z-20 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
-                                        <div className='p-1'>
-                                            {STATUS_OPTIONS.map((option) => {
-                                                const OptionIcon = option.icon;
-                                                const isActive = option.value === status;
+                                <DropdownMenu.Portal>
+                                    <DropdownMenu.Content
+                                        side="top"
+                                        sideOffset={4}
+                                        align="start"
+                                        className="z-60 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        {STATUS_OPTIONS.map((option) => {
+                                            const OptionIcon = option.icon;
+                                            const isActive = option.value === status;
 
-                                                return (
-                                                    <button
-                                                        key={option.value}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setstatus(option.value);
-                                                            setIsStatusMenuOpen(false);
-                                                        }}
-                                                        className="flex w-full items-center justify-between px-4 py-3 text-left text-sm rounded-xl transition-colors hover:cursor-pointer hover:bg-gray-100">
-                                                        <span className="flex items-center gap-2.5 text-gray-800">
-                                                            <OptionIcon
-                                                                size={16}
-                                                                className='text-gray-400'
-                                                            />
-                                                            {option.label}
-                                                        </span>
-                                                        {isActive ? <Check size={16} className="text-gray-700" /> : null}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="relative col-span-1" ref={priorityMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsPriorityMenuOpen((value) => !value)}
-                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
-                                    aria-haspopup="menu"
-                                    aria-expanded={isPriorityMenuOpen}>
-                                    <span className="flex items-center gap-2">
-                                        <priorityOption.icon size={15} className="text-gray-500" />
-                                        {priorityOption.label}
-                                    </span>
-                                </button>
-
-                                {isPriorityMenuOpen && (
-                                    <div className="absolute right-0 bottom-[calc(100%+4px)] z-20 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
-                                        <div className="p-1">
-                                            {PRIORITY_OPTIONS.map((option) => {
-                                                const isActive = option.value === priority;
-                                                const OptionIcon = option.icon;
-
-                                                return (
-                                                    <button
-                                                        key={option.value}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setPriority(option.value);
-                                                            setIsPriorityMenuOpen(false);
-                                                        }}
-                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
-                                                        <span className="flex items-center gap-2.5 text-gray-800">
-                                                            <OptionIcon
-                                                                size={16}
-                                                                className={option.value === 'none' ? 'text-gray-400' : 'text-gray-500'}
-                                                            />
-                                                            {option.label}
-                                                        </span>
-                                                        {isActive ? <Check size={16} className="text-gray-700" /> : null}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="relative col-span-1" ref={assigneeMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAssigneeMenuOpen((value) => !value)}
-                                    disabled={!workspaceId || isAssigneesLoading}
-                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                    aria-haspopup="menu"
-                                    aria-expanded={isAssigneeMenuOpen}>
-                                    <span className="flex items-center gap-2">
-                                        <CircleUserRound size={15} className="text-gray-500" />
-                                        {selectedAssigneeLabel}
-                                    </span>
-                                </button>
-
-                                {isAssigneeMenuOpen && (
-                                    <div className="absolute left-0 bottom-[calc(100%+4px)] z-20 w-70 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
-                                        <div className="p-1">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setSelectedAssigneeId(null);
-                                                    setIsAssigneeMenuOpen(false);
-                                                }}
-                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
-                                                <span className="flex items-center gap-2.5 text-gray-800">
-                                                    <CircleUserRound size={16} className="text-gray-400" />
-                                                    Unassigned
-                                                </span>
-                                                {selectedAssigneeId === null ? <Check size={16} className="text-gray-700" /> : null}
-                                            </button>
-
-                                            {isAssigneesLoading ? (
-                                                <div className="flex items-center gap-2 px-4 py-3 text-sm text-gray-500">
-                                                    <Loader2 size={16} className="animate-spin" />
-                                                    Loading assignees...
-                                                </div>
-                                            ) : assignees.length === 0 ? (
-                                                <div className="px-4 py-3 text-sm text-gray-500">No workspace members found</div>
-                                            ) : (
-                                                assignees.map((member) => {
-                                                    const isActive = member.id === selectedAssigneeId;
-
-                                                    return (
-                                                        <button
-                                                            key={member.id}
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setSelectedAssigneeId(member.id);
-                                                                setIsAssigneeMenuOpen(false);
-                                                            }}
-                                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
-                                                            <span className="flex min-w-0 items-center gap-2.5 text-gray-800">
-                                                                <CircleUserRound size={16} className="shrink-0 text-gray-400" />
-                                                                <span className="min-w-0 truncate">{member.name}</span>
-                                                                <span className="shrink-0 text-xs text-gray-400">{getRoleLabel(member)}</span>
-                                                            </span>
-                                                            {isActive ? <Check size={16} className="text-gray-700" /> : null}
-                                                        </button>
-                                                    );
-                                                })
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="relative col-span-1" ref={dueDateMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsDueDateMenuOpen((value) => !value)}
-                                    className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
-                                    aria-haspopup="menu"
-                                    aria-expanded={isDueDateMenuOpen}>
-                                    <span className="flex items-center gap-2">
-                                        <Calendar size={15} className="text-gray-500" />
-                                        {selectedDueDateLabel}
-                                    </span>
-                                </button>
-
-                                {isDueDateMenuOpen && (
-                                    <div className="absolute right-0 bottom-[calc(100%+4px)] z-20 w-70 max-h-80 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
-                                        <div className="p-1">
-                                            {dueDate ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setDueDate('');
-                                                        setIsDueDateMenuOpen(false);
+                                            return (
+                                                <DropdownMenu.Item
+                                                    key={option.value}
+                                                    onSelect={() => {
+                                                        setstatus(option.value);
+                                                        setIsStatusMenuOpen(false);
                                                     }}
-                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
-                                                    <span className="flex items-center gap-2 text-gray-800">
-                                                        <CalendarX2 size={15} className="text-gray-500" />
-                                                        Remove due date
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                    <span className="flex items-center gap-2.5 text-gray-800">
+                                                        <OptionIcon
+                                                            size={16}
+                                                            className='text-gray-400'
+                                                        />
+                                                        {option.label}
                                                     </span>
-                                                    <span />
-                                                </button>
-                                            ) : null}
+                                                    {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                </DropdownMenu.Item>
+                                            );
+                                        })}
+                                    </DropdownMenu.Content>
+                                </DropdownMenu.Portal>
+                            </DropdownMenu.Root>
 
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setIsDatePickerModalOpen(true);
+                            <DropdownMenu.Root
+                                open={isPriorityMenuOpen}
+                                onOpenChange={(open) => {
+                                    setIsPriorityMenuOpen(open);
+                                    if (open) {
+                                        setIsStatusMenuOpen(false);
+                                        setIsAssigneeMenuOpen(false);
+                                        setIsDueDateMenuOpen(false);
+                                    }
+                                }}>
+                                <DropdownMenu.Trigger asChild>
+                                    <button
+                                        type="button"
+                                        className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50">
+                                        <span className="flex items-center gap-2">
+                                            <priorityOption.icon size={15} className="text-gray-500" />
+                                            {priorityOption.label}
+                                        </span>
+                                    </button>
+                                </DropdownMenu.Trigger>
+
+                                <DropdownMenu.Portal>
+                                    <DropdownMenu.Content
+                                        side="top"
+                                        sideOffset={4}
+                                        align="end"
+                                        className="z-60 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        {PRIORITY_OPTIONS.map((option) => {
+                                            const isActive = option.value === priority;
+                                            const OptionIcon = option.icon;
+
+                                            return (
+                                                <DropdownMenu.Item
+                                                    key={option.value}
+                                                    onSelect={() => {
+                                                        setPriority(option.value);
+                                                        setIsPriorityMenuOpen(false);
+                                                    }}
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                    <span className="flex items-center gap-2.5 text-gray-800">
+                                                        <OptionIcon
+                                                            size={16}
+                                                            className={option.value === 'none' ? 'text-gray-400' : 'text-gray-500'}
+                                                        />
+                                                        {option.label}
+                                                    </span>
+                                                    {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                </DropdownMenu.Item>
+                                            );
+                                        })}
+                                    </DropdownMenu.Content>
+                                </DropdownMenu.Portal>
+                            </DropdownMenu.Root>
+
+                            <DropdownMenu.Root
+                                open={isAssigneeMenuOpen}
+                                onOpenChange={(open) => {
+                                    setIsAssigneeMenuOpen(open);
+                                    if (open) {
+                                        setIsStatusMenuOpen(false);
+                                        setIsPriorityMenuOpen(false);
+                                        setIsDueDateMenuOpen(false);
+                                    }
+                                }}>
+                                <DropdownMenu.Trigger asChild>
+                                    <button
+                                        type="button"
+                                        disabled={!workspaceId || isAssigneesLoading}
+                                        className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60">
+                                        <span className="flex items-center gap-2">
+                                            <CircleUserRound size={15} className="text-gray-500" />
+                                            {selectedAssigneeLabel}
+                                        </span>
+                                    </button>
+                                </DropdownMenu.Trigger>
+
+                                <DropdownMenu.Portal>
+                                    <DropdownMenu.Content
+                                        side="top"
+                                        sideOffset={4}
+                                        align="start"
+                                        className="z-60 max-h-60 w-70 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        <DropdownMenu.Item
+                                            onSelect={() => {
+                                                setSelectedAssigneeId(null);
+                                                setIsAssigneeMenuOpen(false);
+                                            }}
+                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                            <span className="flex items-center gap-2.5 text-gray-800">
+                                                <CircleUserRound size={16} className="text-gray-400" />
+                                                Unassigned
+                                            </span>
+                                            {selectedAssigneeId === null ? <Check size={16} className="text-gray-700" /> : null}
+                                        </DropdownMenu.Item>
+
+                                        {isAssigneesLoading ? (
+                                            <div className="flex items-center gap-2 px-4 py-3 text-sm text-gray-500">
+                                                <Loader2 size={16} className="animate-spin" />
+                                                Loading assignees...
+                                            </div>
+                                        ) : assignees.length === 0 ? (
+                                            <div className="px-4 py-3 text-sm text-gray-500">No workspace members found</div>
+                                        ) : (
+                                            assignees.map((member) => {
+                                                const isActive = member.id === selectedAssigneeId;
+
+                                                return (
+                                                    <DropdownMenu.Item
+                                                        key={member.id}
+                                                        onSelect={() => {
+                                                            setSelectedAssigneeId(member.id);
+                                                            setIsAssigneeMenuOpen(false);
+                                                        }}
+                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                        <span className="flex min-w-0 items-center gap-2.5 text-gray-800">
+                                                            <CircleUserRound size={16} className="shrink-0 text-gray-400" />
+                                                            <span className="min-w-0 truncate">{member.name}</span>
+                                                            <span className="shrink-0 text-xs text-gray-400">{getRoleLabel(member)}</span>
+                                                        </span>
+                                                        {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                    </DropdownMenu.Item>
+                                                );
+                                            })
+                                        )}
+                                    </DropdownMenu.Content>
+                                </DropdownMenu.Portal>
+                            </DropdownMenu.Root>
+
+                            <DropdownMenu.Root
+                                open={isDueDateMenuOpen}
+                                onOpenChange={(open) => {
+                                    setIsDueDateMenuOpen(open);
+                                    if (open) {
+                                        setIsStatusMenuOpen(false);
+                                        setIsPriorityMenuOpen(false);
+                                        setIsAssigneeMenuOpen(false);
+                                    }
+                                }}>
+                                <DropdownMenu.Trigger asChild>
+                                    <button
+                                        type="button"
+                                        className="flex h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50">
+                                        <span className="flex items-center gap-2">
+                                            <Calendar size={15} className="text-gray-500" />
+                                            {selectedDueDateLabel}
+                                        </span>
+                                    </button>
+                                </DropdownMenu.Trigger>
+
+                                <DropdownMenu.Portal>
+                                    <DropdownMenu.Content
+                                        side="top"
+                                        sideOffset={4}
+                                        align="end"
+                                        className="z-60 max-h-80 w-70 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        {dueDate ? (
+                                            <DropdownMenu.Item
+                                                onSelect={() => {
+                                                    setDueDate('');
                                                     setIsDueDateMenuOpen(false);
                                                 }}
-                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
                                                 <span className="flex items-center gap-2 text-gray-800">
-                                                    <Calendar size={15} className="text-gray-500" />
-                                                    Custom...
+                                                    <CalendarX2 size={15} className="text-gray-500" />
+                                                    Remove due date
                                                 </span>
-                                            </button>
+                                                <span />
+                                            </DropdownMenu.Item>
+                                        ) : null}
 
-                                            {DUE_DATE_OPTIONS.map((option) => {
-                                                const dateData = option.getValue();
-                                                const isActive = dueDate === dateData.dateString;
+                                        <DropdownMenu.Item
+                                            onSelect={() => {
+                                                setIsDatePickerModalOpen(true);
+                                                setIsDueDateMenuOpen(false);
+                                            }}
+                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                            <span className="flex items-center gap-2 text-gray-800">
+                                                <Calendar size={15} className="text-gray-500" />
+                                                Custom...
+                                            </span>
+                                        </DropdownMenu.Item>
 
-                                                return (
-                                                    <button
-                                                        key={option.label}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setDueDate(dateData.dateString);
-                                                            setIsDueDateMenuOpen(false);
-                                                        }}
-                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm transition-colors hover:cursor-pointer hover:bg-gray-100">
-                                                        <span className="flex items-center justify-between gap-2 text-gray-800">
-                                                            <Calendar size={15} className="text-gray-500" />
-                                                            {option.label} • <span className="text-gray-500">{dateData.display}</span>
-                                                        </span>
-                                                        {isActive ? <Check size={16} className="text-gray-700" /> : null}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
+                                        {DUE_DATE_OPTIONS.map((option) => {
+                                            const dateData = option.getValue();
+                                            const isActive = dueDate === dateData.dateString;
+
+                                            return (
+                                                <DropdownMenu.Item
+                                                    key={option.label}
+                                                    onSelect={() => {
+                                                        setDueDate(dateData.dateString);
+                                                        setIsDueDateMenuOpen(false);
+                                                    }}
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                    <span className="flex items-center justify-between gap-2 text-gray-800">
+                                                        <Calendar size={15} className="text-gray-500" />
+                                                        {option.label} • <span className="text-gray-500">{dateData.display}</span>
+                                                    </span>
+                                                    {isActive ? <Check size={16} className="text-gray-700" /> : null}
+                                                </DropdownMenu.Item>
+                                            );
+                                        })}
+                                    </DropdownMenu.Content>
+                                </DropdownMenu.Portal>
+                            </DropdownMenu.Root>
                         </div>
                     </div>
 

@@ -19,6 +19,7 @@ export interface TaskCardProps {
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
     workspaceId: number | null;
+    projectId: number;
 }
 
 export interface CreateWorkspaceModalProps {

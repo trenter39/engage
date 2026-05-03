@@ -1,5 +1,3 @@
-import http from 'http';
-import { Server } from 'socket.io';
 import express, { Express } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';

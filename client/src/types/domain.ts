@@ -1,4 +1,4 @@
-export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'canceled';
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
 
 export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
@@ -14,11 +14,40 @@ export interface Task {
     dueDate?: string;
     assigneeId: number | null;
     assigneeName?: string | null;
+    projectId: number;
     projectKeyPrefix?: string;
     taskNumber?: number;
     startedAt: string | null;
     resolvedAt: string | null;
     completedById: number | null;
+}
+
+export type TaskEventType =
+    | 'task_created'
+    | 'task_resolved'
+    | 'task_reopened'
+    | 'priority_changed'
+    | 'assignee_changed'
+    | 'title_changed'
+    | 'description_changed'
+    | 'status_changed'
+    | 'due_date_changed'
+    | 'field_updated';
+
+export type TaskEventChange = {
+    field: string;
+    from: string | null;
+    to: string | null;
+};
+
+export interface TaskEvent {
+    id: number;
+    taskId: number;
+    eventType: TaskEventType;
+    changes: TaskEventChange[];
+    createdAt: string;
+    actorId: number;
+    actorName: string | null;
 }
 
 export interface Workspace {
