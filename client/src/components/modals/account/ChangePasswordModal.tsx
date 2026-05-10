@@ -60,13 +60,12 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35"
-            onClick={resetAndClose}>
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
-                className="w-full max-w-125 rounded-xl bg-white shadow-xl"
+                className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
                 onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
-                    <h1 className="text-[16px] font-semibold text-black flex items-center gap-1.5">
+                    <h1 className="text-base font-semibold text-black flex items-center gap-2">
                         <Lock size={15} />
                         Change password
                     </h1>
@@ -75,13 +74,13 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                         onClick={resetAndClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
                         aria-label="Close change password modal">
-                        <X size={17} />
+                        <X size={20} />
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="px-6 pb-6">
-                    <p className="max-w-full text-[16px] text-[#5B5B5B] mb-5">
-                        Enter your current password and choose a new one.
+                    <p className="max-w-87.5 text-[15px] mb-4 text-gray-700">
+                        Update password to keep your account secure.
                     </p>
 
                     <div className="space-y-3">
@@ -91,7 +90,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 value={oldPassword}
                                 onChange={(e) => setOldPassword(e.target.value)}
                                 placeholder="Current password"
-                                className="w-full h-11 px-4 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:border-gray-400 text-base"
                                 required
                                 autoFocus
                             />
@@ -100,7 +99,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 onClick={() => setShowOldPassword((prev) => !prev)}
                                 className="absolute inset-y-0 right-3 inline-flex items-center text-gray-500 hover:text-black hover:cursor-pointer transition-colors"
                                 aria-label={showOldPassword ? 'Hide current password' : 'Show current password'}>
-                                {showOldPassword ? <Eye size={16} /> : <EyeClosed size={16} />}
+                                {showOldPassword ? <Eye size={15} /> : <EyeClosed size={15} />}
                             </button>
                         </div>
 
@@ -110,7 +109,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 placeholder="New password"
-                                className="w-full h-11 px-4 pr-11 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
+                                className="w-full px-3 py-2 pr-11 border border-gray-300 rounded-lg outline-none focus:border-gray-400 text-base"
                                 required
                             />
                             <button
@@ -118,7 +117,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 onClick={() => setShowNewPassword((prev) => !prev)}
                                 className="absolute inset-y-0 right-3 inline-flex items-center text-gray-500 hover:text-black hover:cursor-pointer transition-colors"
                                 aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}>
-                                {showNewPassword ? <Eye size={16} /> : <EyeClosed size={16} />}
+                                {showNewPassword ? <Eye size={15} /> : <EyeClosed size={15} />}
                             </button>
                         </div>
 
@@ -128,18 +127,24 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 placeholder="Confirm new password"
-                                className="w-full h-11 px-4 pr-11 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
+                                className="w-full px-3 py-2 pr-11 border border-gray-300 rounded-lg outline-none focus:border-gray-400 text-base"
                                 required
                             />
                         </div>
                     </div>
 
-                    <div className="mt-6 flex justify-end">
+                    <div className="mt-4 flex justify-end gap-2">
+                        <button
+                            type="button"
+                            onClick={resetAndClose}
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            Cancel
+                        </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                            {isSubmitting ? 'Updating password...' : 'Update password'}
+                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            {isSubmitting ? 'Changing password...' : 'Change password'}
                         </button>
                     </div>
                 </form>

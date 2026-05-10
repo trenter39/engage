@@ -1,0 +1,10 @@
+ALTER TABLE "users" ALTER COLUMN "created_at" TYPE timestamp with time zone USING "created_at" AT TIME ZONE 'UTC';
+ALTER TABLE "workspaces" ALTER COLUMN "created_at" TYPE timestamp with time zone USING "created_at" AT TIME ZONE 'UTC';
+ALTER TABLE "workspace_members" ALTER COLUMN "joined_at" TYPE timestamp with time zone USING "joined_at" AT TIME ZONE 'UTC';
+ALTER TABLE "projects" ALTER COLUMN "created_at" TYPE timestamp with time zone USING "created_at" AT TIME ZONE 'UTC';
+ALTER TABLE "tasks" ALTER COLUMN "started_at" TYPE timestamp with time zone USING "started_at" AT TIME ZONE 'UTC';
+ALTER TABLE "tasks" ALTER COLUMN "resolved_at" TYPE timestamp with time zone USING "resolved_at" AT TIME ZONE 'UTC';
+ALTER TABLE "tasks" ALTER COLUMN "created_at" TYPE timestamp with time zone USING "created_at" AT TIME ZONE 'UTC';
+ALTER TABLE "tasks" ALTER COLUMN "updated_at" TYPE timestamp with time zone USING "updated_at" AT TIME ZONE 'UTC';
+ALTER TABLE "task_events" ALTER COLUMN "created_at" TYPE timestamp with time zone USING "created_at" AT TIME ZONE 'UTC';
+ALTER TABLE "task_events" ALTER COLUMN "updated_at" TYPE timestamp with time zone USING "updated_at" AT TIME ZONE 'UTC';

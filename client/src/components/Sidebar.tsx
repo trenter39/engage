@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, PanelRightClose, Plus } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CreateWorkspaceModal, InvitePeopleModal } from './modals/workspace';
-import { CreateProjectModal, EditProjectModal } from './modals/project';
+import { CreateWorkspaceModal, InviteMemberModal } from './modals/workspace';
+import { CreateProjectModal, DeleteProjectModal, RenameProjectModal } from './modals/project';
 import { type Project, type Workspace } from '../types/domain';
 import { PROJECTS_UPDATED_EVENT, WORKSPACES_UPDATED_EVENT } from '../constants/events';
 import { useSidebarWorkspaces } from '../hooks/useSidebarWorkspaces';
@@ -23,6 +23,7 @@ export const Sidebar = () => {
         workspaces,
         activeWorkspaceId,
         activeWorkspace,
+        isActiveWorkspaceAdminOrOwner,
         setActiveWorkspaceId,
         fetchWorkspaces,
         addWorkspace,
@@ -50,7 +51,9 @@ export const Sidebar = () => {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [isEditProjectModalOpen, setIsEditProjectModalOpen] = useState(false);
+    const [isDeleteProjectModalOpen, setIsDeleteProjectModalOpen] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
+    const [deletingProject, setDeletingProject] = useState<Project | null>(null);
 
     // Refresh workspaces on global event
     useEffect(() => {
@@ -132,6 +135,29 @@ export const Sidebar = () => {
         setEditingProject(null);
     };
 
+    const handleOpenDeleteProjectModal = (project: Project) => {
+        setDeletingProject(project);
+        setIsDeleteProjectModalOpen(true);
+    };
+
+    const handleCloseDeleteProjectModal = () => {
+        setIsDeleteProjectModalOpen(false);
+        setDeletingProject(null);
+    };
+
+    const handleDeleteProjectConfirm = async () => {
+        if (!deletingProject) return;
+
+        await deleteProjectHandler(deletingProject);
+
+        if (activeProjectId === deletingProject.id && activeWorkspaceId) {
+            setActiveProjectId(null);
+            navigate(`/workspace/${activeWorkspaceId}/dashboard`);
+        }
+
+        handleCloseDeleteProjectModal();
+    };
+
     const handleProjectUpdated = (updatedProject: Project) => {
         handleCloseEditProjectModal();
 
@@ -170,7 +196,7 @@ export const Sidebar = () => {
             {isCollapsed && (
                 <button
                     type="button"
-                    className="fixed left-0 top-1/2 z-50 -translate-y-1/2 rounded-r-lg border border-l-0 border-gray-200 bg-white px-2.5 py-3 text-gray-500 shadow-lg hover:text-black md:hidden"
+                    className="fixed left-0 top-1/2 z-50 -translate-y-1/2 rounded-r-lg border border-l-0 border-gray-200 bg-white px-2.5 py-3 text-gray-500 shadow-lg hover:text-black lg:hidden"
                     onClick={() => setIsCollapsed(false)}
                     aria-label="Open sidebar">
                     <PanelRightClose size={14} />
@@ -179,9 +205,9 @@ export const Sidebar = () => {
 
             <aside
                 className={`${isCollapsed
-                    ? 'md:w-15 max-md:hidden'
-                    : 'fixed inset-y-0 left-0 z-50 w-60 max-w-[85vw] shadow-xl md:static md:z-auto md:w-60 md:max-w-none md:shadow-none'
-                    } flex h-screen flex-col border-r border-gray-200 bg-white px-3 py-4 font-sans transition-[width,transform] duration-300`}>
+                    ? 'lg:w-15 max-lg:hidden'
+                    : 'fixed inset-y-0 left-0 z-50 w-60 max-w-[85vw] shadow-xl lg:static lg:z-auto lg:w-60 lg:max-w-none lg:shadow-none'
+                    } flex h-screen flex-col border-r border-gray-200 bg-white font-sans transition-[width,transform] duration-300`}>
 
                 <SidebarHeader isCollapsed={isCollapsed} onToggleCollapse={() => setIsCollapsed((prev) => !prev)} />
 
@@ -206,7 +232,7 @@ export const Sidebar = () => {
                                     <div className="my-1 mx-0.5">
                                         <button
                                             onClick={() => setIsWorkspaceSectionOpen((prev) => !prev)}
-                                            className="w-full flex items-center gap-1 m-auto px-1 py-1 mb-1 rounded-lg text-[#5B5B5B] hover:text-black hover:cursor-pointer transition">
+                                            className="w-full flex items-center gap-1 m-auto px-4 py-1 mb-1 rounded-lg text-[#5B5B5B] hover:text-black hover:cursor-pointer transition">
                                             <span className="text-sm font-medium">Workspace</span>
                                             {isWorkspaceSectionOpen ? (
                                                 <ChevronDown size={14} />
@@ -233,7 +259,7 @@ export const Sidebar = () => {
 
                                     {/* Projects Section */}
                                     <div className="my-1 mx-0.5">
-                                        <div className="w-full flex items-center justify-between px-1 py-1 mb-1 rounded-lg hover:cursor-pointer">
+                                        <div className="w-full flex items-center justify-between px-4 py-1 mb-1 rounded-lg hover:cursor-pointer">
                                             <button
                                                 onClick={() => setIsProjectsSectionOpen((prev) => !prev)}
                                                 className="flex items-center gap-1 text-[#5B5B5B] hover:text-black hover:cursor-pointer transition flex-1">
@@ -244,14 +270,16 @@ export const Sidebar = () => {
                                                     <ChevronRight size={14} />
                                                 )}
                                             </button>
-                                            <div
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsProjectModalOpen(true);
-                                                }}
-                                                className="text-gray-500 hover:text-black transition p-1 hover:cursor-pointer cursor-pointer">
-                                                <Plus size={14} />
-                                            </div>
+                                            {isActiveWorkspaceAdminOrOwner && (
+                                                <div
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsProjectModalOpen(true);
+                                                    }}
+                                                    className="text-gray-500 hover:text-black transition p-1 hover:cursor-pointer cursor-pointer">
+                                                    <Plus size={14} />
+                                                </div>
+                                            )}
                                         </div>
 
                                         <div
@@ -265,13 +293,8 @@ export const Sidebar = () => {
                                                 isLoading={isLoadingProjects}
                                                 onProjectSelect={handleProjectSelect}
                                                 onEditProject={handleOpenEditProjectModal}
-                                                onDeleteProject={async (project) => {
-                                                    await deleteProjectHandler(project);
-                                                    if (activeProjectId === project.id && activeWorkspaceId) {
-                                                        setActiveProjectId(null);
-                                                        navigate(`/workspace/${activeWorkspaceId}/dashboard`);
-                                                    }
-                                                }}
+                                                onDeleteProject={handleOpenDeleteProjectModal}
+                                                canManageProjects={isActiveWorkspaceAdminOrOwner}
                                             />
                                         </div>
                                     </div>
@@ -300,14 +323,21 @@ export const Sidebar = () => {
                     onCreated={handleProjectCreated}
                 />
 
-                <EditProjectModal
+                <RenameProjectModal
                     isOpen={isEditProjectModalOpen}
                     onClose={handleCloseEditProjectModal}
                     project={editingProject}
                     onUpdated={handleProjectUpdated}
                 />
 
-                <InvitePeopleModal
+                <DeleteProjectModal
+                    isOpen={isDeleteProjectModalOpen}
+                    projectName={deletingProject?.name ?? ''}
+                    onClose={handleCloseDeleteProjectModal}
+                    onDelete={handleDeleteProjectConfirm}
+                />
+
+                <InviteMemberModal
                     isOpen={isInviteModalOpen}
                     onClose={() => setIsInviteModalOpen(false)}
                     workspaceId={activeWorkspaceId}

@@ -26,8 +26,7 @@ export const users = pgTable('users', {
     name: varchar('name', { length: 100 }).notNull(),
     email: varchar('email', { length: 255 }).notNull().unique(),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    role: varchar('role', { length: 100 })
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const workspaces = pgTable('workspaces', {
@@ -36,7 +35,7 @@ export const workspaces = pgTable('workspaces', {
     description: varchar('description', { length: 255 }),
     ownerId: integer('owner_id').references(() => users.id).notNull(),
     inviteToken: varchar('invite_token', { length: 255 }).notNull().unique(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const workspaceMembers = pgTable('workspace_members', {
@@ -44,7 +43,7 @@ export const workspaceMembers = pgTable('workspace_members', {
     workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
     userId: integer('user_id').references(() => users.id).notNull(),
     role: varchar('role', { length: 50 }).notNull().default('member'),
-    joinedAt: timestamp('joined_at').defaultNow().notNull(),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
     uniqueIndex('workspace_members_workspace_user_unique').on(table.workspaceId, table.userId),
 ]);
@@ -53,7 +52,7 @@ export const projects = pgTable('projects', {
     id: serial('id').primaryKey(),
     name: varchar('name', { length: 255 }).notNull(),
     workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     keyPrefix: varchar('key_prefix', { length: 4 }),
 }, (table) => [
     uniqueIndex('projects_workspace_key_prefix_unique').on(table.workspaceId, table.keyPrefix),
@@ -64,16 +63,16 @@ export const tasks = pgTable('tasks', {
     title: varchar('title', { length: 255 }).notNull(),
     description: text('description'),
     status: varchar('status', { length: 50 }).notNull().default('todo'),
-    startedAt: timestamp('started_at'),
-    resolvedAt: timestamp('resolved_at'),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
     completedById: integer('completed_by_id').references(() => users.id),
     priority: varchar('priority', { length: 50 }),
     projectId: integer('project_id').references(() => projects.id).notNull(),
     assigneeId: integer('assignee_id').references(() => users.id),
     dueDate: timestamp('due_date'),
     taskNumber: integer('task_number'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const taskEvents = pgTable('task_events', {
@@ -82,5 +81,6 @@ export const taskEvents = pgTable('task_events', {
     actorId: integer('actor_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
     eventType: varchar('event_type', { length: 50 }).notNull(),
     changes: jsonb('changes').$type<ChangePayload[]>(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

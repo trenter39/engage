@@ -5,6 +5,7 @@ import {
     getWorkspace,
     updateWorkspace,
     deleteWorkspace,
+    getWorkspaceInvitePreview,
     joinWorkspace,
     leaveWorkspace,
     getWorkspaceMembers,
@@ -17,6 +18,8 @@ import {
 import { authenticateToken } from '../middleware/auth.middleware';
 
 const router = Router();
+
+router.get('/invite/:token', getWorkspaceInvitePreview);
 
 router.use(authenticateToken);
 

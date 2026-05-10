@@ -70,7 +70,6 @@ export const register = async (req: Request, res: Response): Promise<void> => {
             id: users.id,
             name: users.name,
             email: users.email,
-            role: users.role
         });
 
         const token = jwt.sign(
@@ -130,7 +129,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
         ok(res, {
             message: 'Login successful',
-            user: { id: user.id, name: user.name, email: user.email, role: user.role }
+            user: { id: user.id, name: user.name, email: user.email }
         });
     } catch (error) {
         internalServerError(res, error);

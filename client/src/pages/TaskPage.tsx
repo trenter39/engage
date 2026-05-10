@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import toast from 'react-hot-toast';
+import { useEffect, useMemo, useState } from 'react';
+import { useLoaderData, useNavigate } from 'react-router-dom';
 import {
-    Briefcase, ChevronRight, Hash, Calendar, CircleAlert, CircleDashed, CircleUserRound, Clock, Trash2, SquareAsterisk
+    Briefcase, ChevronRight, Hash, CircleDashed
 } from 'lucide-react';
+import TextareaAutosize from 'react-textarea-autosize';
 import api from '../api/axios';
-import { type Project, type Task, type TaskEvent, type TaskEventChange } from '../types/domain';
-import { formatDateShort, formatDateTime } from '../utils/dateHelpers';
-import { type WorkspaceAssigneeOption } from '../components/modals/task/taskModalOptions';
+import { type Project, type Task, type TaskEvent } from '../types/domain';
+import { formatDateShort } from '../utils/dateHelpers';
+import { TaskPropertiesPanel } from '../components/TaskPropertiesPanel';
+import { type TaskLoaderData } from './taskLoader';
 
 const STATUS_LABELS: Record<string, string> = {
     todo: 'Todo',
@@ -23,67 +26,54 @@ const PRIORITY_LABELS: Record<string, string> = {
     high: 'High',
 };
 
-type TaskLoaderData = {
-    workspaceId: string;
-    projectId: string;
-    taskId: string;
-    workspaceName: string;
-    project: Project | null;
-    task: Task | null;
-    events: TaskEvent[];
-    assignees: WorkspaceAssigneeOption[];
+const TASK_TITLE_MAX_LENGTH = 255;
+
+const normalizeText = (value: string) => value.trim();
+
+const getInitials = (name: string | null | undefined): string => {
+    if (!name) return 'U';
+
+    return name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('') || 'U';
 };
 
-export const taskLoader = async ({ params }: LoaderFunctionArgs): Promise<TaskLoaderData> => {
-    const workspaceId = params.workspaceId ?? '';
-    const projectId = params.projectId ?? '';
-    const taskId = params.taskId ?? '';
+const formatDueDateLabel = (dateString: string | null): string => {
+    if (!dateString) return 'None';
 
-    if (!workspaceId || !projectId || !taskId) {
-        return {
-            workspaceId,
-            projectId,
-            taskId,
-            workspaceName: 'Workspace',
-            project: null,
-            task: null,
-            events: [],
-            assignees: [],
-        };
-    }
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'None';
 
-    try {
-        const [workspaceResponse, projectResponse, taskResponse, eventsResponse, assigneesResponse] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/projects/${projectId}`),
-            api.get(`/tasks/${taskId}`),
-            api.get(`/tasks/${taskId}/events`),
-            api.get<{ users?: WorkspaceAssigneeOption[] }>(`/workspaces/${workspaceId}/members?view=assignee`),
-        ]);
-
-        return {
-            workspaceId,
-            projectId,
-            taskId,
-            workspaceName: workspaceResponse.data?.workspace?.name ?? 'Workspace',
-            project: projectResponse.data?.project ?? null,
-            task: taskResponse.data?.task ?? null,
-            events: eventsResponse.data?.events ?? [],
-            assignees: assigneesResponse.data?.users ?? [],
-        };
-    } catch {
-        return {
-            workspaceId,
-            projectId,
-            taskId,
-            workspaceName: 'Workspace',
-            project: null,
-            task: null,
-            events: [],
-            assignees: [],
-        };
-    }
+    return new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+    }).format(date);
 };
+
+const formatActivityTimestamp = (dateString: string): string => {
+    const createdAt = new Date(dateString);
+    if (Number.isNaN(createdAt.getTime())) return '-';
+
+    const elapsedMinutes = Math.max(0, Math.floor((Date.now() - createdAt.getTime()) / 60000));
+
+    if (elapsedMinutes < 1) return 'right now';
+    if (elapsedMinutes < 60) return `${elapsedMinutes}m ago`;
+
+    const elapsedHours = Math.floor(elapsedMinutes / 60);
+    if (elapsedHours < 24) return `${elapsedHours}h ago`;
+
+    const elapsedDays = Math.floor(elapsedHours / 24);
+    if (elapsedDays < 7) return `${elapsedDays}d ago`;
+
+    return formatDateShort(dateString);
+};
+
+const sortEventsOldestFirst = (items: TaskEvent[]): TaskEvent[] => (
+    [...items].sort((left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime())
+);
 
 export const TaskPage = () => {
     const loaderData = useLoaderData() as TaskLoaderData;
@@ -93,15 +83,19 @@ export const TaskPage = () => {
     const workspaceName = loaderData.workspaceName;
     const [project, setProject] = useState<Project | null>(loaderData.project);
     const [task, setTask] = useState<Task | null>(loaderData.task);
-    const [events, setEvents] = useState<TaskEvent[]>(loaderData.events);
+    const [events, setEvents] = useState<TaskEvent[]>(sortEventsOldestFirst(loaderData.events));
     const assignees = loaderData.assignees;
     const [isDeleting, setIsDeleting] = useState(false);
+    const [editTitle, setEditTitle] = useState(task?.title ?? '');
+    const [editDescription, setEditDescription] = useState(task?.description ?? '');
+    const [isUpdatingProperty, setIsUpdatingProperty] = useState(false);
 
     useEffect(() => {
         setProject(loaderData.project);
         setTask(loaderData.task);
-        setEvents(loaderData.events);
-        
+        setEvents(sortEventsOldestFirst(loaderData.events));
+        setEditTitle(loaderData.task?.title ?? '');
+        setEditDescription(loaderData.task?.description ?? '');
     }, [loaderData.workspaceId, loaderData.projectId, loaderData.taskId, loaderData.project, loaderData.task, loaderData.events]);
 
     const taskKey = useMemo(() => {
@@ -117,30 +111,9 @@ export const TaskPage = () => {
 
         try {
             const response = await api.get(`/tasks/${taskId}/events`);
-            setEvents(response.data.events || []);
-        } catch (error) {
+            setEvents(sortEventsOldestFirst(response.data.events || []));
+        } catch {
             setEvents([]);
-        }
-    };
-
-    const handleTaskUpdated = (updatedTask: Task) => {
-        setTask(updatedTask);
-        fetchEvents();
-    };
-
-    const handleDeleteTask = async () => {
-        if (!workspaceId || !projectId || !taskId || isDeleting) return;
-        if (!confirm('Delete this task?')) return;
-
-        setIsDeleting(true);
-        try {
-            await api.delete(`/tasks/${taskId}`);
-            toast.success('Task deleted');
-            navigate(`/workspace/${workspaceId}/project/${projectId}`);
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Unable to delete task');
-        } finally {
-            setIsDeleting(false);
         }
     };
 
@@ -148,6 +121,11 @@ export const TaskPage = () => {
         if (!assigneeId) return 'Unassigned';
         const match = assignees.find((assignee) => assignee.id === assigneeId);
         return match?.name || `User #${assigneeId}`;
+    };
+
+    const getStatusLabel = (status: string | null) => {
+        if (!status) return 'None';
+        return STATUS_LABELS[status] || status;
     };
 
     const formatChangeValue = (field: string, value: string | null) => {
@@ -168,53 +146,174 @@ export const TaskPage = () => {
         }
 
         if (field === 'dueDate') {
-            return formatDateShort(value);
+            return formatDueDateLabel(value);
         }
 
         return value;
     };
 
-    const formatChangeLabel = (change: TaskEventChange) => {
-        const fieldLabelMap: Record<string, string> = {
-            status: 'Status',
-            priority: 'Priority',
-            assigneeId: 'Assignee',
-            dueDate: 'Due date',
-            title: 'Title',
-            description: 'Description',
-        };
+    const formatEventMessage = (event: TaskEvent) => {
+        const change = event.changes[0] ?? null;
 
-        const fieldLabel = fieldLabelMap[change.field] || 'Updated';
-        const fromValue = formatChangeValue(change.field, change.from);
-        const toValue = formatChangeValue(change.field, change.to);
+        if (event.eventType === 'task_created') {
+            return 'created the task';
+        }
 
-        return `${fieldLabel}: ${fromValue} -> ${toValue}`;
+        if (!change) {
+            switch (event.eventType) {
+                case 'task_resolved':
+                    return 'resolved the task';
+                case 'task_reopened':
+                    return 'reopened the task';
+                default:
+                    return 'updated the task';
+            }
+        }
+
+        if (change.field === 'title') {
+            return `changed title to ${change.to || 'Untitled'}`;
+        }
+
+        if (change.field === 'description') {
+            return change.to ? 'updated the description' : 'cleared the description';
+        }
+
+        if (change.field === 'status') {
+            const fromStatus = getStatusLabel(change.from);
+            const toStatus = getStatusLabel(change.to);
+
+            if (change.from && change.to) {
+                return `moved from ${fromStatus} to ${toStatus}`;
+            }
+
+            if (change.to) {
+                return `moved the task to ${toStatus}`;
+            }
+
+            return 'updated the task status';
+        }
+
+        if (change.field === 'priority') {
+            const priorityLabel = formatChangeValue(change.field, change.to);
+            return change.to ? `marked this task as ${priorityLabel}` : 'cleared the priority';
+        }
+
+        if (change.field === 'assigneeId') {
+            const fromAssignee = change.from ? getAssigneeName(Number(change.from)) : null;
+            const toAssignee = change.to ? getAssigneeName(Number(change.to)) : null;
+            const isSelfAssignment = Boolean(change.to && Number(change.to) === event.actorId);
+
+            if (!change.from && change.to) {
+                return isSelfAssignment
+                    ? 'self-assigned the task'
+                    : `assigned to ${toAssignee}`;
+            }
+
+            if (change.from && !change.to) {
+                return `unassigned the task from ${fromAssignee}`;
+            }
+
+            if (change.from && change.to) {
+                return `reassigned from ${fromAssignee} to ${toAssignee}`;
+            }
+
+            return 'updated the assignee';
+        }
+
+        if (change.field === 'dueDate') {
+            const fromDate = formatDueDateLabel(change.from);
+            const toDate = formatDueDateLabel(change.to);
+
+            if (change.from && change.to) {
+                return `changed the due date from ${fromDate} to ${toDate}`;
+            }
+
+            if (change.to) {
+                return `set the due date to ${toDate}`;
+            }
+
+            return 'removed the due date';
+        }
+
+        return 'updated the task';
     };
 
-    const formatEventTitle = (event: TaskEvent) => {
-        const actor = event.actorName || 'Someone';
+    const handleUpdateTask = async (field: 'title' | 'description', value: string) => {
+        if (!task) return;
 
-        switch (event.eventType) {
-            case 'task_created':
-                return `${actor} created this task`;
-            case 'task_resolved':
-                return `${actor} resolved this task`;
-            case 'task_reopened':
-                return `${actor} reopened this task`;
-            case 'title_changed':
-                return `${actor} updated title`;
-            case 'description_changed':
-                return `${actor} updated description`;
-            case 'status_changed':
-                return `${actor} updated status`;
-            case 'priority_changed':
-                return `${actor} updated priority`;
-            case 'assignee_changed':
-                return `${actor} updated assignee`;
-            case 'due_date_changed':
-                return `${actor} updated due date`;
-            default:
-                return `${actor} updated this task`;
+        const normalizedValue = normalizeText(value);
+
+        if (field === 'title') {
+            if (!normalizedValue || normalizedValue === task.title) {
+                setEditTitle(task.title);
+                return;
+            }
+
+            if (normalizedValue.length > TASK_TITLE_MAX_LENGTH) {
+                toast.error(`Title cannot exceed ${TASK_TITLE_MAX_LENGTH} characters`);
+                setEditTitle(task.title);
+                return;
+            }
+        }
+
+        if (field === 'description') {
+            if (!normalizedValue) {
+                setEditDescription(task.description ?? '');
+                return;
+            }
+
+            if (normalizedValue === (task.description ?? '').trim()) {
+                setEditDescription(task.description ?? '');
+                return;
+            }
+        }
+
+        try {
+            const response = await api.patch(`/tasks/${taskId}`, { [field]: normalizedValue });
+            setTask(response.data.task);
+            if (field === 'title') setEditTitle(response.data.task.title);
+            if (field === 'description') setEditDescription(response.data.task.description ?? '');
+            toast.success(`${field.charAt(0).toUpperCase() + field.slice(1)} updated`);
+            fetchEvents();
+        } catch {
+            toast.error("Couldn't save changes");
+            if (field === 'title') setEditTitle(task.title);
+            if (field === 'description') setEditDescription(task.description ?? '');
+        }
+    };
+
+    const handleUpdateProperty = async (field: string, value: unknown) => {
+        if (!task || isUpdatingProperty) return;
+
+        setIsUpdatingProperty(true);
+        try {
+            const response = await api.patch(`/tasks/${taskId}`, { [field]: value });
+            setTask(response.data.task);
+            toast.success('Updated');
+            fetchEvents();
+        } catch {
+            toast.error("Couldn't save changes");
+        } finally {
+            setIsUpdatingProperty(false);
+        }
+    };
+
+    const handleDeleteTask = async () => {
+        if (!workspaceId || !projectId || !taskId || isDeleting) return;
+        if (!confirm('Delete this task?')) return;
+
+        setIsDeleting(true);
+        try {
+            await api.delete(`/tasks/${taskId}`);
+            toast.success('Task deleted');
+            navigate(`/workspace/${workspaceId}/project/${projectId}`);
+        } catch (error: unknown) {
+            const message = axios.isAxiosError(error)
+                ? error.response?.data?.message || 'Unable to delete task'
+                : 'Unable to delete task';
+            toast.error(message);
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -241,132 +340,95 @@ export const TaskPage = () => {
                 </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-auto p-6">
-                <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 lg:flex-row">
-                    <div className="flex min-w-0 flex-1 flex-col gap-6">
-                        <div className="rounded-xl bg-white">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <h1 className="text-lg font-semibold text-black">{task.title}</h1>
+            <div className="flex-1 min-h-0 flex flex-col md:flex-row md:overflow-hidden">
+                <div className="order-2 md:order-1 flex-1 min-h-0 overflow-auto p-6">
+                    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+                        <div className="flex min-w-0 flex-1 flex-col gap-2 w-full">
+                            <div>
+                                <div className="group relative">
+                                    <input
+                                        maxLength={TASK_TITLE_MAX_LENGTH}
+                                        className="w-full text-xl font-semibold text-black bg-transparent border-none outline-none focus:ring-0 p-0 rounded transition-colors"
+                                        value={editTitle}
+                                        onChange={(e) => setEditTitle(e.target.value)}
+                                        onBlur={() => handleUpdateTask('title', editTitle)}
+                                        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                                        placeholder="Task title"
+                                    />
+                                </div>
+
+                                <div className="mt-4">
+                                    <TextareaAutosize
+                                        minRows={2}
+                                        className="w-full overflow-hidden text-base text-gray-600 bg-transparent border-none outline-none focus:ring-0 p-0 resize-none rounded transition-colors"
+                                        value={editDescription}
+                                        onChange={(e) => setEditDescription(e.target.value)}
+                                        onBlur={() => handleUpdateTask('description', editDescription)}
+                                        placeholder="Task description"
+                                    />
+                                </div>
                             </div>
 
-                            <p className="mt-3 text-sm text-gray-500">
-                                {task.description || 'No description provided yet'}
-                            </p>
-                        </div>
+                            <div className='pt-4 border-t border-gray-200 mb-4'>
+                                <h2 className="text-base font-semibold text-black">Activity</h2>
+                                {events.length === 0 ? (
+                                    <p className="mt-3 text-sm text-gray-400">No activity yet.</p>
+                                ) : (
+                                    <div className="mt-4 space-y-3">
+                                        {events.map((event) => {
+                                            const actorName = event.actorName || 'Someone';
+                                            const initials = getInitials(actorName);
+                                            const message = formatEventMessage(event);
 
-                        <div>
-                            <h2 className="text-sm font-semibold text-black">Activity</h2>
-                            {events.length === 0 ? (
-                                <p className="mt-3 text-sm text-gray-400">No activity yet.</p>
-                            ) : (
-                                <div className="mt-3 space-y-4">
-                                    {events.map((event) => (
-                                        <div key={event.id} className="rounded-lg border border-gray-100 bg-gray-50/40 p-3">
-                                            <div className="flex items-center justify-between gap-4">
-                                                <p className="text-sm font-medium text-black">{formatEventTitle(event)}</p>
-                                                <span className="text-xs text-gray-400">
-                                                    {formatDateTime(event.createdAt)}
-                                                </span>
-                                            </div>
-                                            {event.changes.length > 0 && (
-                                                <div className="mt-2 space-y-1 text-sm text-gray-500">
-                                                    {event.changes.map((change, index) => (
-                                                        <div key={`${event.id}-${index}`}>{formatChangeLabel(change)}</div>
-                                                    ))}
+                                            return (
+                                                <div
+                                                    key={event.id}
+                                                    className="flex items-center gap-3 bg-white px-2 py-1"
+                                                >
+                                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[12px] font-semibold text-gray-700">
+                                                        {initials}
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-sm leading-6 text-gray-600">
+                                                            <span className="font-semibold text-gray-900">{actorName}</span>{' '}
+                                                            {message}
+                                                        </p>
+                                                    </div>
+                                                    <span className="shrink-0 pt-0.5 text-xs font-medium text-gray-400">
+                                                        {formatActivityTimestamp(event.createdAt)}
+                                                    </span>
                                                 </div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
 
-                        <div className="rounded-xl border border-gray-200 bg-white p-5">
-                            <h2 className="text-sm font-semibold text-black">Comments</h2>
-                            <p className="mt-2 text-sm text-gray-400">Comments are coming soon.</p>
-                            <div className="mt-3">
-                                <input
-                                    type="text"
-                                    disabled
-                                    placeholder="Commenting is not available yet"
-                                    className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-400"
-                                />
+                            <div className="pt-4 border-t border-gray-200">
+                                <h2 className="text-base font-semibold text-black">Comments</h2>
+                                <p className="mt-2 text-sm text-gray-400">Comments are coming soon.</p>
+                                <div className="mt-3">
+                                    <input
+                                        type="text"
+                                        disabled
+                                        placeholder="Commenting is not available yet"
+                                        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-400"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
-
-                    <aside className="w-full max-w-sm">
-                        <div className="rounded-xl border border-gray-200 bg-white p-5">
-                            <h2 className="text-sm font-semibold text-black">Task properties</h2>
-
-                            <div className="mt-4 space-y-3 text-sm text-gray-600">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <SquareAsterisk size={14} className="text-gray-400" />
-                                        <span>Key</span>
-                                    </div>
-                                    <span className="font-medium text-black">{taskKey}</span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <CircleDashed size={14} className="text-gray-400" />
-                                        <span>Status</span>
-                                    </div>
-                                    <span className="font-medium text-black">{STATUS_LABELS[task.status] || task.status}</span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <CircleAlert size={14} className="text-gray-400" />
-                                        <span>Priority</span>
-                                    </div>
-                                    <span className="font-medium text-black">{PRIORITY_LABELS[task.priority] || task.priority}</span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <Calendar size={14} className="text-gray-400" />
-                                        <span>Due date</span>
-                                    </div>
-                                    <span className="font-medium text-black">
-                                        {task.dueDate ? formatDateShort(task.dueDate) : 'No due date'}
-                                    </span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <CircleUserRound size={14} className="text-gray-400" />
-                                        <span>Assignee</span>
-                                    </div>
-                                    <span className="font-medium text-black">{getAssigneeName(task.assigneeId)}</span>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <Clock size={14} className="text-gray-400" />
-                                        <span>Created</span>
-                                    </div>
-                                    <span className="font-medium text-black">{formatDateTime(task.createdAt)}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="mt-2.5 space-y-2">
-                            
-                            <button
-                                type="button"
-                                onClick={handleDeleteTask}
-                                disabled={isDeleting}
-                                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 hover:cursor-pointer transition disabled:cursor-not-allowed disabled:opacity-60">
-                                <Trash2 size={14} />
-                                Delete task
-                            </button>
-                        </div>
-                    </aside>
+                </div>
+                <div className="order-1 md:order-2 border-b border-gray-200 md:border-b-0 md:border-l">
+                    <TaskPropertiesPanel
+                        task={task}
+                        assignees={assignees}
+                        isUpdating={isUpdatingProperty}
+                        onUpdate={handleUpdateProperty}
+                        onDelete={handleDeleteTask}
+                    />
                 </div>
             </div>
-
-            
         </div>
     );
 };

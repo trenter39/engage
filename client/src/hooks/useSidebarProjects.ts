@@ -21,9 +21,6 @@ export const useSidebarProjects = () => {
     }, []);
 
     const handleDeleteProject = async (project: Project) => {
-        const isConfirmed = window.confirm(`Delete "${project.name}" project?`);
-        if (!isConfirmed) return;
-
         try {
             await api.delete(`/projects/${project.id}`);
             setProjects((prev) => prev.filter((p) => p.id !== project.id));
@@ -36,7 +33,14 @@ export const useSidebarProjects = () => {
 
             toast.success('Project deleted');
         } catch (error) {
-            toast.error('Unable to delete project');
+            // Show clearer message when authorization fails
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const err = error as any;
+            if (err?.response?.status === 403) {
+                toast.error('Insufficient permissions to delete project');
+            } else {
+                toast.error('Unable to delete project');
+            }
         }
     };
 

@@ -1,8 +1,8 @@
+import api from '../api/axios';
+import toast from 'react-hot-toast';
 import { useEffect, useMemo, useState } from 'react';
 import { Briefcase, ChevronRight, Hash, LineChart, Plus } from 'lucide-react';
 import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import api from '../api/axios';
 import { CreateProjectModal } from '../components/modals/project';
 import { PROJECTS_UPDATED_EVENT } from '../constants/events';
 

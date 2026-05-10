@@ -18,6 +18,22 @@ export function validateRequiredFields(
             return `Field '${field}' is required`;
         }
     }
-    
+
+    return null;
+}
+
+export function validateMaxLength(
+    value: unknown,
+    fieldName: string,
+    maxLength: number
+): string | null {
+    if (typeof value !== 'string') {
+        return null;
+    }
+
+    if (value.length > maxLength) {
+        return `Field '${fieldName}' must be at most ${maxLength} characters long`;
+    }
+
     return null;
 }

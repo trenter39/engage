@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { sql, eq, and } from 'drizzle-orm';
 import { db } from '../db/db';
-import { tasks, projects, workspaceMembers, users } from '../db/schema';
+import { tasks, projects, workspaceMembers, users, workspaces } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 import {
@@ -93,6 +93,35 @@ const checkWorkspaceAccess = async (workspaceId: number, userId: number): Promis
     return membership.length > 0;
 };
 
+const checkWorkspaceManageAccess = async (workspaceId: number, userId: number): Promise<boolean> => {
+    const workspaceResult = await db
+        .select({ ownerId: workspaces.ownerId })
+        .from(workspaces)
+        .where(eq(workspaces.id, workspaceId));
+
+    const workspace = workspaceResult[0];
+    if (!workspace) {
+        return false;
+    }
+
+    if (workspace.ownerId === userId) {
+        return true;
+    }
+
+    const membership = await db
+        .select({ role: workspaceMembers.role })
+        .from(workspaceMembers)
+        .where(
+            and(
+                eq(workspaceMembers.workspaceId, workspaceId),
+                eq(workspaceMembers.userId, userId)
+            )
+        );
+
+    const role = membership[0]?.role;
+    return role === 'admin' || role === 'owner';
+};
+
 export const createProject = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const missingFields = validateRequiredFields(
@@ -112,9 +141,9 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const hasAccess = await checkWorkspaceAccess(workspaceId, userId);
-        if (!hasAccess) {
-            forbidden(res, 'You are not allowed to this workspace');
+        const hasManageAccess = await checkWorkspaceManageAccess(workspaceId, userId);
+        if (!hasManageAccess) {
+            forbidden(res, 'Only workspace admins or owner can create projects');
             return;
         }
 
@@ -167,7 +196,7 @@ export const getProject = async (req: AuthRequest, res: Response): Promise<void>
         const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
 
         if (!hasAccess) {
-            forbidden(res, 'Access denied. You must be a workspace owner or member to view this project');
+            forbidden(res, 'Access denied. You must be a member to view this project');
             return;
         }
 
@@ -215,9 +244,9 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
-        if (!hasAccess) {
-            forbidden(res, 'You are not allowed to edit this project');
+        const hasManageAccess = await checkWorkspaceManageAccess(project.workspaceId, userId);
+        if (!hasManageAccess) {
+            forbidden(res, 'Only workspace admins or owner can edit this project');
             return;
         }
 
@@ -268,9 +297,9 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
-        if (!hasAccess) {
-            forbidden(res, 'You are not allowed to delete this project');
+        const hasManageAccess = await checkWorkspaceManageAccess(project.workspaceId, userId);
+        if (!hasManageAccess) {
+            forbidden(res, 'Only workspace admins or owner can delete this project');
             return;
         }
 

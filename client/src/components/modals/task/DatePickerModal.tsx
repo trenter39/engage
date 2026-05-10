@@ -125,18 +125,17 @@ export const DatePickerModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35"
-            onClick={onClose}>
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
-                className="w-full max-w-sm rounded-xl bg-white shadow-[0_24px_80px_rgba(15,23,42,0.18)] overflow-hidden px-4"
+                className="w-full max-w-sm rounded-xl bg-white shadow-xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between px-0 py-4">
+                <div className="flex items-center justify-between px-6 pt-6 pb-1.5">
                     <button
                         type="button"
                         onClick={handlePreviousMonth}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-600 hover:bg-gray-100 hover:cursor-pointer transition-colors"
                         aria-label="Previous month">
-                        <ChevronLeft size={18} />
+                        <ChevronLeft size={15} />
                     </button>
 
                     <h2 className="text-[15px] font-semibold text-gray-900">
@@ -146,13 +145,13 @@ export const DatePickerModal = ({
                     <button
                         type="button"
                         onClick={handleNextMonth}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-600 hover:bg-gray-100 hover:cursor-pointer transition-colors"
                         aria-label="Next month">
-                        <ChevronRight size={18} />
+                        <ChevronRight size={15} />
                     </button>
                 </div>
 
-                <div className="p-1 px-4">
+                <div className="px-6 pb-4">
                     <div className="grid grid-cols-7 gap-1 mb-2 border-b border-gray-200">
                         {DAY_NAMES.map((day) => (
                             <div
@@ -192,7 +191,7 @@ export const DatePickerModal = ({
                     </div>
                 </div>
 
-                <div className="flex justify-end gap-3 px-6 py-4">
+                <div className="flex justify-end gap-2 px-6 mb-4">
                     <button
                         type="button"
                         onClick={onClose}

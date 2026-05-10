@@ -55,7 +55,7 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
             unauthorized(res, 'Not authorized');
             return;
         }
-        const { name, role, email } = req.body;
+        const { name, email } = req.body;
 
         if (email) {
             const [existingUser] = await db
@@ -72,7 +72,7 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
 
         const [updatedUser] = await db
             .update(users)
-            .set({ name, role, email })
+            .set({ name, email })
             .where(eq(users.id, userId))
             .returning();
 
@@ -127,9 +127,29 @@ export const updatePassword = async (req: AuthRequest, res: Response): Promise<v
 
 export const deleteAccount = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
+        const missingFields = validateRequiredFields(req.body || {}, ['password']);
+        if (missingFields) {
+            badRequest(res, missingFields);
+            return;
+        }
+
         const userId = req.user?.id;
         if (!userId) {
             unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const { password } = req.body;
+
+        const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+        if (!user) {
+            notFound(res, 'User not found');
+            return;
+        }
+
+        const isMatch = await bcrypt.compare(password, user.passwordHash);
+        if (!isMatch) {
+            badRequest(res, 'Invalid password');
             return;
         }
 
@@ -166,7 +186,7 @@ export const deleteAccount = async (req: AuthRequest, res: Response): Promise<vo
         res.clearCookie('token');
 
         ok(res, {
-            message: "Password updated successfully"
+            message: 'Account deleted successfully'
         });
     } catch (error) {
         internalServerError(res, error);

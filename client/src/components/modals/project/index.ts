@@ -1,2 +1,3 @@
 export { CreateProjectModal } from './CreateProjectModal';
-export { EditProjectModal } from './EditProjectModal';
+export { RenameProjectModal } from './RenameProjectModal';
+export { DeleteProjectModal } from './DeleteProjectModal';

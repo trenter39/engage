@@ -1,7 +1,7 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { useState, useEffect } from 'react';
-import { type WorkspaceOption } from '../types/domain';
+import { type WorkspaceOption, type WorkspaceMemberRole } from '../types/domain';
 
 const LAST_WORKSPACE_ID_KEY = 'lastWorkspaceId';
 
@@ -17,6 +17,8 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
     const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(
         initialWorkspaceId || getStoredWorkspaceId()
     );
+    const [activeWorkspaceMemberRole, setActiveWorkspaceMemberRole] = useState<WorkspaceMemberRole | null>(null);
+    const [isActiveWorkspaceAdminOrOwner, setIsActiveWorkspaceAdminOrOwner] = useState(false);
 
     // Fetch workspaces on mount
     useEffect(() => {
@@ -47,6 +49,35 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
         localStorage.setItem(LAST_WORKSPACE_ID_KEY, String(id));
     };
 
+    useEffect(() => {
+        const resolveRole = async () => {
+            if (!activeWorkspaceId) {
+                setActiveWorkspaceMemberRole(null);
+                setIsActiveWorkspaceAdminOrOwner(false);
+                return;
+            }
+
+            try {
+                const response = await api.get(`/workspaces/${activeWorkspaceId}/members`);
+                const members = response.data?.users ?? response.data ?? [];
+
+                const storedUserRaw = localStorage.getItem('user');
+                const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+                const currentUserId = Number(storedUser?.id) || 0;
+
+                const current = (members as any[]).find((m) => Number(m.id) === currentUserId);
+                const role = current?.role ?? null;
+                setActiveWorkspaceMemberRole(role);
+                setIsActiveWorkspaceAdminOrOwner(role === 'admin' || role === 'owner');
+            } catch (err) {
+                setActiveWorkspaceMemberRole(null);
+                setIsActiveWorkspaceAdminOrOwner(false);
+            }
+        };
+
+        resolveRole();
+    }, [activeWorkspaceId]);
+
     const addWorkspace = (workspace: WorkspaceOption) => {
         if (!workspaces.some((w) => w.id === workspace.id)) {
             setWorkspaces((prev) => [...prev, workspace]);
@@ -59,6 +90,8 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
         workspaces,
         activeWorkspaceId,
         activeWorkspace,
+        activeWorkspaceMemberRole,
+        isActiveWorkspaceAdminOrOwner,
         setActiveWorkspaceId: handleSelectWorkspace,
         fetchWorkspaces,
         addWorkspace,

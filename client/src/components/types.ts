@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react';
-import { type Project, type Task, type TaskStatus, type Workspace } from '../types/domain';
+import { type Project, type Task, type TaskPriority, type TaskStatus, type Workspace } from '../types/domain';
+import { type DropResult } from '@hello-pangea/dnd';
+import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection } from '../utils/taskView';
 
 export interface ModalProps {
     isOpen: boolean;
@@ -8,9 +10,17 @@ export interface ModalProps {
     children: ReactNode;
 }
 
-export interface KanbanBoardProps {
+export interface TaskBoardProps {
+    tasks: Task[];
     projectId: number;
     workspaceId: number | null;
+    groupBy: TaskGroupBy;
+    sortBy: TaskSortBy;
+    sortDirection: TaskSortDirection;
+    onTaskCreated: (task: Task) => void;
+    onTaskUpdated: (updatedTask: Task) => void;
+    onTaskDeleted: (taskId: number) => void;
+    onDragEnd: (result: DropResult) => Promise<void>;
 }
 
 export interface TaskCardProps {
@@ -20,6 +30,7 @@ export interface TaskCardProps {
     onDeleted: (taskId: number) => void;
     workspaceId: number | null;
     projectId: number;
+    isDragDisabled?: boolean;
 }
 
 export interface CreateWorkspaceModalProps {
@@ -41,6 +52,8 @@ export interface CreateTaskModalProps {
     projectId: number;
     workspaceId: number | null;
     initialStatus: TaskStatus;
+    initialPriority?: TaskPriority;
+    initialAssigneeId?: number | null;
     onCreated: (task: Task) => void;
 }
 
@@ -58,15 +71,7 @@ export interface EditProjectModalProps {
     onUpdated: (project: Project) => void;
 }
 
-export interface EditTaskModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    task: Task;
-    workspaceId: number | null;
-    onUpdated: (task: Task) => void;
-}
-
-export interface InvitePeopleModalProps {
+export interface InviteMemberModalProps {
     isOpen: boolean;
     onClose: () => void;
     workspaceId: number | null;
@@ -83,8 +88,7 @@ export interface EditPersonalInfoModalProps {
     onClose: () => void;
     initialName: string;
     initialEmail: string;
-    initialRole: string;
-    onUpdated: (updated: { name: string; email: string; role: string }) => void;
+    onUpdated: (updated: { name: string; email: string }) => void;
 }
 
 export interface DeleteAccountModalProps {

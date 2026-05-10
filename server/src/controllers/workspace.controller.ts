@@ -234,45 +234,38 @@ export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Prom
 
         const isAssigneeView = req.query.view === 'assignee';
 
+        if (isAssigneeView) {
+            const members = await db
+                .select({
+                    id: users.id,
+                    name: users.name,
+                })
+                .from(workspaceMembers)
+                .innerJoin(users, eq(workspaceMembers.userId, users.id))
+                .where(eq(workspaceMembers.workspaceId, workspaceId));
+
+            ok(res, {
+                users: members,
+            });
+            return;
+        }
+
         const members = await db
             .select({
                 id: users.id,
                 name: users.name,
                 email: users.email,
-                jobTitle: users.role,
                 role: workspaceMembers.role,
                 memberUserId: workspaceMembers.userId,
+                joinedAt: workspaceMembers.joinedAt,
             })
             .from(workspaceMembers)
             .innerJoin(users, eq(workspaceMembers.userId, users.id))
             .where(eq(workspaceMembers.workspaceId, workspaceId));
 
-        if (isAssigneeView) {
-            const assigneeOptions = members.map((member) => ({
-                id: member.id,
-                name: member.name,
-                role: member.role,
-                isOwner: member.memberUserId === accessContext.workspace.ownerId,
-            }));
-
-            ok(res, {
-                users: assigneeOptions,
-            });
-            return;
-        }
-
-        const workspaceUsers = members.map((member) => ({
-            id: member.id,
-            name: member.name,
-            email: member.email,
-            jobTitle: member.jobTitle || 'Not provided',
-            role: member.role,
-            isOwner: member.memberUserId === accessContext.workspace.ownerId,
-        }));
-
         ok(res, {
-            count: workspaceUsers.length,
-            users: workspaceUsers,
+            count: members.length,
+            users: members,
         });
     } catch (error) {
         internalServerError(res, error);
@@ -421,7 +414,11 @@ export const joinWorkspace = async (req: AuthRequest, res: Response): Promise<vo
             );
 
         if (existingMember.length > 0) {
-            badRequest(res, 'You are already a member of this workspace');
+            res.status(400).json({
+                error: 'You are already a member of this workspace',
+                workspaceId: workspace.id,
+                workspaceName: workspace.name,
+            });
             return;
         }
 
@@ -435,6 +432,46 @@ export const joinWorkspace = async (req: AuthRequest, res: Response): Promise<vo
             message: 'You successfully joined the workspace',
             workspaceId: workspace.id,
             workspaceName: workspace.name
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+export const getWorkspaceInvitePreview = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const token = req.params.token as string;
+
+        if (!token) {
+            badRequest(res, 'Missing invitation token');
+            return;
+        }
+
+        const workspaceResult = await db
+            .select({
+                id: workspaces.id,
+                name: workspaces.name,
+            })
+            .from(workspaces)
+            .where(eq(workspaces.inviteToken, token));
+
+        const workspace = workspaceResult[0];
+        if (!workspace) {
+            notFound(res, 'Workspace not found or link is not available');
+            return;
+        }
+
+        const membersCountResult = await db
+            .select({ value: count() })
+            .from(workspaceMembers)
+            .where(eq(workspaceMembers.workspaceId, workspace.id));
+
+        ok(res, {
+            workspace: {
+                id: workspace.id,
+                name: workspace.name,
+                membersCount: membersCountResult[0]?.value ?? 0,
+            }
         });
     } catch (error) {
         internalServerError(res, error);

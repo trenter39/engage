@@ -7,8 +7,9 @@ import { FirstWorkspacePage } from './pages/FirstWorkspacePage';
 import { JoinWorkspacePage } from './pages/JoinWorkspacePage';
 import { DashboardPage, dashboardLoader } from './pages/DashboardPage';
 import { ProjectPage, projectLoader } from './pages/ProjectPage';
-import { TaskPage, taskLoader } from './pages/TaskPage';
-import { WorkspaceMembersPage, workspaceMembersLoader } from './pages/WorkspaceMembersPage';
+import { TaskPage } from './pages/TaskPage';
+import { taskLoader } from './pages/taskLoader';
+import { MembersPage, membersLoader } from './pages/MembersPage';
 
 const AppShell = () => (
   <>
@@ -29,7 +30,7 @@ const router = createBrowserRouter([
         children: [
           { path: '/account', element: <AccountPage />, loader: accountLoader },
           { path: '/workspace/:workspaceId/dashboard', element: <DashboardPage />, loader: dashboardLoader },
-          { path: '/workspace/:workspaceId/members', element: <WorkspaceMembersPage />, loader: workspaceMembersLoader },
+          { path: '/workspace/:workspaceId/members', element: <MembersPage />, loader: membersLoader },
           { path: '/workspace/:workspaceId/project/:projectId', element: <ProjectPage />, loader: projectLoader },
           { path: '/workspace/:workspaceId/project/:projectId/task/:taskId', element: <TaskPage />, loader: taskLoader },
         ],

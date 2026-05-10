@@ -22,7 +22,11 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
                 description: description.trim() || null
             });
 
-            onCreated(response.data.workspace);
+            onCreated({
+                ...response.data.workspace,
+                membersCount: 1,
+                projectCount: 0,
+            });
             toast.success('Workspace created successfully');
             resetAndClose();
         } catch (error) {
@@ -42,17 +46,16 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
     if (!isOpen) return null;
 
     return (
-        // Backdrop overlay, clicking it closes the modal
+        // Backdrop overlay
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35"
-            onClick={resetAndClose}>
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             {/* Modal container; prevent clicks inside the modal from closing it */}
             <div
-                className="w-full max-w-125 rounded-xl bg-white shadow-xl"
+                className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
                 onClick={(e) => e.stopPropagation()}>
                 {/* Header with title and close button */}
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
-                    <h1 className="text-[16px] font-semibold text-black flex items-center gap-1.5">
+                    <h1 className="text-base font-semibold text-black flex items-center gap-2">
                         <Briefcase size={15} />
                         New workspace
                     </h1>
@@ -61,14 +64,14 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
                         onClick={resetAndClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
                         aria-label="Close workspace modal">
-                        <X size={17} />
+                        <X size={20} />
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="px-6 pb-6">
                     {/* Helper text explaining what details are needed to create a workspace. */}
-                    <p className="max-w-87.5 text-[16px] text-[#5B5B5B] mb-5">
-                        To start collaborating, please provide a workspace name and description.
+                    <p className="max-w-87.5 text-[15px] text-gray-700 mb-4">
+                        Set up a new workspace for team or personal work.
                     </p>
 
                     <div className="space-y-3">
@@ -78,7 +81,7 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Workspace name"
-                            className="w-full h-11 px-4 border border-gray-300 rounded-lg outline-none focus:border-gray-400"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:border-gray-400 text-base"
                             required
                             autoFocus
                         />
@@ -87,17 +90,23 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
                         <textarea
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Workspace description (optional)"
-                            className="w-full min-h-28 px-4 py-3 border border-gray-300 rounded-lg outline-none resize-none focus:border-gray-400"
+                            placeholder="Workspace description"
+                            className="w-full min-h-28 px-3 py-2 border border-gray-300 rounded-lg outline-none resize-none focus:border-gray-400 text-base"
                         />
                     </div>
 
                     {/* Primary submit action */}
-                    <div className="mt-6 flex justify-end">
+                    <div className="mt-4 flex justify-end gap-2">
+                        <button
+                            type="button"
+                            onClick={resetAndClose}
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            Cancel
+                        </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
                             {isSubmitting ? 'Creating workspace...' : 'Create workspace'}
                         </button>
                     </div>

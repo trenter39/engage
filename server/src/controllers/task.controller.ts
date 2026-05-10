@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { eq, and, sql, desc } from 'drizzle-orm';
+import { eq, and, sql, desc, gte } from 'drizzle-orm';
 import { db } from '../db/db';
 import { tasks, projects, workspaceMembers, taskEvents, users } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
@@ -13,9 +13,18 @@ import {
     notFound,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateID, validateRequiredFields } from '../utils/fieldValidator';
+import { validateID, validateMaxLength, validateRequiredFields } from '../utils/fieldValidator';
 
 const STATUS_ORDER = ['todo', 'in_progress', 'done'] as const;
+const TASK_TITLE_MAX_LENGTH = 255;
+const INITIALIZATION_GRACE_PERIOD_MINUTES = 5;
+const IDENTICAL_ACTION_WINDOW_MINUTES = 15;
+const SETUP_EVENT_TYPES = new Set<string>([
+    'assignee_changed',
+    'priority_changed',
+    'due_date_changed',
+    'status_changed',
+]);
 
 const isTaskStatus = (value: unknown): value is typeof STATUS_ORDER[number] =>
     typeof value === 'string' && STATUS_ORDER.includes(value as typeof STATUS_ORDER[number]);
@@ -31,8 +40,10 @@ type ChangePayload = {
     to: string | null;
 };
 
+type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 const recordTaskEvent = async (
-    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    tx: DbTx,
     event: {
         taskId: number;
         actorId: number;
@@ -45,6 +56,170 @@ const recordTaskEvent = async (
         actorId: event.actorId,
         eventType: event.eventType,
         changes: event.changes || [],
+    });
+};
+
+const mergeChangesByField = (existingChanges: ChangePayload[], incomingChanges: ChangePayload[]) => {
+    const merged = [...existingChanges];
+
+    for (const incoming of incomingChanges) {
+        if (incoming.from === incoming.to) {
+            continue;
+        }
+
+        const index = merged.findIndex((change) => change.field === incoming.field);
+
+        if (index >= 0) {
+            const existing = merged[index];
+            const collapsed: ChangePayload = {
+                field: existing.field,
+                from: existing.from,
+                to: incoming.to,
+            };
+
+            if (collapsed.from === collapsed.to) {
+                merged.splice(index, 1);
+            } else {
+                merged[index] = collapsed;
+            }
+        } else {
+            merged.push(incoming);
+        }
+    }
+
+    return merged;
+};
+
+const recordTaskEventWithSmartBuffer = async (
+    tx: DbTx,
+    event: {
+        taskId: number;
+        actorId: number;
+        eventType: string;
+        changes?: ChangePayload[];
+        taskCreatedAt: Date;
+    }
+) => {
+    const now = new Date();
+    const incomingChanges = (event.changes || []).filter((change) => change.from !== change.to);
+
+    if (incomingChanges.length === 0) {
+        return;
+    }
+
+    const graceWindowEnd = new Date(
+        event.taskCreatedAt.getTime() + INITIALIZATION_GRACE_PERIOD_MINUTES * 60 * 1000
+    );
+
+    if (now <= graceWindowEnd && SETUP_EVENT_TYPES.has(event.eventType)) {
+        const createdEvent = await tx
+            .select({ id: taskEvents.id, changes: taskEvents.changes })
+            .from(taskEvents)
+            .where(
+                and(
+                    eq(taskEvents.taskId, event.taskId),
+                    eq(taskEvents.actorId, event.actorId),
+                    eq(taskEvents.eventType, 'task_created')
+                )
+            )
+            .orderBy(desc(taskEvents.createdAt))
+            .limit(1);
+
+        if (createdEvent.length > 0) {
+            const mergedChanges = mergeChangesByField(
+                (createdEvent[0].changes as ChangePayload[] | null) || [],
+                incomingChanges
+            );
+
+            await tx
+                .update(taskEvents)
+                .set({ changes: mergedChanges, updatedAt: now })
+                .where(eq(taskEvents.id, createdEvent[0].id));
+
+            return;
+        }
+    }
+
+    const groupedWindowStart = new Date(
+        now.getTime() - IDENTICAL_ACTION_WINDOW_MINUTES * 60 * 1000
+    );
+
+    const groupedEvent = await tx
+        .select({ id: taskEvents.id, changes: taskEvents.changes })
+        .from(taskEvents)
+        .where(
+            and(
+                eq(taskEvents.taskId, event.taskId),
+                eq(taskEvents.actorId, event.actorId),
+                eq(taskEvents.eventType, event.eventType),
+                gte(taskEvents.createdAt, groupedWindowStart)
+            )
+        )
+        .orderBy(desc(taskEvents.createdAt))
+        .limit(1);
+
+    if (groupedEvent.length > 0) {
+        const mergedChanges = mergeChangesByField(
+            (groupedEvent[0].changes as ChangePayload[] | null) || [],
+            incomingChanges
+        );
+
+        if (mergedChanges.length === 0) {
+            await tx
+                .delete(taskEvents)
+                .where(eq(taskEvents.id, groupedEvent[0].id));
+
+            return;
+        }
+
+        await tx
+            .update(taskEvents)
+            .set({ changes: mergedChanges, updatedAt: now })
+            .where(eq(taskEvents.id, groupedEvent[0].id));
+
+        return;
+    }
+
+    const latestSameActionEvent = await tx
+        .select({ id: taskEvents.id, changes: taskEvents.changes })
+        .from(taskEvents)
+        .where(
+            and(
+                eq(taskEvents.taskId, event.taskId),
+                eq(taskEvents.actorId, event.actorId),
+                eq(taskEvents.eventType, event.eventType)
+            )
+        )
+        .orderBy(desc(taskEvents.createdAt))
+        .limit(1);
+
+    if (latestSameActionEvent.length > 0) {
+        const mergedChanges = mergeChangesByField(
+            (latestSameActionEvent[0].changes as ChangePayload[] | null) || [],
+            incomingChanges
+        );
+
+        if (mergedChanges.length === 0) {
+            await tx
+                .delete(taskEvents)
+                .where(eq(taskEvents.id, latestSameActionEvent[0].id));
+
+            return;
+        }
+
+        await tx
+            .update(taskEvents)
+            .set({ changes: mergedChanges, updatedAt: now })
+            .where(eq(taskEvents.id, latestSameActionEvent[0].id));
+
+        return;
+    }
+
+    await recordTaskEvent(tx, {
+        taskId: event.taskId,
+        actorId: event.actorId,
+        eventType: event.eventType,
+        changes: incomingChanges,
     });
 };
 
@@ -92,6 +267,12 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
+        const titleLengthError = validateMaxLength(title, 'title', TASK_TITLE_MAX_LENGTH);
+        if (titleLengthError) {
+            badRequest(res, titleLengthError);
+            return;
+        }
+
         const parsedDueDate = dueDate ? new Date(dueDate) : null;
         if (parsedDueDate && Number.isNaN(parsedDueDate.getTime())) {
             badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
@@ -130,8 +311,8 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                     if (assigneeId) {
                         changes.push({ field: 'assigneeId', from: null, to: String(assigneeId) });
                     }
-                    if (dueDate) {
-                        changes.push({ field: 'dueDate', from: null, to: dueDate?.toISOString() || null });
+                    if (parsedDueDate) {
+                        changes.push({ field: 'dueDate', from: null, to: parsedDueDate.toISOString() });
                     }
                     await recordTaskEvent(tx, {
                         taskId: newTask[0].id,
@@ -236,6 +417,7 @@ export const getTaskEvents = async (req: AuthRequest, res: Response): Promise<vo
                 eventType: taskEvents.eventType,
                 changes: taskEvents.changes,
                 createdAt: taskEvents.createdAt,
+                updatedAt: taskEvents.updatedAt,
                 actorId: taskEvents.actorId,
                 actorName: users.name,
             })
@@ -247,6 +429,7 @@ export const getTaskEvents = async (req: AuthRequest, res: Response): Promise<vo
         ok(res, {
             events: events.map((event) => ({
                 ...event,
+                createdAt: event.updatedAt > event.createdAt ? event.updatedAt : event.createdAt,
                 changes: event.changes || [],
             })),
         });
@@ -308,6 +491,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
             let updatedRows;
 
             if (field === 'title') {
+                const titleLengthError = validateMaxLength(title, 'title', TASK_TITLE_MAX_LENGTH);
+                if (titleLengthError) {
+                    badRequest(res, titleLengthError);
+                    return;
+                }
+
                 if (!title || title === task.title) {
                     badRequest(res, 'No change detected for title');
                     return;
@@ -319,11 +508,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                     .where(eq(tasks.id, taskId))
                     .returning();
 
-                await recordTaskEvent(tx, {
+                await recordTaskEventWithSmartBuffer(tx, {
                     taskId,
                     actorId: userId,
                     eventType: 'title_changed',
                     changes: [{ field: 'title', from: task.title, to: title }],
+                    taskCreatedAt: task.createdAt,
                 });
             } else if (field === 'description') {
                 const newDesc = description === null ? null : description;
@@ -338,11 +528,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                     .where(eq(tasks.id, taskId))
                     .returning();
 
-                await recordTaskEvent(tx, {
+                await recordTaskEventWithSmartBuffer(tx, {
                     taskId,
                     actorId: userId,
                     eventType: 'description_changed',
                     changes: [{ field: 'description', from: task.description || null, to: newDesc || null }],
+                    taskCreatedAt: task.createdAt,
                 });
             } else if (field === 'status') {
                 if (!isTaskStatus(status)) {
@@ -367,11 +558,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
 
                 const eventType = status === 'done' ? 'task_resolved' : (task.status === 'done' ? 'task_reopened' : 'status_changed');
 
-                await recordTaskEvent(tx, {
+                await recordTaskEventWithSmartBuffer(tx, {
                     taskId,
                     actorId: userId,
                     eventType,
                     changes: [{ field: 'status', from: task.status, to: status }],
+                    taskCreatedAt: task.createdAt,
                 });
             } else if (field === 'priority') {
                 const newPriority = priority === undefined ? null : priority;
@@ -392,11 +584,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                     .where(eq(tasks.id, taskId))
                     .returning();
 
-                await recordTaskEvent(tx, {
+                await recordTaskEventWithSmartBuffer(tx, {
                     taskId,
                     actorId: userId,
                     eventType: 'priority_changed',
                     changes: [{ field: 'priority', from: task.priority || null, to: newPriority }],
+                    taskCreatedAt: task.createdAt,
                 });
             } else if (field === 'assigneeId') {
                 if (assigneeId === task.assigneeId) {
@@ -424,11 +617,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                         .where(eq(tasks.id, taskId))
                         .returning();
 
-                    await recordTaskEvent(tx, {
+                    await recordTaskEventWithSmartBuffer(tx, {
                         taskId,
                         actorId: userId,
                         eventType: 'assignee_changed',
                         changes: [{ field: 'assigneeId', from: task.assigneeId ? String(task.assigneeId) : null, to: newAssignee ? String(newAssignee) : null }],
+                        taskCreatedAt: task.createdAt,
                     });
                 } else {
                     const newAssignee = null;
@@ -438,11 +632,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                         .where(eq(tasks.id, taskId))
                         .returning();
 
-                    await recordTaskEvent(tx, {
+                    await recordTaskEventWithSmartBuffer(tx, {
                         taskId,
                         actorId: userId,
                         eventType: 'assignee_changed',
                         changes: [{ field: 'assigneeId', from: task.assigneeId ? String(task.assigneeId) : null, to: null }],
+                        taskCreatedAt: task.createdAt,
                     });
                 }
             } else if (field === 'dueDate') {
@@ -464,11 +659,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                     .where(eq(tasks.id, taskId))
                     .returning();
 
-                await recordTaskEvent(tx, {
+                await recordTaskEventWithSmartBuffer(tx, {
                     taskId,
                     actorId: userId,
                     eventType: 'due_date_changed',
                     changes: [{ field: 'dueDate', from: fromVal, to: toVal }],
+                    taskCreatedAt: task.createdAt,
                 });
             } else {
                 badRequest(res, 'Unsupported field');

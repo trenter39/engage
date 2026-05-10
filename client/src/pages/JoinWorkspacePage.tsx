@@ -1,7 +1,15 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import api from '../api/axios';
+import toast from 'react-hot-toast';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+
+type JoinWorkspacePreview = {
+    workspace: {
+        id: number;
+        name: string;
+        membersCount: number;
+    };
+};
 
 const getWorkspaceIdFromPayload = (payload: any): number | null => {
     const directWorkspaceId = Number(payload?.workspaceId);
@@ -31,11 +39,34 @@ export const JoinWorkspacePage = () => {
 
     const [isJoining, setIsJoining] = useState(false);
     const [joinErrorMessage, setJoinErrorMessage] = useState('');
+    const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+    const [previewErrorMessage, setPreviewErrorMessage] = useState('');
+    const [invitePreview, setInvitePreview] = useState<JoinWorkspacePreview['workspace'] | null>(null);
 
-    const shortToken = useMemo(() => {
-        if (!inviteToken) return '';
-        if (inviteToken.length <= 14) return inviteToken;
-        return `${inviteToken.slice(0, 8)}...${inviteToken.slice(-6)}`;
+    useEffect(() => {
+        if (!inviteToken) {
+            setInvitePreview(null);
+            setPreviewErrorMessage('');
+            setIsPreviewLoading(false);
+            return;
+        }
+
+        const fetchInvitePreview = async () => {
+            setIsPreviewLoading(true);
+            setPreviewErrorMessage('');
+            try {
+                const response = await api.get<JoinWorkspacePreview>(`/workspaces/invite/${inviteToken}`);
+                setInvitePreview(response.data?.workspace ?? null);
+            } catch (error: any) {
+                const message = error?.response?.data?.message || 'Unable to load workspace invitation details';
+                setInvitePreview(null);
+                setPreviewErrorMessage(message);
+            } finally {
+                setIsPreviewLoading(false);
+            }
+        };
+
+        fetchInvitePreview();
     }, [inviteToken]);
 
     const handleGoToLogin = () => {
@@ -64,7 +95,7 @@ export const JoinWorkspacePage = () => {
 
             navigate('/account', { replace: true });
         } catch (error: any) {
-            const message = error?.response?.data?.message || 'Unable to join workspace';
+            const message = error?.response?.data?.message || error?.response?.data?.error || 'Unable to join workspace';
             const workspaceId = getWorkspaceIdFromPayload(error?.response?.data);
 
             if (/already\s+a\s+member|already\s+member/i.test(message)) {
@@ -110,9 +141,22 @@ export const JoinWorkspacePage = () => {
                     <p className="text-[#5B5B5B] text-[16px] leading-relaxed text-center mb-6">
                         You were invited to a workspace. Please sign in or create an account to review and confirm joining.
                     </p>
-                    <div className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-600 bg-[#f4f4f5] text-center mb-4 break-all">
-                        Invite token: {shortToken}
-                    </div>
+
+                    {isPreviewLoading ? (
+                        <div className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-600 bg-[#f4f4f5] text-center mb-4">
+                            Loading workspace details...
+                        </div>
+                    ) : previewErrorMessage ? (
+                        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 text-center">
+                            {previewErrorMessage}
+                        </div>
+                    ) : invitePreview ? (
+                        <div className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-600 bg-[#f4f4f5] text-center mb-4">
+                            <div className="font-medium text-gray-800">Workspace: {invitePreview.name}</div>
+                            <div className="mt-1">Members: {invitePreview.membersCount}</div>
+                        </div>
+                    ) : null}
+
                     <button
                         onClick={handleGoToLogin}
                         className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer transition-colors">
@@ -130,28 +174,37 @@ export const JoinWorkspacePage = () => {
                 <p className="text-[#5B5B5B] text-[16px] leading-relaxed text-center mb-6">
                     Confirm to join this workspace using your invitation link.
                 </p>
-
-                <div className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-600 bg-[#f4f4f5] text-center mb-4 break-all">
-                    Invite token: {shortToken}
-                </div>
-
                 {joinErrorMessage && (
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                         {joinErrorMessage}
                     </div>
                 )}
+                {isPreviewLoading ? (
+                    <div className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-600 bg-[#f4f4f5] text-center mb-4">
+                        Loading workspace details...
+                    </div>
+                ) : previewErrorMessage ? (
+                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 text-center">
+                        {previewErrorMessage}
+                    </div>
+                ) : invitePreview ? (
+                    <div className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-600 bg-[#f4f4f5] text-center mb-4">
+                        <div className="font-medium text-gray-800 truncate">{invitePreview.name}</div>
+                        <div className="mt-1">Members: {invitePreview.membersCount}</div>
+                    </div>
+                ) : null}
 
-                <div className="space-y-2">
+                <div className="mt-3 flex justify-end gap-2">
+                    <button
+                        onClick={() => navigate('/account', { replace: true })}
+                        className="w-full border border-gray-200 text-gray-700 py-2 rounded-lg font-medium hover:bg-gray-50 hover:cursor-pointer transition-colors">
+                        Cancel
+                    </button>
                     <button
                         onClick={handleJoinWorkspace}
                         disabled={isJoining}
-                        className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                        className="w-full bg-black text-white py-2 rounded-lg font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
                         {isJoining ? 'Joining workspace...' : 'Join workspace'}
-                    </button>
-                    <button
-                        onClick={() => navigate('/account', { replace: true })}
-                        className="w-full border border-gray-200 text-gray-700 py-3.5 rounded-lg font-medium hover:bg-gray-50 hover:cursor-pointer transition-colors">
-                        Cancel
                     </button>
                 </div>
             </div>

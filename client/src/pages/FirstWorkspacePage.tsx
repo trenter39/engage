@@ -1,7 +1,7 @@
+import api from '../api/axios';
+import toast from 'react-hot-toast';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import api from '../api/axios';
 
 export const FirstWorkspacePage = () => {
     const [workspaceName, setWorkspaceName] = useState('');

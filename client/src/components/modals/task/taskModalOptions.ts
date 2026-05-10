@@ -1,11 +1,5 @@
 import {
-    ArrowDown,
-    Circle,
-    CircleAlert,
-    CircleCheck,
-    CircleDashed,
-    CircleSlash,
-    Equal,
+    ArrowDown, Circle, CircleAlert, CircleCheck, CircleDashed, CircleSlash, Equal,
 } from 'lucide-react';
 import { type TaskPriority, type TaskStatus, type WorkspaceMemberRole } from '../../../types/domain';
 import { getEndOfWeek, getInOneWeek, getTomorrow } from '../../../utils/dateHelpers';

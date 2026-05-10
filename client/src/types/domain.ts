@@ -11,6 +11,7 @@ export interface Task {
     status: TaskStatus;
     priority: TaskPriority;
     createdAt: string;
+    updatedAt: string;
     dueDate?: string;
     assigneeId: number | null;
     assigneeName?: string | null;
@@ -65,9 +66,9 @@ export interface WorkspaceMember {
     id: number;
     name: string;
     email: string;
-    jobTitle: string;
     role: WorkspaceMemberRole;
     isOwner: boolean;
+    joinedAt?: string;
 }
 
 export interface WorkspaceOption {

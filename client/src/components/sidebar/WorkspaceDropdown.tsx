@@ -25,7 +25,7 @@ export const WorkspaceDropdown = ({
         onAddWorkspace();
     };
 
-    return (
+    return (<div className='px-3'>
         <DropdownMenu.Root open={isOpen} onOpenChange={onOpenChange}>
             <DropdownMenu.Trigger asChild>
                 <button
@@ -63,5 +63,6 @@ export const WorkspaceDropdown = ({
                 </DropdownMenu.Content>
             </DropdownMenu.Portal>
         </DropdownMenu.Root>
+    </div>
     );
 };

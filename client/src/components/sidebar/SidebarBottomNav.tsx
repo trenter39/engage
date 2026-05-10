@@ -8,8 +8,7 @@ interface SidebarBottomNavProps {
 
 export const SidebarBottomNav = ({ currentPathname, onAccountClick }: SidebarBottomNavProps) => {
     return (
-        // Three bottom navigation items
-        <div className="mt-auto pt-4 space-y-0.5">
+        <div className="mt-auto px-3 py-4 pt-4 space-y-0.5">
             <NavItem icon={<Bell size={14} />} label="Notifications" />
             <NavItem icon={<MessageCircle size={14} />} label="Messages" />
             <NavItem

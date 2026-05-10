@@ -18,7 +18,7 @@ export const WorkspaceMenu = ({
 
     return (
         // Workspace menu with dashboard, members, invite link and settings
-        <div className="mb-1">
+        <div className="mb-1 px-3">
             <div className="space-y-0.5">
                 <NavItem
                     icon={<LineChart size={14} />}
