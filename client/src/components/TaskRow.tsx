@@ -17,7 +17,7 @@ import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
 type TaskRowProps = {
     task: Task;
     workspaceId: number | null;
-    projectId: number;
+    projectId?: number;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
 };
@@ -122,7 +122,7 @@ export const TaskRow = ({ task, workspaceId, projectId, onUpdated, onDeleted }: 
                                             {getAssigneeInitials(task.assigneeName)}
                                         </span>
                                     ) : (
-                                        <CircleUserRound size={14} className="text-gray-500" />
+                                        <CircleUserRound size={14} />
                                     )}
                                     <span className="max-w-32 truncate">{task.assigneeName ?? 'Unassigned'}</span>
                                 </button>

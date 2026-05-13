@@ -24,7 +24,7 @@ export type OpenMenu = 'status' | 'priority' | 'assignee' | 'dueDate' | 'actions
 interface UseTaskActionsProps {
     task: Task;
     workspaceId: number | null;
-    projectId: number;
+    projectId?: number;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
 }
@@ -115,7 +115,8 @@ export const useTaskActions = ({ task, workspaceId, projectId, onUpdated, onDele
 
     const handleNavigate = () => {
         if (!workspaceId) return;
-        navigate(`/workspace/${workspaceId}/project/${projectId}/task/${task.id}`);
+        const targetProjectId = projectId ?? task.projectId;
+        navigate(`/workspace/${workspaceId}/project/${targetProjectId}/task/${task.id}`);
     };
 
     const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {

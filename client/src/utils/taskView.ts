@@ -35,6 +35,8 @@ const PRIORITY_LABELS: Record<TaskPriority, string> = {
     none: 'No priority',
 };
 
+export { STATUS_LABELS, PRIORITY_LABELS };
+
 const compareText = (left: string, right: string, direction: TaskSortDirection) => {
     const normalizedLeft = left.toLowerCase();
     const normalizedRight = right.toLowerCase();

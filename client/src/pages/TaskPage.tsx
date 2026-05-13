@@ -3,13 +3,15 @@ import toast from 'react-hot-toast';
 import { useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
 import {
-    Briefcase, ChevronRight, Hash, CircleDashed
+    Briefcase, ChevronRight, Hash, CircleDashed, SendHorizontal
 } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
 import api from '../api/axios';
-import { type Project, type Task, type TaskEvent } from '../types/domain';
+import { type Project, type Task, type TaskEvent, type Comment } from '../types/domain';
 import { formatDateShort } from '../utils/dateHelpers';
 import { TaskPropertiesPanel } from '../components/TaskPropertiesPanel';
+import { CommentCard } from '../components/CommentCard';
+import { DeleteCommentModal } from '../components/modals/comments';
 import { type TaskLoaderData } from './taskLoader';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -89,14 +91,31 @@ export const TaskPage = () => {
     const [editTitle, setEditTitle] = useState(task?.title ?? '');
     const [editDescription, setEditDescription] = useState(task?.description ?? '');
     const [isUpdatingProperty, setIsUpdatingProperty] = useState(false);
+    const [comments, setComments] = useState<Comment[]>(loaderData.comments);
+    const [newComment, setNewComment] = useState('');
+    const [isPostingComment, setIsPostingComment] = useState(false);
+    const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+    const [editingCommentText, setEditingCommentText] = useState('');
+    const [isEditingComment, setIsEditingComment] = useState(false);
+    const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+    const [isDeleteCommentModalOpen, setIsDeleteCommentModalOpen] = useState(false);
+    const [commentToDelete, setCommentToDelete] = useState<number | null>(null);
 
     useEffect(() => {
         setProject(loaderData.project);
         setTask(loaderData.task);
         setEvents(sortEventsOldestFirst(loaderData.events));
+        setComments(loaderData.comments);
         setEditTitle(loaderData.task?.title ?? '');
         setEditDescription(loaderData.task?.description ?? '');
-    }, [loaderData.workspaceId, loaderData.projectId, loaderData.taskId, loaderData.project, loaderData.task, loaderData.events]);
+
+        // Get current user ID from localStorage
+        const storedUserRaw = localStorage.getItem('user');
+        if (storedUserRaw) {
+            const storedUser = JSON.parse(storedUserRaw);
+            setCurrentUserId(storedUser?.id || null);
+        }
+    }, [loaderData.workspaceId, loaderData.projectId, loaderData.taskId, loaderData.project, loaderData.task, loaderData.events, loaderData.comments]);
 
     const taskKey = useMemo(() => {
         if (!task) return 'Task';
@@ -116,6 +135,128 @@ export const TaskPage = () => {
             setEvents([]);
         }
     };
+
+    const handlePostComment = async () => {
+        if (!newComment.trim() || !taskId) {
+            toast.error('Comment cannot be empty');
+            return;
+        }
+
+        setIsPostingComment(true);
+        try {
+            const response = await api.post(`/tasks/${taskId}/comments`, {
+                message: newComment.trim(),
+            });
+            setComments([...comments, response.data.comment]);
+            setNewComment('');
+            fetchEvents(); // Refresh events to show comment_added event
+            toast.success('Comment posted');
+        } catch (error) {
+            toast.error('Failed to post comment');
+            console.error(error);
+        } finally {
+            setIsPostingComment(false);
+        }
+    };
+
+    const handleEditComment = (commentId: number, currentMessage: string) => {
+        setEditingCommentId(commentId);
+        setEditingCommentText(currentMessage);
+    };
+
+    const handleUpdateComment = async () => {
+        if (!editingCommentId || !editingCommentText.trim()) {
+            toast.error('Comment cannot be empty');
+            return;
+        }
+
+        const originalComment = comments.find((c) => c.id === editingCommentId);
+        if (originalComment && originalComment.message === editingCommentText.trim()) {
+            setEditingCommentId(null);
+            setEditingCommentText('');
+            return;
+        }
+
+        setIsEditingComment(true);
+        try {
+            const response = await api.patch(`/comments/${editingCommentId}`, {
+                message: editingCommentText.trim(),
+            });
+            setComments(comments.map((c) => (c.id === editingCommentId ? response.data.comment : c)));
+            setEditingCommentId(null);
+            setEditingCommentText('');
+            toast.success('Comment updated');
+        } catch (error) {
+            toast.error('Failed to update comment');
+            console.error(error);
+        } finally {
+            setIsEditingComment(false);
+        }
+    };
+
+    const handleDeleteComment = (commentId: number) => {
+        setCommentToDelete(commentId);
+        setIsDeleteCommentModalOpen(true);
+    };
+
+    const handleConfirmDeleteComment = async () => {
+        if (!commentToDelete) return;
+
+        try {
+            await api.delete(`/comments/${commentToDelete}`);
+            setComments(comments.filter((c) => c.id !== commentToDelete));
+            toast.success('Comment deleted');
+        } catch (error) {
+            toast.error('Failed to delete comment');
+            console.error(error);
+        } finally {
+            setIsDeleteCommentModalOpen(false);
+            setCommentToDelete(null);
+        }
+    };
+
+    const formatCommentTimestamp = (dateString: string): string => {
+        const date = new Date(dateString);
+        if (Number.isNaN(date.getTime())) return '-';
+
+        const elapsedMinutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+
+        if (elapsedMinutes < 1) return 'just now';
+        if (elapsedMinutes < 60) return `${elapsedMinutes}m ago`;
+
+        const elapsedHours = Math.floor(elapsedMinutes / 60);
+        if (elapsedHours < 24) return `${elapsedHours}h ago`;
+
+        const elapsedDays = Math.floor(elapsedHours / 24);
+        if (elapsedDays < 7) return `${elapsedDays}d ago`;
+
+        return formatDateShort(dateString);
+    };
+
+    const isCommentEdited = (comment: Comment): boolean => {
+        const createdTime = new Date(comment.createdAt).getTime();
+        const updatedTime = new Date(comment.updatedAt).getTime();
+        return Math.abs(updatedTime - createdTime) > 1000; // More than 1 second difference
+    };
+
+    // Merge comments and events into a single chronological feed
+    type ActivityItem =
+        | { type: 'event'; data: TaskEvent }
+        | { type: 'comment'; data: Comment };
+
+    const activityFeed = useMemo(() => {
+        const items: ActivityItem[] = [
+            ...events.filter((e) => e.eventType !== 'comment_added')
+                .map((e) => ({ type: 'event' as const, data: e })),
+            ...comments.map((c) => ({ type: 'comment' as const, data: c })),
+        ];
+
+        return items.sort((a, b) => {
+            const timeA = new Date(a.data.createdAt).getTime();
+            const timeB = new Date(b.data.createdAt).getTime();
+            return timeA - timeB;
+        });
+    }, [events, comments]);
 
     const getAssigneeName = (assigneeId: number | null) => {
         if (!assigneeId) return 'Unassigned';
@@ -323,6 +464,14 @@ export const TaskPage = () => {
 
     return (
         <div className="flex h-full min-h-0 flex-col bg-white">
+            <DeleteCommentModal
+                isOpen={isDeleteCommentModalOpen}
+                onClose={() => {
+                    setIsDeleteCommentModalOpen(false);
+                    setCommentToDelete(null);
+                }}
+                onDelete={handleConfirmDeleteComment}
+            />
             <div className="flex items-center gap-2.5 px-6 py-4 border-b border-gray-200 text-sm">
                 <div className="flex items-center gap-1 font-semibold text-black">
                     <Briefcase size={16} />
@@ -371,49 +520,82 @@ export const TaskPage = () => {
 
                             <div className='pt-4 border-t border-gray-200 mb-4'>
                                 <h2 className="text-base font-semibold text-black">Activity</h2>
-                                {events.length === 0 ? (
+                                {activityFeed.length === 0 ? (
                                     <p className="mt-3 text-sm text-gray-400">No activity yet.</p>
                                 ) : (
                                     <div className="mt-4 space-y-3">
-                                        {events.map((event) => {
-                                            const actorName = event.actorName || 'Someone';
-                                            const initials = getInitials(actorName);
-                                            const message = formatEventMessage(event);
+                                        {activityFeed.map((item) => {
+                                            if (item.type === 'event') {
+                                                const event = item.data;
+                                                const actorName = event.actorName || 'Someone';
+                                                const initials = getInitials(actorName);
+                                                const message = formatEventMessage(event);
 
-                                            return (
-                                                <div
-                                                    key={event.id}
-                                                    className="flex items-center gap-3 bg-white px-2 py-1"
-                                                >
-                                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[12px] font-semibold text-gray-700">
-                                                        {initials}
+                                                return (
+                                                    <div
+                                                        key={`event-${event.id}`}
+                                                        className="flex items-center gap-3 bg-white px-2 py-1"
+                                                    >
+                                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[12px] font-semibold text-gray-700">
+                                                            {initials}
+                                                        </div>
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="text-sm leading-6 text-gray-600">
+                                                                <span className="font-semibold text-gray-900">{actorName}</span>{' '}
+                                                                {message}
+                                                                {' • '}{formatActivityTimestamp(event.createdAt)}
+                                                            </p>
+                                                        </div>
                                                     </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-sm leading-6 text-gray-600">
-                                                            <span className="font-semibold text-gray-900">{actorName}</span>{' '}
-                                                            {message}
-                                                        </p>
-                                                    </div>
-                                                    <span className="shrink-0 pt-0.5 text-xs font-medium text-gray-400">
-                                                        {formatActivityTimestamp(event.createdAt)}
-                                                    </span>
-                                                </div>
-                                            );
+                                                );
+                                            } else {
+                                                const comment = item.data;
+                                                return (
+                                                    <CommentCard
+                                                        key={`comment-${comment.id}`}
+                                                        comment={comment}
+                                                        isAuthor={currentUserId === comment.userId}
+                                                        isEditing={editingCommentId === comment.id}
+                                                        editingText={editingCommentText}
+                                                        isUpdating={isEditingComment}
+                                                        isEdited={isCommentEdited(comment)}
+                                                        formatTimestamp={formatCommentTimestamp}
+                                                        getInitials={getInitials}
+                                                        onEdit={handleEditComment}
+                                                        onUpdateStart={setEditingCommentText}
+                                                        onUpdateSave={handleUpdateComment}
+                                                        onUpdateCancel={() => {
+                                                            setEditingCommentId(null);
+                                                            setEditingCommentText('');
+                                                        }}
+                                                        onDelete={handleDeleteComment}
+                                                    />
+                                                );
+                                            }
                                         })}
                                     </div>
                                 )}
-                            </div>
 
-                            <div className="pt-4 border-t border-gray-200">
-                                <h2 className="text-base font-semibold text-black">Comments</h2>
-                                <p className="mt-2 text-sm text-gray-400">Comments are coming soon.</p>
-                                <div className="mt-3">
-                                    <input
-                                        type="text"
-                                        disabled
-                                        placeholder="Commenting is not available yet"
-                                        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-400"
-                                    />
+                                {/* New Comment Input */}
+                                <div className="mt-4">
+                                    <div className="relative">
+                                        <TextareaAutosize
+                                            value={newComment}
+                                            onChange={(e) => setNewComment(e.target.value)}
+                                            placeholder="Leave a comment..."
+                                            disabled={isPostingComment}
+                                            minRows={1}
+                                            className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 pr-12 text-sm text-gray-900 outline-none placeholder:text-gray-400 disabled:bg-gray-50 disabled:cursor-not-allowed resize-none"
+                                        />
+                                        <button
+                                            onClick={handlePostComment}
+                                            disabled={isPostingComment || !newComment.trim()}
+                                            className="absolute right-3 bottom-4.5 text-gray-400 transition-colors hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            title="Send comment"
+                                        >
+                                            <SendHorizontal size={18} />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

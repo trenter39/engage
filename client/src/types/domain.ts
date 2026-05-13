@@ -33,7 +33,8 @@ export type TaskEventType =
     | 'description_changed'
     | 'status_changed'
     | 'due_date_changed'
-    | 'field_updated';
+    | 'field_updated'
+    | 'comment_added';
 
 export type TaskEventChange = {
     field: string;
@@ -51,6 +52,16 @@ export interface TaskEvent {
     actorName: string | null;
 }
 
+export interface Comment {
+    id: number;
+    taskId: number;
+    userId: number;
+    userName: string | null;
+    message: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
 export interface Workspace {
     id: number;
     name: string;
@@ -59,7 +70,7 @@ export interface Workspace {
     inviteToken: string;
     createdAt: string;
     membersCount: number;
-    projectCount: number;
+    projectsCount: number;
 }
 
 export interface WorkspaceMember {

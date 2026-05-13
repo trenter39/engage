@@ -1,7 +1,7 @@
 import { Response } from 'express';
-import { sql, eq, and } from 'drizzle-orm';
+import { sql, eq, and, desc } from 'drizzle-orm';
 import { db } from '../db/db';
-import { tasks, projects, workspaceMembers, users, workspaces } from '../db/schema';
+import { tasks, projects, workspaceMembers, users, workspaces, taskEvents, comments } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 import {
@@ -373,6 +373,89 @@ export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<
             .where(eq(tasks.projectId, projectId));
 
         ok(res, projectTasks);
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+export const getProjectActivity = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const projectId = validateID(req.params.id);
+        if (!projectId) {
+            badRequest(res, 'Invalid project ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const projectResult = await db
+            .select()
+            .from(projects)
+            .where(eq(projects.id, projectId));
+
+        const project = projectResult[0];
+
+        if (!project) {
+            notFound(res, 'Project not found');
+            return;
+        }
+
+        const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
+
+        if (!hasAccess) {
+            forbidden(res, 'Access denied. You must be a workspace owner or member to view project activity');
+            return;
+        }
+
+        // Fetch all task events for tasks in this project
+        const projectEvents = await db
+            .select({
+                id: taskEvents.id,
+                taskId: taskEvents.taskId,
+                eventType: taskEvents.eventType,
+                changes: taskEvents.changes,
+                createdAt: taskEvents.createdAt,
+                actorId: taskEvents.actorId,
+                actorName: users.name,
+                taskKey: sql<string>`CONCAT(${projects.keyPrefix}, '-', ${tasks.taskNumber})`,
+                taskTitle: tasks.title,
+            })
+            .from(taskEvents)
+            .innerJoin(tasks, eq(taskEvents.taskId, tasks.id))
+            .innerJoin(projects, eq(tasks.projectId, projects.id))
+            .leftJoin(users, eq(taskEvents.actorId, users.id))
+            .where(eq(tasks.projectId, projectId))
+            .orderBy(desc(taskEvents.createdAt));
+
+        // Fetch all comments for tasks in this project
+        const projectComments = await db
+            .select({
+                id: comments.id,
+                taskId: comments.taskId,
+                userId: comments.userId,
+                userName: users.name,
+                message: comments.message,
+                createdAt: comments.createdAt,
+                updatedAt: comments.updatedAt,
+                taskKey: sql<string>`CONCAT(${projects.keyPrefix}, '-', ${tasks.taskNumber})`,
+                taskTitle: tasks.title,
+            })
+            .from(comments)
+            .innerJoin(tasks, eq(comments.taskId, tasks.id))
+            .innerJoin(projects, eq(tasks.projectId, projects.id))
+            .leftJoin(users, eq(comments.userId, users.id))
+            .where(eq(tasks.projectId, projectId))
+            .orderBy(desc(comments.createdAt));
+
+        ok(res, {
+            events: projectEvents,
+            comments: projectComments,
+        });
     } catch (error) {
         internalServerError(res, error);
     }

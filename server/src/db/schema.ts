@@ -12,7 +12,8 @@ export const eventTypeEnum = pgEnum('event_type', [
     'description_changed',
     'status_changed',
     'due_date_changed',
-    'field_updated'
+    'field_updated',
+    'comment_added'
 ]);
 
 export type ChangePayload = {
@@ -66,8 +67,10 @@ export const tasks = pgTable('tasks', {
     startedAt: timestamp('started_at', { withTimezone: true }),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
     completedById: integer('completed_by_id').references(() => users.id),
+    createdById: integer('created_by_id').references(() => users.id),
     priority: varchar('priority', { length: 50 }),
     projectId: integer('project_id').references(() => projects.id).notNull(),
+    workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
     assigneeId: integer('assignee_id').references(() => users.id),
     dueDate: timestamp('due_date'),
     taskNumber: integer('task_number'),
@@ -79,8 +82,18 @@ export const taskEvents = pgTable('task_events', {
     id: serial('id').primaryKey(),
     taskId: integer('task_id').references(() => tasks.id, { onDelete: 'cascade' }).notNull(),
     actorId: integer('actor_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    commentId: integer('comment_id').references(() => comments.id, { onDelete: 'cascade' }),
     eventType: varchar('event_type', { length: 50 }).notNull(),
     changes: jsonb('changes').$type<ChangePayload[]>(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const comments = pgTable('comments', {
+    id: serial('id').primaryKey(),
+    taskId: integer('task_id').references(() => tasks.id, { onDelete: 'cascade' }).notNull(),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    message: text('message').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

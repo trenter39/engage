@@ -192,3 +192,117 @@ export const deleteAccount = async (req: AuthRequest, res: Response): Promise<vo
         internalServerError(res, error);
     }
 }
+
+export const getUserTasks = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const { workspaceId, type } = req.query;
+
+        if (!workspaceId) {
+            badRequest(res, 'workspaceId query parameter is required');
+            return;
+        }
+
+        if (type !== 'assigned' && type !== 'created') {
+            badRequest(res, 'type must be either "assigned" or "created"');
+            return;
+        }
+
+        const parsedWorkspaceId = Number(workspaceId);
+        if (isNaN(parsedWorkspaceId)) {
+            badRequest(res, 'Invalid workspaceId');
+            return;
+        }
+
+        const membership = await db
+            .select()
+            .from(workspaceMembers)
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, parsedWorkspaceId),
+                    eq(workspaceMembers.userId, userId)
+                )
+            );
+
+        if (membership.length === 0) {
+            unauthorized(res, 'You are not a member of this workspace');
+            return;
+        }
+
+        let userTasks;
+        if (type === 'assigned') {
+            userTasks = await db
+                .select({
+                    id: tasks.id,
+                    title: tasks.title,
+                    description: tasks.description,
+                    status: tasks.status,
+                    priority: tasks.priority,
+                    createdAt: tasks.createdAt,
+                    updatedAt: tasks.updatedAt,
+                    dueDate: tasks.dueDate,
+                    projectId: tasks.projectId,
+                    assigneeId: tasks.assigneeId,
+                    assigneeName: users.name,
+                    startedAt: tasks.startedAt,
+                    resolvedAt: tasks.resolvedAt,
+                    completedById: tasks.completedById,
+                    createdById: tasks.createdById,
+                    workspaceId: tasks.workspaceId,
+                    taskNumber: tasks.taskNumber,
+                    projectName: projects.name,
+                    projectKeyPrefix: projects.keyPrefix,
+                })
+                .from(tasks)
+                .innerJoin(projects, eq(tasks.projectId, projects.id))
+                .leftJoin(users, eq(tasks.assigneeId, users.id))
+                .where(
+                    and(
+                        eq(tasks.workspaceId, parsedWorkspaceId),
+                        eq(tasks.assigneeId, userId)
+                    )
+                );
+        } else {
+            userTasks = await db
+                .select({
+                    id: tasks.id,
+                    title: tasks.title,
+                    description: tasks.description,
+                    status: tasks.status,
+                    priority: tasks.priority,
+                    createdAt: tasks.createdAt,
+                    updatedAt: tasks.updatedAt,
+                    dueDate: tasks.dueDate,
+                    projectId: tasks.projectId,
+                    assigneeId: tasks.assigneeId,
+                    assigneeName: users.name,
+                    startedAt: tasks.startedAt,
+                    resolvedAt: tasks.resolvedAt,
+                    completedById: tasks.completedById,
+                    createdById: tasks.createdById,
+                    workspaceId: tasks.workspaceId,
+                    taskNumber: tasks.taskNumber,
+                    projectName: projects.name,
+                    projectKeyPrefix: projects.keyPrefix,
+                })
+                .from(tasks)
+                .innerJoin(projects, eq(tasks.projectId, projects.id))
+                .leftJoin(users, eq(tasks.assigneeId, users.id))
+                .where(
+                    and(
+                        eq(tasks.workspaceId, parsedWorkspaceId),
+                        eq(tasks.createdById, userId)
+                    )
+                );
+        }
+
+        ok(res, userTasks);
+    } catch (error) {
+        internalServerError(res, error);
+    }
+}

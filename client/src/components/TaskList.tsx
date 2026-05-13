@@ -8,7 +8,7 @@ import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection, buildTaskGro
 
 type TaskListProps = {
     tasks: Task[];
-    projectId: number;
+    projectId?: number;
     workspaceId: number | null;
     groupBy: TaskGroupBy;
     sortBy: TaskSortBy;
@@ -16,14 +16,29 @@ type TaskListProps = {
     onTaskCreated: (task: Task) => void;
     onTaskUpdated: (updatedTask: Task) => void;
     onTaskDeleted: (taskId: number) => void;
+    allowCreateTask?: boolean;
 };
 
 const STATUS_ICON_BY_VALUE = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, option.icon]));
 const PRIORITY_ICON_BY_VALUE = Object.fromEntries(PRIORITY_OPTIONS.map((option) => [option.value, option.icon]));
 
+const getInitials = (name: string): string => {
+    return name
+        .split(' ')
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('')
+        .slice(0, 2);
+};
+
+const InitialsCircle = ({ initials }: { initials: string }) => (
+    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-300 text-center text-[9px] font-semibold text-gray-800">
+        {initials}
+    </div>
+);
+
 export const TaskList = ({
     tasks, projectId, workspaceId, groupBy, sortBy, sortDirection,
-    onTaskCreated, onTaskUpdated, onTaskDeleted,
+    onTaskCreated, onTaskUpdated, onTaskDeleted, allowCreateTask = true,
 }: TaskListProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState<TaskStatus>('todo');
@@ -57,23 +72,30 @@ export const TaskList = ({
     return (
         <div className="flex min-h-0 flex-col gap-4">
             {groups.map((group) => {
+                const isAssignedUser = groupBy === 'assignee' && group.value !== 'assignee:unassigned';
                 const GroupIcon = getGroupIcon(group.value);
 
                 return (
                     <section key={group.key} className="overflow-hidden rounded-lg border border-gray-200 bg-[#f4f4f5]">
                         <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
                             <div className="flex items-center gap-2">
-                                <GroupIcon size={16} className="text-gray-500" />
+                                {isAssignedUser ? (
+                                    <InitialsCircle initials={getInitials(group.label)} />
+                                ) : (
+                                    <GroupIcon size={16} className="text-gray-500" />
+                                )}
                                 <h3 className="text-sm font-semibold text-black">{group.label}</h3>
                                 <span className="text-sm text-gray-500">{group.tasks.length}</span>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => openCreateModal(group.value)}
-                                className="text-gray-500 transition-colors hover:cursor-pointer hover:text-black">
-                                <Plus size={16} />
-                            </button>
+                            {allowCreateTask && projectId ? (
+                                <button
+                                    type="button"
+                                    onClick={() => openCreateModal(group.value)}
+                                    className="text-gray-500 transition-colors hover:cursor-pointer hover:text-black">
+                                    <Plus size={16} />
+                                </button>
+                            ) : null}
                         </div>
 
                         <div className="space-y-3 p-4">
@@ -92,16 +114,18 @@ export const TaskList = ({
                 );
             })}
 
-            <CreateTaskModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                projectId={projectId}
-                workspaceId={workspaceId}
-                initialStatus={selectedStatus}
-                initialPriority={selectedPriority}
-                initialAssigneeId={selectedAssigneeId}
-                onCreated={onTaskCreated}
-            />
+            {allowCreateTask && projectId ? (
+                <CreateTaskModal
+                    isOpen={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    projectId={projectId}
+                    workspaceId={workspaceId}
+                    initialStatus={selectedStatus}
+                    initialPriority={selectedPriority}
+                    initialAssigneeId={selectedAssigneeId}
+                    onCreated={onTaskCreated}
+                />
+            ) : null}
         </div>
     );
 };

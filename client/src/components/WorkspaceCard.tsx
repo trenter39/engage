@@ -130,7 +130,7 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
 
                 <div className="flex items-center gap-1.5">
                     <Hash size={15} className="text-black" />
-                    <span>{workspace.projectCount} {workspace.projectCount === 1 ? 'project' : 'projects'}</span>
+                    <span>{workspace.projectsCount} {workspace.projectsCount === 1 ? 'project' : 'projects'}</span>
                 </div>
             </div>
 

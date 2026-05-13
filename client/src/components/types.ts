@@ -12,7 +12,7 @@ export interface ModalProps {
 
 export interface TaskBoardProps {
     tasks: Task[];
-    projectId: number;
+    projectId?: number;
     workspaceId: number | null;
     groupBy: TaskGroupBy;
     sortBy: TaskSortBy;
@@ -21,6 +21,7 @@ export interface TaskBoardProps {
     onTaskUpdated: (updatedTask: Task) => void;
     onTaskDeleted: (taskId: number) => void;
     onDragEnd: (result: DropResult) => Promise<void>;
+    allowCreateTask?: boolean;
 }
 
 export interface TaskCardProps {
@@ -29,7 +30,7 @@ export interface TaskCardProps {
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
     workspaceId: number | null;
-    projectId: number;
+    projectId?: number;
     isDragDisabled?: boolean;
 }
 

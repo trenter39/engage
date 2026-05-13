@@ -25,7 +25,7 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
             onCreated({
                 ...response.data.workspace,
                 membersCount: 1,
-                projectCount: 0,
+                projectsCount: 0,
             });
             toast.success('Workspace created successfully');
             resetAndClose();

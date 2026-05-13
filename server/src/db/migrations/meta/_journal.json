@@ -64,6 +64,20 @@
       "when": 1777534100324,
       "tag": "0008_green_luckman",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1778403031923,
+      "tag": "0009_illegal_sleepwalker",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1778510304452,
+      "tag": "0010_cultured_night_thrasher",
+      "breakpoints": true
     }
   ]
 }

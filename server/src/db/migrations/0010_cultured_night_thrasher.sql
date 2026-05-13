@@ -1,0 +1,2 @@
+ALTER TABLE "task_events" ADD COLUMN "comment_id" integer;--> statement-breakpoint
+ALTER TABLE "task_events" ADD CONSTRAINT "task_events_comment_id_comments_id_fk" FOREIGN KEY ("comment_id") REFERENCES "public"."comments"("id") ON DELETE cascade ON UPDATE no action;

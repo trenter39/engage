@@ -252,6 +252,7 @@ export const Sidebar = () => {
                                                 currentPathname={location.pathname}
                                                 onDashboardClick={() => navigate(`/workspace/${activeWorkspaceId}/dashboard`)}
                                                 onMembersClick={() => navigate(`/workspace/${activeWorkspaceId}/members`)}
+                                                onSettingsClick={() => navigate(`/workspace/${activeWorkspaceId}/settings`)}
                                                 onInviteClick={() => setIsInviteModalOpen(true)}
                                             />
                                         </div>
@@ -305,6 +306,8 @@ export const Sidebar = () => {
                         <SidebarBottomNav
                             currentPathname={location.pathname}
                             onAccountClick={() => navigate('/account')}
+                            activeWorkspaceId={activeWorkspaceId}
+                            onMyTasksClick={() => navigate(`/workspace/${activeWorkspaceId}/my-tasks`)}
                         />
                     </>
                 )}

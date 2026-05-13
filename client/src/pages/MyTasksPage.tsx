@@ -1,0 +1,242 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLoaderData } from 'react-router-dom';
+import type { LoaderFunctionArgs } from 'react-router-dom';
+import { Briefcase, Loader2, CircleDotDashed, ChevronRight } from 'lucide-react';
+import api from '../api/axios';
+import { TaskList } from '../components/TaskList';
+import { TaskBoard } from '../components/TaskBoard';
+import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
+import { useUserTasks, type TaskType } from '../hooks/useUserTasks';
+import type { Project } from '../types/domain';
+import {
+    type DisplaySettings,
+    DEFAULT_SETTINGS,
+    filterTasksByCompletion,
+} from '../types/taskDisplay';
+
+type MyTasksLoaderData = {
+    workspaceId: string;
+    workspaceName: string;
+    projects: Project[];
+};
+
+export const myTasksLoader = async ({ params }: LoaderFunctionArgs): Promise<MyTasksLoaderData> => {
+    const workspaceId = params.workspaceId ?? '';
+
+    if (!workspaceId) {
+        return {
+            workspaceId,
+            workspaceName: 'Workspace',
+            projects: [],
+        };
+    }
+
+    try {
+        const [wsRes, projRes] = await Promise.all([
+            api.get(`/workspaces/${workspaceId}`),
+            api.get(`/workspaces/${workspaceId}/projects`),
+        ]);
+
+        return {
+            workspaceId,
+            workspaceName: wsRes.data?.workspace?.name ?? 'Workspace',
+            projects: projRes.data ?? [],
+        };
+    } catch {
+        return {
+            workspaceId,
+            workspaceName: 'Workspace',
+            projects: [],
+        };
+    }
+};
+
+const readStoredSettings = (workspaceId: string): DisplaySettings => {
+    try {
+        const raw = localStorage.getItem(`my-tasks-view-settings:${workspaceId}`);
+        if (!raw) {
+            return {
+                ...DEFAULT_SETTINGS,
+                selectedProjectId: null,
+            };
+        }
+
+        const parsed = JSON.parse(raw) as Partial<DisplaySettings>;
+
+        return {
+            viewMode: parsed.viewMode === 'list' || parsed.viewMode === 'board' ? parsed.viewMode : DEFAULT_SETTINGS.viewMode,
+            groupBy:
+                parsed.groupBy === 'status' || parsed.groupBy === 'priority' || parsed.groupBy === 'assignee'
+                    ? parsed.groupBy
+                    : DEFAULT_SETTINGS.groupBy,
+            sortBy:
+                parsed.sortBy === 'createdAt' ||
+                    parsed.sortBy === 'dueDate' ||
+                    parsed.sortBy === 'priority' ||
+                    parsed.sortBy === 'title' ||
+                    parsed.sortBy === 'assignee'
+                    ? parsed.sortBy
+                    : DEFAULT_SETTINGS.sortBy,
+            sortDirection: parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc' ? parsed.sortDirection : DEFAULT_SETTINGS.sortDirection,
+            completedTasks:
+                parsed.completedTasks === 'all' ||
+                    parsed.completedTasks === 'past_day' ||
+                    parsed.completedTasks === 'past_week' ||
+                    parsed.completedTasks === 'past_month' ||
+                    parsed.completedTasks === 'none'
+                    ? parsed.completedTasks
+                    : DEFAULT_SETTINGS.completedTasks,
+            selectedProjectId: parsed.selectedProjectId ?? null,
+        };
+    } catch {
+        return {
+            ...DEFAULT_SETTINGS,
+            selectedProjectId: null,
+        };
+    }
+};
+
+export const MyTasksPage = () => {
+    const loaderData = useLoaderData() as MyTasksLoaderData;
+    const { workspaceId, workspaceName, projects } = loaderData;
+    const workspaceIdNumber = Number(workspaceId);
+
+    const [currentTab, setCurrentTab] = useState<TaskType>('assigned');
+    const [displayPopoverOpen, setDisplayPopoverOpen] = useState(false);
+    const [displaySettings, setDisplaySettings] = useState<DisplaySettings>(() =>
+        readStoredSettings(workspaceId)
+    );
+
+    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted } = useUserTasks(workspaceIdNumber, currentTab);
+
+    // Save display settings to localStorage
+    useEffect(() => {
+        localStorage.setItem(`my-tasks-view-settings:${workspaceId}`, JSON.stringify(displaySettings));
+    }, [workspaceId, displaySettings]);
+
+    // Filter tasks by project if selected
+    const filteredByProject = useMemo(() => {
+        if (!displaySettings.selectedProjectId) {
+            return tasks;
+        }
+        return tasks.filter((task) => task.projectId === displaySettings.selectedProjectId);
+    }, [tasks, displaySettings.selectedProjectId]);
+
+    // Filter tasks by completion status
+    const visibleTasks = useMemo(() => filterTasksByCompletion(filteredByProject, displaySettings.completedTasks), [
+        filteredByProject,
+        displaySettings.completedTasks,
+    ]);
+
+    const handleDisplaySettingsChange = useCallback((newSettings: DisplaySettings) => {
+        setDisplaySettings(newSettings);
+    }, []);
+
+    return (
+        <div className="flex h-full min-h-0 flex-col bg-white">
+            {/* Header */}
+            <div className="flex items-center gap-2.5 border-b border-gray-200 px-6 py-4 text-sm">
+                <div className="flex items-center gap-2.5 flex-1">
+                    <div className="flex items-center gap-1 font-semibold text-black">
+                        <Briefcase size={16} />
+                        <span>{workspaceName}</span>
+                    </div>
+                    <ChevronRight size={16} className="text-gray-400" />
+                    <div className="flex items-center gap-1 font-semibold text-black">
+                        <CircleDotDashed size={16} className="text-black" />
+                        <span>My tasks</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Main Board Area */}
+            <div className="flex-1 min-h-0 overflow-hidden p-6">
+                <div className="flex h-full min-h-0 flex-col gap-4">
+                    <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setCurrentTab('assigned')}
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${currentTab === 'assigned'
+                                    ? 'bg-gray-100 text-black'
+                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                    }`}>
+                                Assigned
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setCurrentTab('created')}
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${currentTab === 'created'
+                                    ? 'bg-gray-100 text-black'
+                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                    }`}>
+                                Created
+                            </button>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                            <TaskDisplaySettings
+                                workspaceId={workspaceIdNumber}
+                                showProjectFilter={true}
+                                onChange={handleDisplaySettingsChange}
+                                initialValues={displaySettings}
+                                projectList={projects}
+                                displayPopoverOpen={displayPopoverOpen}
+                                setDisplayPopoverOpen={setDisplayPopoverOpen}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="min-h-0 flex-1 overflow-auto">
+                        {isLoading ? (
+                            <div className="flex items-center justify-center h-64">
+                                <Loader2 className="animate-spin text-gray-400" size={32} />
+                            </div>
+                        ) : visibleTasks.length === 0 ? (
+                            <div className="flex h-full items-start justify-center pt-24">
+                                <div className="w-full max-w-md p-6 text-center">
+                                    <h3 className="mb-2 text-lg font-medium">
+                                        {currentTab === 'assigned' ? 'No tasks assigned to you' : 'You have not created any tasks'}
+                                    </h3>
+                                    <p className="text-sm text-gray-600">
+                                        {currentTab === 'assigned'
+                                            ? 'Choose a project in the workspace and create a task there, or ask a teammate to assign one to you.'
+                                            : 'Choose a project in the workspace and create a new task there - tasks you create will appear here.'}
+                                    </p>
+                                </div>
+                            </div>
+                        ) : displaySettings.viewMode === 'list' ? (
+                            <TaskList
+                                tasks={visibleTasks}
+                                workspaceId={workspaceIdNumber}
+                                projectId={undefined}
+                                groupBy={displaySettings.groupBy}
+                                sortBy={displaySettings.sortBy}
+                                sortDirection={displaySettings.sortDirection}
+                                onTaskCreated={() => undefined}
+                                onTaskUpdated={handleTaskUpdated}
+                                onTaskDeleted={handleTaskDeleted}
+                                allowCreateTask={false}
+                            />
+                        ) : (
+                            <TaskBoard
+                                tasks={visibleTasks}
+                                workspaceId={workspaceIdNumber}
+                                projectId={undefined}
+                                groupBy={displaySettings.groupBy}
+                                sortBy={displaySettings.sortBy}
+                                sortDirection={displaySettings.sortDirection}
+                                onTaskCreated={() => undefined}
+                                onTaskUpdated={handleTaskUpdated}
+                                onTaskDeleted={handleTaskDeleted}
+                                onDragEnd={async () => undefined}
+                                allowCreateTask={false}
+                            />
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};

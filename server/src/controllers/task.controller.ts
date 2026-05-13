@@ -281,6 +281,18 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
         const taskStatus = isTaskStatus(status) ? status : 'todo';
         const now = new Date();
 
+        // Get project to retrieve workspace_id
+        const projectResult = await db
+            .select()
+            .from(projects)
+            .where(eq(projects.id, projectId));
+
+        const project = projectResult[0];
+        if (!project) {
+            notFound(res, 'Project not found');
+            return;
+        }
+
         const result = await db.transaction(async (tx) => {
             let attempts = 0;
             while (attempts < 5) {
@@ -295,8 +307,10 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                         startedAt: taskStatus === 'todo' ? null : now,
                         resolvedAt: taskStatus === 'done' ? now : null,
                         completedById: taskStatus === 'done' ? userId : null,
+                        createdById: userId,
                         priority: priority || null,
                         projectId,
+                        workspaceId: project.workspaceId,
                         assigneeId: assigneeId || null,
                         dueDate: parsedDueDate,
                         taskNumber: currentMax + 1,

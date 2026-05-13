@@ -10,6 +10,8 @@ import { ProjectPage, projectLoader } from './pages/ProjectPage';
 import { TaskPage } from './pages/TaskPage';
 import { taskLoader } from './pages/taskLoader';
 import { MembersPage, membersLoader } from './pages/MembersPage';
+import { WorkspaceSettingsPage, settingsLoader } from './pages/WorkspaceSettingsPage';
+import { MyTasksPage, myTasksLoader } from './pages/MyTasksPage';
 
 const AppShell = () => (
   <>
@@ -31,6 +33,8 @@ const router = createBrowserRouter([
           { path: '/account', element: <AccountPage />, loader: accountLoader },
           { path: '/workspace/:workspaceId/dashboard', element: <DashboardPage />, loader: dashboardLoader },
           { path: '/workspace/:workspaceId/members', element: <MembersPage />, loader: membersLoader },
+          { path: '/workspace/:workspaceId/settings', element: <WorkspaceSettingsPage />, loader: settingsLoader },
+          { path: '/workspace/:workspaceId/my-tasks', element: <MyTasksPage />, loader: myTasksLoader },
           { path: '/workspace/:workspaceId/project/:projectId', element: <ProjectPage />, loader: projectLoader },
           { path: '/workspace/:workspaceId/project/:projectId/task/:taskId', element: <TaskPage />, loader: taskLoader },
         ],

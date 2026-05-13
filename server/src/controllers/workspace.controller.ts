@@ -140,7 +140,7 @@ export const getUserWorkspaces = async (req: AuthRequest, res: Response): Promis
                     where ${workspaceMembers.workspaceId} = ${workspaces.id}
                 )`,
 
-                projectCount: sql<number>`(
+                projectsCount: sql<number>`(
                     select count(*)::int
                     from ${projects}
                     where ${projects.workspaceId} = ${workspaces.id}
