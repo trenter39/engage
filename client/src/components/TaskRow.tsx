@@ -13,24 +13,25 @@ import { AssigneeDropdown } from './dropdowns/AssigneeDropdown';
 import { DueDateDropdown } from './dropdowns/DueDateDropdown';
 import { TaskContextMenu } from './dropdowns/TaskContextMenu';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
+import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
 
 type TaskRowProps = {
     task: Task;
     workspaceId: number | null;
     projectId?: number;
+    assignees: WorkspaceAssigneeOption[];
+    isAssigneesLoading: boolean;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
 };
 
-export const TaskRow = ({ task, workspaceId, projectId, onUpdated, onDeleted }: TaskRowProps) => {
+export const TaskRow = ({ task, workspaceId, projectId, assignees, isAssigneesLoading, onUpdated, onDeleted }: TaskRowProps) => {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const {
         openMenu,
         setOpenMenu,
         isDatePickerOpen,
         setIsDatePickerOpen,
-        assignees,
-        isAssigneesLoading,
         isUpdatingField,
         priorityStyles,
         statusOption,
@@ -43,7 +44,7 @@ export const TaskRow = ({ task, workspaceId, projectId, onUpdated, onDeleted }: 
         updateTaskField,
         handleDelete,
         handleNavigate,
-    } = useTaskActions({ task, workspaceId, projectId, onUpdated, onDeleted });
+    } = useTaskActions({ task, workspaceId, projectId, assignees, isAssigneesLoading, onUpdated, onDeleted });
 
     const StatusIcon = statusOption.icon;
 

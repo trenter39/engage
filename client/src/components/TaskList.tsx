@@ -5,11 +5,14 @@ import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './modals/task/taskModalOptions
 import { CreateTaskModal } from './modals/task';
 import { TaskRow } from './TaskRow';
 import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection, buildTaskGroups } from '../utils/taskView';
+import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
 
 type TaskListProps = {
     tasks: Task[];
     projectId?: number;
     workspaceId: number | null;
+    assignees: WorkspaceAssigneeOption[];
+    isAssigneesLoading: boolean;
     groupBy: TaskGroupBy;
     sortBy: TaskSortBy;
     sortDirection: TaskSortDirection;
@@ -37,7 +40,7 @@ const InitialsCircle = ({ initials }: { initials: string }) => (
 );
 
 export const TaskList = ({
-    tasks, projectId, workspaceId, groupBy, sortBy, sortDirection,
+    tasks, projectId, workspaceId, assignees, isAssigneesLoading, groupBy, sortBy, sortDirection,
     onTaskCreated, onTaskUpdated, onTaskDeleted, allowCreateTask = true,
 }: TaskListProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -105,6 +108,8 @@ export const TaskList = ({
                                     task={task}
                                     workspaceId={workspaceId}
                                     projectId={projectId}
+                                    assignees={assignees}
+                                    isAssigneesLoading={isAssigneesLoading}
                                     onUpdated={onTaskUpdated}
                                     onDeleted={onTaskDeleted}
                                 />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-    ArrowDown, ArrowUp, Briefcase, ChevronRight, MoreHorizontal, Search, UserRoundPlus, UserRoundX, UsersRound, ShieldCheck, ShieldOff, ArrowRightLeft, DoorOpen
+    ArrowDown, ArrowUp, Briefcase, ChevronRight, MoreHorizontal, Search, UserRoundPlus, UserRoundX, UsersRound, ShieldCheck, ShieldOff, ArrowRightLeft, DoorOpen, CircleDotDashed
 } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
@@ -338,7 +338,9 @@ export const MembersPage = () => {
                                     ) : (
                                         visibleMembers.map((member) => {
                                             const isCurrentUser = member.id === currentUserId;
-                                            const canOpenMenu = canManageMembers && !member.isOwner && !isCurrentUser;
+                                            const isOwnerMember = member.role === 'owner' || member.isOwner;
+                                            const canManageTargetMember = canManageMembers && !isOwnerMember && !isCurrentUser;
+                                            const canTransferOwnership = currentMember?.role === 'owner' && !isOwnerMember && !isCurrentUser;
                                             const initials = getMemberInitials(member.name);
 
                                             return (
@@ -363,74 +365,85 @@ export const MembersPage = () => {
                                                         <span className="block">{formatMonthDay(member.joinedAt ?? '')}</span>
                                                     </div>
                                                     <div className="text-right">
-                                                        {(isCurrentUser || canOpenMenu) ? (
-                                                            <DropdownMenu.Root
-                                                                open={openMemberMenuId === member.id}
-                                                                onOpenChange={(open) => setOpenMemberMenuId(open ? member.id : null)}>
-                                                                    <DropdownMenu.Trigger asChild>
-                                                                        <button
-                                                                            type="button"
-                                                                            className={`inline-flex items-center rounded p-1 opacity-0 transition group-hover:opacity-100 data-[state=open]:opacity-100 text-gray-500 hover:bg-gray-100 hover:text-black hover:cursor-pointer`}
-                                                                            aria-label={`Member actions for ${member.name}`}>
-                                                                            <MoreHorizontal size={16} />
-                                                                        </button>
-                                                                    </DropdownMenu.Trigger>
+                                                        <DropdownMenu.Root
+                                                            open={openMemberMenuId === member.id}
+                                                            onOpenChange={(open) => setOpenMemberMenuId(open ? member.id : null)}>
+                                                            <DropdownMenu.Trigger asChild>
+                                                                <button
+                                                                    type="button"
+                                                                    className="inline-flex items-center rounded p-1 text-gray-500 opacity-100 transition hover:cursor-pointer hover:bg-gray-100 hover:text-black md:opacity-0 md:group-hover:opacity-100 data-[state=open]:opacity-100"
+                                                                    aria-label={`Member actions for ${member.name}`}>
+                                                                    <MoreHorizontal size={16} />
+                                                                </button>
+                                                            </DropdownMenu.Trigger>
 
-                                                                <DropdownMenu.Portal>
-                                                                    <DropdownMenu.Content
-                                                                        align="end"
-                                                                        sideOffset={6}
-                                                                        className="z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-                                                                        {isCurrentUser ? (
-                                                                                <DropdownMenu.Item
-                                                                                    onSelect={() => handleLeaveWorkspace()}
-                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
-                                                                                <DoorOpen size={14} />
-                                                                                Leave workspace
-                                                                            </DropdownMenu.Item>
-                                                                        ) : (
-                                                                            <>
-                                                                                {currentMember?.role === 'owner' && (
-                                                                                    <>
-                                                                                        {member.role !== 'admin' ? (
-                                                                                            <DropdownMenu.Item
-                                                                                                onSelect={() => handleOpenAdminModal(member, 'grant')}
-                                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                                                <ShieldCheck size={14} />
-                                                                                                Make admin
-                                                                                            </DropdownMenu.Item>
-                                                                                        ) : (
-                                                                                            <DropdownMenu.Item
-                                                                                                onSelect={() => handleOpenAdminModal(member, 'revoke')}
-                                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                                                <ShieldOff size={14} />
-                                                                                                Revoke admin
-                                                                                            </DropdownMenu.Item>
-                                                                                        )}
+                                                            <DropdownMenu.Portal>
+                                                                <DropdownMenu.Content
+                                                                    align="end"
+                                                                    sideOffset={6}
+                                                                    className="z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                                                                    <DropdownMenu.Item
+                                                                            onSelect={() => navigate(`/workspace/${workspaceId}/members/${member.id}/tasks`)}
+                                                                        className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
+                                                                        <CircleDotDashed size={14} />
+                                                                        View tasks
+                                                                    </DropdownMenu.Item>
 
+                                                                    {(isCurrentUser || canManageTargetMember) && (
+                                                                        <DropdownMenu.Separator className="my-1 h-px bg-gray-200" />
+                                                                    )}
+
+                                                                    {isCurrentUser && (
+                                                                        <DropdownMenu.Item
+                                                                            onSelect={() => handleLeaveWorkspace()}
+                                                                            className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
+                                                                            <DoorOpen size={14} />
+                                                                            Leave workspace
+                                                                        </DropdownMenu.Item>
+                                                                    )}
+
+                                                                    {!isCurrentUser && canManageTargetMember && (
+                                                                        <>
+                                                                            {currentMember?.role === 'owner' && (
+                                                                                <>
+                                                                                    {member.role !== 'admin' ? (
                                                                                         <DropdownMenu.Item
-                                                                                            onSelect={() => handleOpenTransferModal(member)}
+                                                                                            onSelect={() => handleOpenAdminModal(member, 'grant')}
                                                                                             className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                                            <ArrowRightLeft size={14} />
-                                                                                            Transfer ownership
+                                                                                            <ShieldCheck size={14} />
+                                                                                            Make admin
                                                                                         </DropdownMenu.Item>
-                                                                                    </>
-                                                                                )}
+                                                                                    ) : (
+                                                                                        <DropdownMenu.Item
+                                                                                            onSelect={() => handleOpenAdminModal(member, 'revoke')}
+                                                                                            className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
+                                                                                            <ShieldOff size={14} />
+                                                                                            Revoke admin
+                                                                                        </DropdownMenu.Item>
+                                                                                    )}
+                                                                                </>
+                                                                            )}
 
+                                                                            {canTransferOwnership && (
                                                                                 <DropdownMenu.Item
-                                                                                    onSelect={() => handleOpenRemoveMemberModal(member)}
-                                                                                    className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
-                                                                                    <UserRoundX size={14} />
-                                                                                    Remove member
+                                                                                    onSelect={() => handleOpenTransferModal(member)}
+                                                                                    className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
+                                                                                    <ArrowRightLeft size={14} />
+                                                                                    Transfer ownership
                                                                                 </DropdownMenu.Item>
-                                                                            </>
-                                                                        )}
-                                                                    </DropdownMenu.Content>
-                                                                </DropdownMenu.Portal>
-                                                            </DropdownMenu.Root>
-                                                        ) : (
-                                                            <div />
-                                                        )}
+                                                                            )}
+
+                                                                            <DropdownMenu.Item
+                                                                                onSelect={() => handleOpenRemoveMemberModal(member)}
+                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
+                                                                                <UserRoundX size={14} />
+                                                                                Remove member
+                                                                            </DropdownMenu.Item>
+                                                                        </>
+                                                                    )}
+                                                                </DropdownMenu.Content>
+                                                            </DropdownMenu.Portal>
+                                                        </DropdownMenu.Root>
                                                     </div>
                                                 </div>
                                             );

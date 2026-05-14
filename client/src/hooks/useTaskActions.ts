@@ -1,9 +1,9 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Task, type WorkspaceMemberRole } from '../types/domain';
-import { STATUS_OPTIONS, PRIORITY_OPTIONS } from '../components/modals/task/taskModalOptions';
+import { type Task } from '../types/domain';
+import { STATUS_OPTIONS, PRIORITY_OPTIONS, type WorkspaceAssigneeOption } from '../components/modals/task/taskModalOptions';
 
 export type TaskFieldUpdatePayload = {
     status?: 'todo' | 'in_progress' | 'done';
@@ -12,31 +12,31 @@ export type TaskFieldUpdatePayload = {
     dueDate?: string | null;
 };
 
-export type WorkspaceAssigneeOption = {
-    id: number;
-    name: string;
-    role: WorkspaceMemberRole;
-    isOwner: boolean;
-};
-
 export type OpenMenu = 'status' | 'priority' | 'assignee' | 'dueDate' | 'actions' | null;
 
 interface UseTaskActionsProps {
     task: Task;
     workspaceId: number | null;
     projectId?: number;
+    assignees: WorkspaceAssigneeOption[];
+    isAssigneesLoading: boolean;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;
 }
 
-export const useTaskActions = ({ task, workspaceId, projectId, onUpdated, onDeleted }: UseTaskActionsProps) => {
+export const useTaskActions = ({
+    task,
+    workspaceId,
+    projectId,
+    assignees,
+    isAssigneesLoading,
+    onUpdated,
+    onDeleted,
+}: UseTaskActionsProps) => {
     const navigate = useNavigate();
 
     const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-
-    const [assignees, setAssignees] = useState<WorkspaceAssigneeOption[]>([]);
-    const [isAssigneesLoading, setIsAssigneesLoading] = useState(false);
 
     const [isUpdatingField, setIsUpdatingField] = useState(false);
 
@@ -123,40 +123,6 @@ export const useTaskActions = ({ task, workspaceId, projectId, onUpdated, onDele
         event.preventDefault();
         setOpenMenu('actions');
     };
-
-    useEffect(() => {
-        if (!workspaceId) {
-            setAssignees([]);
-            return;
-        }
-
-        let isActive = true;
-
-        const fetchAssignees = async () => {
-            setIsAssigneesLoading(true);
-            try {
-                const response = await api.get<{ users?: WorkspaceAssigneeOption[] }>(
-                    `/workspaces/${workspaceId}/members?view=assignee`
-                );
-
-                if (!isActive) return;
-                setAssignees(response.data.users ?? []);
-            } catch (error) {
-                if (!isActive) return;
-                setAssignees([]);
-            } finally {
-                if (isActive) {
-                    setIsAssigneesLoading(false);
-                }
-            }
-        };
-
-        fetchAssignees();
-
-        return () => {
-            isActive = false;
-        };
-    }, [workspaceId]);
 
     return {
         openMenu,

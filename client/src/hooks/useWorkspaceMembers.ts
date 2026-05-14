@@ -8,25 +8,34 @@ export const useWorkspaceMembers = (workspaceId: number | null) => {
 
     useEffect(() => {
         if (!workspaceId) {
+            setMembers([]);
             setIsLoading(false);
             return;
         }
+
+        let isActive = true;
 
         const fetchMembers = async () => {
             setIsLoading(true);
             try {
                 const response = await api.get(`/workspaces/${workspaceId}/members?view=assignee`);
-                console.log('Members API response:', response.data);
+                if (!isActive) return;
                 setMembers(response.data.users || []);
             } catch (error) {
-                console.error('Failed to fetch workspace members:', error);
+                if (!isActive) return;
                 setMembers([]);
             } finally {
-                setIsLoading(false);
+                if (isActive) {
+                    setIsLoading(false);
+                }
             }
         };
 
         fetchMembers();
+
+        return () => {
+            isActive = false;
+        };
     }, [workspaceId]);
 
     return { members, isLoading };

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { Response } from 'express';
-import { eq, count, and, sql, inArray } from 'drizzle-orm';
+import { eq, count, and, sql, inArray, asc } from 'drizzle-orm';
 import { db } from '../db/db';
 import { workspaces, workspaceMembers, projects, tasks, users } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
@@ -242,7 +242,8 @@ export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Prom
                 })
                 .from(workspaceMembers)
                 .innerJoin(users, eq(workspaceMembers.userId, users.id))
-                .where(eq(workspaceMembers.workspaceId, workspaceId));
+                .where(eq(workspaceMembers.workspaceId, workspaceId))
+                .orderBy(asc(users.name));
 
             ok(res, {
                 users: members,
@@ -261,7 +262,8 @@ export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Prom
             })
             .from(workspaceMembers)
             .innerJoin(users, eq(workspaceMembers.userId, users.id))
-            .where(eq(workspaceMembers.workspaceId, workspaceId));
+            .where(eq(workspaceMembers.workspaceId, workspaceId))
+            .orderBy(asc(users.name));
 
         ok(res, {
             count: members.length,

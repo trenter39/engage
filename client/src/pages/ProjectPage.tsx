@@ -103,10 +103,16 @@ export const ProjectPage = () => {
 
     // Name state for navigation
     const [projectName, setProjectName] = useState(loaderData.projectName);
-    const { tasks, isLoading, handleTaskCreated, handleTaskUpdated, handleTaskDeleted, handleDragEnd } = useProjectTasks(projectIdNumber);
+    const { tasks, isLoading, handleTaskCreated, handleTaskUpdated, handleTaskDeleted, createDragEndHandler } = useProjectTasks(projectIdNumber);
     const { events, comments, isLoading: isActivityLoading } = useProjectActivity(projectIdNumber);
-    const { members } = useWorkspaceMembers(workspaceIdNumber);
+    const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
     const hasNoTasks = tasks.length === 0;
+
+    // Create drag end handler based on current groupBy setting
+    const handleDragEnd = useMemo(
+        () => createDragEndHandler(displaySettings.groupBy, members),
+        [createDragEndHandler, displaySettings.groupBy, members]
+    );
 
     useEffect(() => {
         setProjectName(loaderData.projectName);
@@ -280,6 +286,8 @@ export const ProjectPage = () => {
                                                 tasks={visibleTasks}
                                                 projectId={projectIdNumber}
                                                 workspaceId={workspaceIdNumber}
+                                                assignees={members}
+                                                isAssigneesLoading={isMembersLoading}
                                                 groupBy={displaySettings.groupBy}
                                                 sortBy={displaySettings.sortBy}
                                                 sortDirection={displaySettings.sortDirection}
@@ -292,6 +300,8 @@ export const ProjectPage = () => {
                                                 tasks={visibleTasks}
                                                 projectId={projectIdNumber}
                                                 workspaceId={workspaceIdNumber}
+                                                assignees={members}
+                                                isAssigneesLoading={isMembersLoading}
                                                 groupBy={displaySettings.groupBy}
                                                 sortBy={displaySettings.sortBy}
                                                 sortDirection={displaySettings.sortDirection}

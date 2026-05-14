@@ -223,11 +223,22 @@ export const ProjectActivityFeed = ({
 
         const groupsMap = new Map<string, ActivityItem[]>();
 
+        const getLocalStartOfDay = (date: Date) => {
+            const startOfDay = new Date(date);
+            startOfDay.setHours(0, 0, 0, 0);
+            return startOfDay;
+        };
+
+        const getCalendarDayDiff = (later: Date, earlier: Date) => {
+            const laterStart = getLocalStartOfDay(later);
+            const earlierStart = getLocalStartOfDay(earlier);
+            return Math.round((laterStart.getTime() - earlierStart.getTime()) / (1000 * 60 * 60 * 24));
+        };
+
         const getGroupLabel = (isoDate: string) => {
             const now = new Date();
             const then = new Date(isoDate);
-            const diffMs = now.getTime() - then.getTime();
-            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const diffDays = getCalendarDayDiff(now, then);
 
             if (diffDays === 0) return 'Today';
             if (diffDays === 1) return 'Yesterday';

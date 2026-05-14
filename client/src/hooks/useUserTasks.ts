@@ -5,17 +5,23 @@ import type { Task } from '../types/domain';
 
 export type TaskType = 'assigned' | 'created';
 
-export const useUserTasks = (workspaceId: number, taskType: TaskType) => {
+export const useUserTasks = (workspaceId: number, taskType: TaskType, targetUserId?: number | null) => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+
+    const isViewingAnotherMember = typeof targetUserId === 'number' && !Number.isNaN(targetUserId);
 
     const fetchTasks = useCallback(async () => {
         setIsLoading(true);
         try {
-            const response = await api.get(`/users/me/tasks`, {
+            const endpoint = isViewingAnotherMember
+                ? `/workspaces/${workspaceId}/members/${targetUserId}/tasks`
+                : `/users/me/tasks`;
+
+            const response = await api.get(endpoint, {
                 params: {
-                    workspaceId,
                     type: taskType,
+                    ...(isViewingAnotherMember ? {} : { workspaceId }),
                 },
             });
             setTasks(response.data);
@@ -25,7 +31,7 @@ export const useUserTasks = (workspaceId: number, taskType: TaskType) => {
         } finally {
             setIsLoading(false);
         }
-    }, [workspaceId, taskType]);
+    }, [isViewingAnotherMember, targetUserId, workspaceId, taskType]);
 
     useEffect(() => {
         if (workspaceId && taskType) {
@@ -57,5 +63,6 @@ export const useUserTasks = (workspaceId: number, taskType: TaskType) => {
         handleTaskUpdated,
         handleTaskDeleted,
         handleTaskCreated,
+        refetchTasks: fetchTasks,
     };
 };

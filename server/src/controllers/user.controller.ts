@@ -193,6 +193,60 @@ export const deleteAccount = async (req: AuthRequest, res: Response): Promise<vo
     }
 }
 
+const selectMemberTasks = async (
+    workspaceId: number,
+    targetUserId: number,
+    type: 'assigned' | 'created'
+) => {
+    const selectFields = {
+        id: tasks.id,
+        title: tasks.title,
+        description: tasks.description,
+        status: tasks.status,
+        priority: tasks.priority,
+        createdAt: tasks.createdAt,
+        updatedAt: tasks.updatedAt,
+        dueDate: tasks.dueDate,
+        projectId: tasks.projectId,
+        assigneeId: tasks.assigneeId,
+        assigneeName: users.name,
+        startedAt: tasks.startedAt,
+        resolvedAt: tasks.resolvedAt,
+        completedById: tasks.completedById,
+        createdById: tasks.createdById,
+        workspaceId: tasks.workspaceId,
+        taskNumber: tasks.taskNumber,
+        projectName: projects.name,
+        projectKeyPrefix: projects.keyPrefix,
+    };
+
+    if (type === 'assigned') {
+        return db
+            .select(selectFields)
+            .from(tasks)
+            .innerJoin(projects, eq(tasks.projectId, projects.id))
+            .leftJoin(users, eq(tasks.assigneeId, users.id))
+            .where(
+                and(
+                    eq(tasks.workspaceId, workspaceId),
+                    eq(tasks.assigneeId, targetUserId)
+                )
+            );
+    }
+
+    return db
+        .select(selectFields)
+        .from(tasks)
+        .innerJoin(projects, eq(tasks.projectId, projects.id))
+        .leftJoin(users, eq(tasks.assigneeId, users.id))
+        .where(
+            and(
+                eq(tasks.workspaceId, workspaceId),
+                eq(tasks.createdById, targetUserId)
+            )
+        );
+};
+
 export const getUserTasks = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const userId = req.user?.id;
@@ -234,75 +288,77 @@ export const getUserTasks = async (req: AuthRequest, res: Response): Promise<voi
             return;
         }
 
-        let userTasks;
-        if (type === 'assigned') {
-            userTasks = await db
-                .select({
-                    id: tasks.id,
-                    title: tasks.title,
-                    description: tasks.description,
-                    status: tasks.status,
-                    priority: tasks.priority,
-                    createdAt: tasks.createdAt,
-                    updatedAt: tasks.updatedAt,
-                    dueDate: tasks.dueDate,
-                    projectId: tasks.projectId,
-                    assigneeId: tasks.assigneeId,
-                    assigneeName: users.name,
-                    startedAt: tasks.startedAt,
-                    resolvedAt: tasks.resolvedAt,
-                    completedById: tasks.completedById,
-                    createdById: tasks.createdById,
-                    workspaceId: tasks.workspaceId,
-                    taskNumber: tasks.taskNumber,
-                    projectName: projects.name,
-                    projectKeyPrefix: projects.keyPrefix,
-                })
-                .from(tasks)
-                .innerJoin(projects, eq(tasks.projectId, projects.id))
-                .leftJoin(users, eq(tasks.assigneeId, users.id))
-                .where(
-                    and(
-                        eq(tasks.workspaceId, parsedWorkspaceId),
-                        eq(tasks.assigneeId, userId)
-                    )
-                );
-        } else {
-            userTasks = await db
-                .select({
-                    id: tasks.id,
-                    title: tasks.title,
-                    description: tasks.description,
-                    status: tasks.status,
-                    priority: tasks.priority,
-                    createdAt: tasks.createdAt,
-                    updatedAt: tasks.updatedAt,
-                    dueDate: tasks.dueDate,
-                    projectId: tasks.projectId,
-                    assigneeId: tasks.assigneeId,
-                    assigneeName: users.name,
-                    startedAt: tasks.startedAt,
-                    resolvedAt: tasks.resolvedAt,
-                    completedById: tasks.completedById,
-                    createdById: tasks.createdById,
-                    workspaceId: tasks.workspaceId,
-                    taskNumber: tasks.taskNumber,
-                    projectName: projects.name,
-                    projectKeyPrefix: projects.keyPrefix,
-                })
-                .from(tasks)
-                .innerJoin(projects, eq(tasks.projectId, projects.id))
-                .leftJoin(users, eq(tasks.assigneeId, users.id))
-                .where(
-                    and(
-                        eq(tasks.workspaceId, parsedWorkspaceId),
-                        eq(tasks.createdById, userId)
-                    )
-                );
-        }
+        const userTasks = await selectMemberTasks(parsedWorkspaceId, userId, type);
 
         ok(res, userTasks);
     } catch (error) {
         internalServerError(res, error);
     }
 }
+
+export const getWorkspaceMemberTasks = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const currentUserId = req.user?.id;
+        if (!currentUserId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const workspaceId = Number(req.params.id);
+        const targetUserId = Number(req.params.userId);
+        const { type } = req.query;
+
+        if (Number.isNaN(workspaceId)) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        if (Number.isNaN(targetUserId)) {
+            badRequest(res, 'Invalid user ID');
+            return;
+        }
+
+        if (type !== 'assigned' && type !== 'created') {
+            badRequest(res, 'type must be either "assigned" or "created"');
+            return;
+        }
+
+        const currentUserMembership = await db
+            .select({ id: workspaceMembers.id })
+            .from(workspaceMembers)
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, workspaceId),
+                    eq(workspaceMembers.userId, currentUserId)
+                )
+            )
+            .limit(1);
+
+        if (currentUserMembership.length === 0) {
+            unauthorized(res, 'You are not a member of this workspace');
+            return;
+        }
+
+        const targetUserMembership = await db
+            .select({ id: workspaceMembers.id })
+            .from(workspaceMembers)
+            .where(
+                and(
+                    eq(workspaceMembers.workspaceId, workspaceId),
+                    eq(workspaceMembers.userId, targetUserId)
+                )
+            )
+            .limit(1);
+
+        if (targetUserMembership.length === 0) {
+            notFound(res, 'Member not found');
+            return;
+        }
+
+        const userTasks = await selectMemberTasks(workspaceId, targetUserId, type);
+
+        ok(res, userTasks);
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};

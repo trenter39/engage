@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { type Project, type Task, type TaskPriority, type TaskStatus, type Workspace } from '../types/domain';
 import { type DropResult } from '@hello-pangea/dnd';
 import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection } from '../utils/taskView';
+import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
 
 export interface ModalProps {
     isOpen: boolean;
@@ -14,6 +15,8 @@ export interface TaskBoardProps {
     tasks: Task[];
     projectId?: number;
     workspaceId: number | null;
+    assignees: WorkspaceAssigneeOption[];
+    isAssigneesLoading: boolean;
     groupBy: TaskGroupBy;
     sortBy: TaskSortBy;
     sortDirection: TaskSortDirection;
@@ -31,6 +34,8 @@ export interface TaskCardProps {
     onDeleted: (taskId: number) => void;
     workspaceId: number | null;
     projectId?: number;
+    assignees: WorkspaceAssigneeOption[];
+    isAssigneesLoading: boolean;
     isDragDisabled?: boolean;
 }
 

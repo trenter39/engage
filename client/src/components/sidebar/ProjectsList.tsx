@@ -16,6 +16,9 @@ export const ProjectsList = ({
     onProjectSelect, onEditProject, onDeleteProject,
     canManageProjects = false,
 }: ProjectsListProps) => {
+    const sortedProjects = [...projects].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+    );
     return (
         <div className="space-y-0.5 px-3">
             {isLoading ? (
@@ -23,7 +26,7 @@ export const ProjectsList = ({
             ) : projects.length === 0 ? (
                 <div className="text-sm text-gray-400 px-1 py-2">No projects yet</div>
             ) : (
-                projects.map((project) => (
+                sortedProjects.map((project) => (
                     <ProjectItem
                         key={project.id}
                         project={project}

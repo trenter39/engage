@@ -692,9 +692,30 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
+        const fullTask = await db
+            .select({
+                id: tasks.id,
+                title: tasks.title,
+                description: tasks.description,
+                status: tasks.status,
+                priority: tasks.priority,
+                createdAt: tasks.createdAt,
+                updatedAt: tasks.updatedAt,
+                dueDate: tasks.dueDate,
+                projectId: tasks.projectId,
+                assigneeId: tasks.assigneeId,
+                assigneeName: users.name,
+                startedAt: tasks.startedAt,
+                resolvedAt: tasks.resolvedAt,
+                completedById: tasks.completedById,
+            })
+            .from(tasks)
+            .leftJoin(users, eq(tasks.assigneeId, users.id))
+            .where(eq(tasks.id, taskId));
+
         ok(res, {
             message: 'Task updated',
-            task: updatedTask[0]
+            task: fullTask[0] || updatedTask[0]
         });
     } catch (error) {
         internalServerError(res, error);

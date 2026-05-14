@@ -15,6 +15,7 @@ import {
     getWorkspaceProjects,
     getWorkspaceProjectsStats
 } from '../controllers/workspace.controller';
+import { getWorkspaceMemberTasks } from '../controllers/user.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -26,6 +27,7 @@ router.use(authenticateToken);
 router.post('/', createWorkspace);
 router.get('/', getUserWorkspaces);
 router.get('/:id/members', getWorkspaceMembers);
+router.get('/:id/members/:userId/tasks', getWorkspaceMemberTasks);
 router.patch('/:id/members/:memberUserId/role', updateWorkspaceMemberRole);
 router.delete('/:id/members/:memberUserId', removeWorkspaceMember);
 router.post('/:id/transfer-ownership', transferWorkspaceOwnership);

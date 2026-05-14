@@ -27,7 +27,7 @@ const InitialsCircle = ({ initials }: { initials: string }) => (
 );
 
 export const TaskBoard = ({
-    tasks, projectId, workspaceId, groupBy, sortBy, sortDirection,
+    tasks, projectId, workspaceId, assignees, isAssigneesLoading, groupBy, sortBy, sortDirection,
     onTaskCreated, onTaskUpdated, onTaskDeleted, onDragEnd, allowCreateTask = true,
 }: TaskBoardProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -60,7 +60,7 @@ export const TaskBoard = ({
     };
 
     const handleBoardDragEnd = async (result: DropResult) => {
-        if (groupBy !== 'status') return;
+        if (groupBy !== 'status' && groupBy !== 'priority' && groupBy !== 'assignee') return;
         await onDragEnd(result);
     };
 
@@ -116,7 +116,9 @@ export const TaskBoard = ({
                                                         onDeleted={onTaskDeleted}
                                                         workspaceId={workspaceId}
                                                         projectId={projectId}
-                                                        isDragDisabled={groupBy !== 'status'}
+                                                        assignees={assignees}
+                                                        isAssigneesLoading={isAssigneesLoading}
+                                                        isDragDisabled={groupBy !== 'status' && groupBy !== 'priority' && groupBy !== 'assignee'}
                                                     />
                                                 ))}
                                                 {provided.placeholder}

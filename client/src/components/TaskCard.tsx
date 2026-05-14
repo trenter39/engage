@@ -12,15 +12,23 @@ import { TaskContextMenu } from './dropdowns/TaskContextMenu';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
 import { STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
 
-export const TaskCard = ({ task, index, onUpdated, onDeleted, workspaceId, projectId, isDragDisabled = false }: TaskCardProps) => {
+export const TaskCard = ({
+    task,
+    index,
+    onUpdated,
+    onDeleted,
+    workspaceId,
+    projectId,
+    assignees,
+    isAssigneesLoading,
+    isDragDisabled = false,
+}: TaskCardProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
     const {
         isDatePickerOpen,
         setIsDatePickerOpen,
-        assignees,
-        isAssigneesLoading,
         isUpdatingField,
         priorityStyles,
         createdDate,
@@ -30,7 +38,7 @@ export const TaskCard = ({ task, index, onUpdated, onDeleted, workspaceId, proje
         updateTaskField,
         handleDelete,
         handleNavigate,
-    } = useTaskActions({ task, workspaceId, projectId, onUpdated, onDeleted });
+    } = useTaskActions({ task, workspaceId, projectId, assignees, isAssigneesLoading, onUpdated, onDeleted });
 
     const statusOption = STATUS_OPTIONS.find((opt) => opt.value === task.status) ?? STATUS_OPTIONS[0];
     const priorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash, X } from 'lucide-react';
+import { UserRoundX, X } from 'lucide-react';
 
 interface RemoveMemberModalProps {
     isOpen: boolean;
@@ -46,8 +46,8 @@ export const RemoveMemberModal = ({
                 onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="flex items-center gap-2 text-base font-semibold text-black">
-                        <Trash size={15} />
-                        Remove member?
+                        <UserRoundX size={15} />
+                        Remove member
                     </h1>
                     <button
                         type="button"
@@ -59,20 +59,9 @@ export const RemoveMemberModal = ({
                 </div>
 
                 <div className="px-6 pb-6">
-                    <p className="mb-4 text-[15px] text-gray-700">
+                    <p className="max-w-87.5 text-[15px] text-gray-700 mb-4">
                         <span className="font-semibold text-gray-900">{memberName}</span> will be removed from <span className="font-semibold text-gray-900">{workspaceName}</span>.
                     </p>
-
-                    <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-                        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Member name
-                        </p>
-                        <div className="overflow-x-auto overflow-y-hidden whitespace-nowrap">
-                            <span className="inline-block min-w-max font-semibold text-gray-900">
-                                {memberName}
-                            </span>
-                        </div>
-                    </div>
 
                     <div className="mt-3 flex justify-end gap-2">
                         <button

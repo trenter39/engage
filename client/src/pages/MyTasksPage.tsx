@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import type { LoaderFunctionArgs } from 'react-router-dom';
 import { Briefcase, Loader2, CircleDotDashed, ChevronRight } from 'lucide-react';
+import { type DropResult } from '@hello-pangea/dnd';
+import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { TaskList } from '../components/TaskList';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
 import { useUserTasks, type TaskType } from '../hooks/useUserTasks';
-import type { Project } from '../types/domain';
+import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
+import type { Project, Task, TaskPriority, TaskStatus } from '../types/domain';
 import {
     type DisplaySettings,
     DEFAULT_SETTINGS,
@@ -107,7 +110,8 @@ export const MyTasksPage = () => {
         readStoredSettings(workspaceId)
     );
 
-    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted } = useUserTasks(workspaceIdNumber, currentTab);
+    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refetchTasks } = useUserTasks(workspaceIdNumber, currentTab);
+    const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
 
     // Save display settings to localStorage
     useEffect(() => {
@@ -131,6 +135,64 @@ export const MyTasksPage = () => {
     const handleDisplaySettingsChange = useCallback((newSettings: DisplaySettings) => {
         setDisplaySettings(newSettings);
     }, []);
+
+    const handleBoardDragEnd = useCallback(
+        async (result: DropResult) => {
+            const { destination, source, draggableId } = result;
+
+            if (!destination) return;
+            if (destination.droppableId === source.droppableId && destination.index === source.index) return;
+
+            const draggedTask = tasks.find((task) => task.id.toString() === draggableId);
+            if (!draggedTask) return;
+
+            const groupBy = displaySettings.groupBy;
+            let payload: { status?: TaskStatus; priority?: TaskPriority; assigneeId?: number | null } | null = null;
+            let optimisticUpdate: Partial<Task> = {};
+
+            if (groupBy === 'status') {
+                payload = { status: destination.droppableId as TaskStatus };
+                optimisticUpdate = { status: destination.droppableId as TaskStatus };
+            } else if (groupBy === 'priority') {
+                const priorityValue = destination.droppableId.split(':')[1] as TaskPriority;
+                payload = { priority: priorityValue };
+                optimisticUpdate = { priority: priorityValue };
+            } else if (groupBy === 'assignee') {
+                const newAssigneeId = destination.droppableId === 'assignee:unassigned'
+                    ? null
+                    : Number(destination.droppableId.split(':')[1]);
+                payload = { assigneeId: newAssigneeId };
+                optimisticUpdate = { assigneeId: newAssigneeId };
+                
+                // Look up assignee name for optimistic update
+                if (newAssigneeId && members) {
+                    const assignee = members.find((m) => m.id === newAssigneeId);
+                    if (assignee) {
+                        optimisticUpdate.assigneeName = assignee.name;
+                    }
+                } else {
+                    optimisticUpdate.assigneeName = null;
+                }
+            }
+
+            if (!payload) return;
+
+            // Optimistic update: update state immediately
+            handleTaskUpdated({
+                ...draggedTask,
+                ...optimisticUpdate,
+            } as Task);
+
+            // Then make the API call
+            try {
+                await api.patch(`/tasks/${draggedTask.id}`, payload);
+            } catch (error) {
+                toast.error("Couldn't save changes");
+                refetchTasks();
+            }
+        },
+        [displaySettings.groupBy, handleTaskUpdated, tasks, members, refetchTasks]
+    );
 
     return (
         <div className="flex h-full min-h-0 flex-col bg-white">
@@ -211,6 +273,8 @@ export const MyTasksPage = () => {
                                 tasks={visibleTasks}
                                 workspaceId={workspaceIdNumber}
                                 projectId={undefined}
+                                assignees={members}
+                                isAssigneesLoading={isMembersLoading}
                                 groupBy={displaySettings.groupBy}
                                 sortBy={displaySettings.sortBy}
                                 sortDirection={displaySettings.sortDirection}
@@ -224,13 +288,15 @@ export const MyTasksPage = () => {
                                 tasks={visibleTasks}
                                 workspaceId={workspaceIdNumber}
                                 projectId={undefined}
+                                assignees={members}
+                                isAssigneesLoading={isMembersLoading}
                                 groupBy={displaySettings.groupBy}
                                 sortBy={displaySettings.sortBy}
                                 sortDirection={displaySettings.sortDirection}
                                 onTaskCreated={() => undefined}
                                 onTaskUpdated={handleTaskUpdated}
                                 onTaskDeleted={handleTaskDeleted}
-                                onDragEnd={async () => undefined}
+                                onDragEnd={handleBoardDragEnd}
                                 allowCreateTask={false}
                             />
                         )}
