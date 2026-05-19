@@ -7,6 +7,7 @@ import { FirstWorkspacePage } from './pages/FirstWorkspacePage';
 import { JoinWorkspacePage } from './pages/JoinWorkspacePage';
 import { DashboardPage, dashboardLoader } from './pages/DashboardPage';
 import { ProjectPage, projectLoader } from './pages/ProjectPage';
+import { WorkspaceTasksPage, workspaceTasksLoader } from './pages/WorkspaceTasksPage';
 import { TaskPage } from './pages/TaskPage';
 import { taskLoader } from './pages/taskLoader';
 import { MembersPage, membersLoader } from './pages/MembersPage';
@@ -33,6 +34,8 @@ const router = createBrowserRouter([
         children: [
           { path: '/account', element: <AccountPage />, loader: accountLoader },
           { path: '/workspace/:workspaceId/dashboard', element: <DashboardPage />, loader: dashboardLoader },
+          { path: '/workspace/:workspaceId/tasks', element: <Navigate to="open" replace /> },
+          { path: '/workspace/:workspaceId/tasks/:status', element: <WorkspaceTasksPage />, loader: workspaceTasksLoader },
           { path: '/workspace/:workspaceId/members', element: <MembersPage />, loader: membersLoader },
           { path: '/workspace/:workspaceId/members/:userId/tasks', element: <UserTasksPage />, loader: userTasksLoader },
           { path: '/workspace/:workspaceId/settings', element: <WorkspaceSettingsPage />, loader: settingsLoader },

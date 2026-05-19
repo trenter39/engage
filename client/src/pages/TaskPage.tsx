@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
 import api from '../api/axios';
+import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { type Project, type Task, type TaskEvent, type Comment } from '../types/domain';
 import { formatDateShort } from '../utils/dateHelpers';
 import { TaskPropertiesPanel } from '../components/TaskPropertiesPanel';
@@ -416,6 +417,11 @@ export const TaskPage = () => {
             if (field === 'description') setEditDescription(response.data.task.description ?? '');
             toast.success(`${field.charAt(0).toUpperCase() + field.slice(1)} updated`);
             fetchEvents();
+            window.dispatchEvent(
+                new CustomEvent(TASKS_UPDATED_EVENT, {
+                    detail: { workspaceId, projectId },
+                })
+            );
         } catch {
             toast.error("Couldn't save changes");
             if (field === 'title') setEditTitle(task.title);
@@ -432,6 +438,11 @@ export const TaskPage = () => {
             setTask(response.data.task);
             toast.success('Updated');
             fetchEvents();
+            window.dispatchEvent(
+                new CustomEvent(TASKS_UPDATED_EVENT, {
+                    detail: { workspaceId, projectId },
+                })
+            );
         } catch {
             toast.error("Couldn't save changes");
         } finally {
@@ -441,7 +452,6 @@ export const TaskPage = () => {
 
     const handleDeleteTask = async () => {
         if (!workspaceId || !projectId || !taskId || isDeleting) return;
-        if (!confirm('Delete this task?')) return;
 
         setIsDeleting(true);
         try {
@@ -604,6 +614,7 @@ export const TaskPage = () => {
                 <div className="order-1 md:order-2 border-b border-gray-200 md:border-b-0 md:border-l">
                     <TaskPropertiesPanel
                         task={task}
+                        taskKey={taskKey}
                         assignees={assignees}
                         isUpdating={isUpdatingProperty}
                         onUpdate={handleUpdateProperty}

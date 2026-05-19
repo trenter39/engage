@@ -142,7 +142,7 @@ export const TaskDisplaySettings = ({
                                                 <DropdownMenu.Item
                                                     key={option.value}
                                                     onSelect={() => setGroupBy(option.value)}
-                                                    className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                    className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100 focus:bg-gray-100">
                                                     <span>{option.label}</span>
                                                     {groupBy === option.value ? <Check size={14} className="text-black" /> : null}
                                                 </DropdownMenu.Item>
@@ -172,7 +172,7 @@ export const TaskDisplaySettings = ({
                                     <DropdownMenu.Trigger asChild>
                                         <button
                                             type="button"
-                                            className="inline-flex items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-black gap-3 hover:cursor-pointer ">
+                                            className="inline-flex items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-black gap-3 hover:cursor-pointer">
                                             <span>{SORT_BY_LABEL_BY_VALUE[sortBy]}</span>
                                             <ChevronDown size={14} />
                                         </button>
@@ -184,7 +184,7 @@ export const TaskDisplaySettings = ({
                                                     <DropdownMenu.Item
                                                         key={option.value}
                                                         onSelect={() => setSortBy(option.value)}
-                                                        className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                        className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100 focus:bg-gray-100">
                                                         <span>{option.label}</span>
                                                         {sortBy === option.value ? <Check size={14} className="text-black" /> : null}
                                                     </DropdownMenu.Item>
@@ -217,7 +217,7 @@ export const TaskDisplaySettings = ({
                                                 <DropdownMenu.Item
                                                     key={option.value}
                                                     onSelect={() => setCompletedTasks(option.value)}
-                                                    className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                    className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100 focus:bg-gray-100">
                                                     <span>{option.label}</span>
                                                     {completedTasks === option.value ? <Check size={14} className="text-black" /> : null}
                                                 </DropdownMenu.Item>

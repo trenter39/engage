@@ -11,16 +11,19 @@ import { AssigneeDropdown } from './dropdowns/AssigneeDropdown';
 import { DueDateDropdown } from './dropdowns/DueDateDropdown';
 import { TaskContextMenu } from './dropdowns/TaskContextMenu';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
+import { getNameInitials } from '../utils/nameUtils';
+import { PRIORITY_STYLES } from '../constants/styles';
 
 interface TaskPropertiesPanelProps {
     task: Task;
+    taskKey: string;
     assignees: WorkspaceAssigneeOption[];
     isUpdating: boolean;
     onUpdate: (field: string, value: unknown) => Promise<void>;
     onDelete: () => Promise<void>;
 }
 
-export const TaskPropertiesPanel = ({ task, assignees, isUpdating, onUpdate, onDelete }: TaskPropertiesPanelProps) => {
+export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUpdate, onDelete }: TaskPropertiesPanelProps) => {
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -29,13 +32,6 @@ export const TaskPropertiesPanel = ({ task, assignees, isUpdating, onUpdate, onD
         []
     );
 
-    const priorityStyles: Record<Task['priority'], string> = {
-        none: 'bg-gray-100 text-gray-600',
-        low: 'bg-green-100 text-green-700',
-        medium: 'bg-yellow-100 text-yellow-700',
-        high: 'bg-red-100 text-red-700',
-    };
-
     const statusOption = STATUS_OPTIONS.find((opt) => opt.value === task.status) ?? STATUS_OPTIONS[0];
     const priorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];
     const assignee = assignees.find((a) => a.id === task.assigneeId) ?? null;
@@ -43,14 +39,10 @@ export const TaskPropertiesPanel = ({ task, assignees, isUpdating, onUpdate, onD
     const PriorityIcon = priorityOption.icon;
 
     const getAssigneeInitials = useCallback((name: string | null | undefined): string => {
-        if (!name) return 'U';
-        return name
-            .split(' ')
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase())
-            .join('') || 'U';
+        return getNameInitials(name);
     }, []);
+
+    const priorityStyles = PRIORITY_STYLES as Record<Task['priority'], string>;
 
     const handleUpdateField = useCallback(
         async (field: string, value: unknown) => {
@@ -287,7 +279,7 @@ export const TaskPropertiesPanel = ({ task, assignees, isUpdating, onUpdate, onD
             <DeleteTaskModal
                 isOpen={isDeleteModalOpen}
                 taskTitle={task.title}
-                taskKey={task.projectKeyPrefix && task.taskNumber ? `${task.projectKeyPrefix}-${task.taskNumber}` : '-'}
+                taskKey={taskKey}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onDelete={handleDeleteConfirm}
             />

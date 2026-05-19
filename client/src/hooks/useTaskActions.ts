@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type Task } from '../types/domain';
 import { STATUS_OPTIONS, PRIORITY_OPTIONS, type WorkspaceAssigneeOption } from '../components/modals/task/taskModalOptions';
+import { getNameInitials } from '../utils/nameUtils';
+import { PRIORITY_STYLES } from '../constants/styles';
 
 export type TaskFieldUpdatePayload = {
     status?: 'todo' | 'in_progress' | 'done';
@@ -49,13 +51,6 @@ export const useTaskActions = ({
         []
     );
 
-    const priorityStyles: Record<Task['priority'], string> = {
-        none: 'bg-gray-100 text-gray-600',
-        low: 'bg-green-100 text-green-700',
-        medium: 'bg-yellow-100 text-yellow-700',
-        high: 'bg-red-100 text-red-700',
-    };
-
     const statusOption = STATUS_OPTIONS.find((option) => option.value === task.status) ?? STATUS_OPTIONS[0];
     const priorityOption = PRIORITY_OPTIONS.find((option) => option.value === task.priority) ?? PRIORITY_OPTIONS[0];
     
@@ -66,18 +61,12 @@ export const useTaskActions = ({
     const dueDate = task.dueDate ? dateFormatter.format(new Date(task.dueDate)) : 'No due date';
     const projectKeyDisplay = task.projectKeyPrefix && task.taskNumber ? `${task.projectKeyPrefix}-${task.taskNumber}` : '-';
 
-    const getAssigneeInitials = (name: string | null | undefined): string => {
-        if (!name) return 'U';
-        return name
-            .split(' ')
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part: string) => part[0]?.toUpperCase())
-            .join('') || 'U';
-    };
-
     const formatDueDateOption = (dateString: string) =>
         dueDateOptionFormatter.format(new Date(`${dateString}T00:00:00`));
+
+    const getAssigneeInitials = (name: string | null | undefined): string => {
+        return getNameInitials(name);
+    };
 
     const closeMenus = () => {
         setOpenMenu(null);
@@ -132,7 +121,7 @@ export const useTaskActions = ({
         assignees,
         isAssigneesLoading,
         isUpdatingField,
-        priorityStyles,
+        priorityStyles: PRIORITY_STYLES as Record<Task['priority'], string>,
         statusOption,
         priorityOption,
         StatusIcon,

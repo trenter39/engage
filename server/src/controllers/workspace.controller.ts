@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Response } from 'express';
 import { eq, count, and, sql, inArray, asc } from 'drizzle-orm';
 import { db } from '../db/db';
-import { workspaces, workspaceMembers, projects, tasks, users } from '../db/schema';
+import { workspaces, workspaceMembers, projects, tasks, users, taskEvents, comments } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { CLIENT_URL } from '../config/conf';
 import {
@@ -17,6 +17,7 @@ import {
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 
 type WorkspaceRole = 'owner' | 'admin' | 'member';
+type MetricsGroupBy = 'day' | 'week' | 'month';
 
 type WorkspaceAccessContext = {
     workspace: typeof workspaces.$inferSelect;
@@ -27,6 +28,109 @@ type WorkspaceAccessContext = {
 };
 
 const ALLOWED_MEMBER_ROLES: WorkspaceRole[] = ['admin', 'member'];
+const DEFAULT_METRICS_WINDOW_DAYS = 30;
+
+const getQueryString = (value: unknown): string | null => {
+    if (Array.isArray(value)) {
+        return typeof value[0] === 'string' ? value[0] : null;
+    }
+
+    return typeof value === 'string' ? value : null;
+};
+
+const isDateOnlyInput = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
+
+const normalizeDateBoundary = (date: Date, boundary: 'start' | 'end'): Date => {
+    const normalized = new Date(date);
+
+    if (boundary === 'start') {
+        normalized.setUTCHours(0, 0, 0, 0);
+        return normalized;
+    }
+
+    normalized.setUTCHours(23, 59, 59, 999);
+    return normalized;
+};
+
+const toNumber = (value: unknown): number => Number(value ?? 0);
+
+const toMetricOneDecimal = (value: unknown): number => {
+    const rounded = Math.round(toNumber(value) * 10) / 10;
+    return Object.is(rounded, -0) ? 0 : rounded;
+};
+
+const toIsoBucket = (value: unknown): string => {
+    if (value instanceof Date) {
+        return value.toISOString();
+    }
+
+    return new Date(String(value)).toISOString();
+};
+
+const parseMetricsWindow = (
+    req: AuthRequest
+): { startDate: Date; endDate: Date; groupBy: MetricsGroupBy; error: null | string } => {
+    const startRaw = getQueryString(req.query.start);
+    const endRaw = getQueryString(req.query.end);
+    const groupByRaw = getQueryString(req.query.groupBy);
+
+    const groupBy: MetricsGroupBy = groupByRaw === 'week' ? 'week' : groupByRaw === 'month' ? 'month' : 'day';
+    if (groupByRaw && groupByRaw !== 'day' && groupByRaw !== 'week' && groupByRaw !== 'month') {
+        return {
+            startDate: new Date(),
+            endDate: new Date(),
+            groupBy,
+            error: 'groupBy must be either day, week, or month',
+        };
+    }
+
+    const endDate = endRaw ? new Date(endRaw) : new Date();
+    if (Number.isNaN(endDate.getTime())) {
+        return {
+            startDate: new Date(),
+            endDate: new Date(),
+            groupBy,
+            error: 'Invalid end date',
+        };
+    }
+
+    const normalizedEndDate = endRaw && isDateOnlyInput(endRaw)
+        ? normalizeDateBoundary(endDate, 'end')
+        : endDate;
+
+    const parsedStartDate = startRaw
+        ? new Date(startRaw)
+        : new Date(normalizedEndDate.getTime() - DEFAULT_METRICS_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+    if (Number.isNaN(parsedStartDate.getTime())) {
+        return {
+            startDate: new Date(),
+            endDate: normalizedEndDate,
+            groupBy,
+            error: 'Invalid start date',
+        };
+    }
+
+    const startDate = startRaw && isDateOnlyInput(startRaw)
+        ? normalizeDateBoundary(parsedStartDate, 'start')
+        : parsedStartDate;
+
+    if (startDate > normalizedEndDate) {
+        return {
+            startDate,
+            endDate: normalizedEndDate,
+            groupBy,
+            error: 'start date must be before or equal to end date',
+        };
+    }
+
+    return {
+        startDate,
+        endDate: normalizedEndDate,
+        groupBy,
+        error: null,
+    };
+};
 
 const getWorkspaceAccessContext = async (workspaceId: number, userId: number): Promise<WorkspaceAccessContext | null> => {
     const workspaceResult = await db
@@ -886,4 +990,412 @@ export const getWorkspaceProjectsStats = async (req: AuthRequest, res: Response)
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
+
+export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isMember) {
+            forbidden(res, 'Access denied');
+            return;
+        }
+
+        const { startDate, endDate, groupBy, error } = parseMetricsWindow(req);
+        if (error) {
+            badRequest(res, error);
+            return;
+        }
+
+        const startDateParam = startDate.toISOString();
+        const endDateParam = endDate.toISOString();
+
+        const [summaryRows, createdSeriesRows, completedSeriesRows, cycleSeriesRows, projectBreakdownRows, userRows] = await Promise.all([
+            db.execute(sql`
+                select
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.createdAt} >= ${startDateParam}
+                          and ${tasks.createdAt} <= ${endDateParam}
+                    ) as "tasksCreated",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "tasksCompleted",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.resolvedAt} is null
+                    ) as "openTasks",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.resolvedAt} is null
+                          and ${tasks.dueDate} is not null
+                          and ${tasks.dueDate} < now()
+                    ) as "overdueTasks",
+                    (
+                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "avgCycleHours",
+                    (
+                        select coalesce(avg(extract(epoch from (${tasks.startedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.startedAt} is not null
+                          and ${tasks.startedAt} >= ${startDateParam}
+                          and ${tasks.startedAt} <= ${endDateParam}
+                    ) as "avgLeadHours",
+                    (
+                        select count(*)::int
+                        from ${comments}
+                        inner join ${tasks} on ${comments.taskId} = ${tasks.id}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${comments.createdAt} >= ${startDateParam}
+                          and ${comments.createdAt} <= ${endDateParam}
+                    ) as "commentsCount",
+                    (
+                        select count(*)::int
+                        from ${taskEvents}
+                        inner join ${tasks} on ${taskEvents.taskId} = ${tasks.id}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${taskEvents.createdAt} >= ${startDateParam}
+                          and ${taskEvents.createdAt} <= ${endDateParam}
+                    ) as "eventsCount"
+            `),
+            db.execute(sql`
+                select
+                    date_trunc(${groupBy}, ${tasks.createdAt}) as bucket,
+                    count(*)::int as value
+                from ${tasks}
+                where ${tasks.workspaceId} = ${workspaceId}
+                  and ${tasks.createdAt} >= ${startDateParam}
+                  and ${tasks.createdAt} <= ${endDateParam}
+                group by bucket
+                order by bucket asc
+            `),
+            db.execute(sql`
+                select
+                    date_trunc(${groupBy}, ${tasks.resolvedAt}) as bucket,
+                    count(*)::int as value
+                from ${tasks}
+                where ${tasks.workspaceId} = ${workspaceId}
+                  and ${tasks.resolvedAt} is not null
+                  and ${tasks.resolvedAt} >= ${startDateParam}
+                  and ${tasks.resolvedAt} <= ${endDateParam}
+                group by bucket
+                order by bucket asc
+            `),
+            db.execute(sql`
+                select
+                    date_trunc(${groupBy}, ${tasks.resolvedAt}) as bucket,
+                    coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float as value
+                from ${tasks}
+                where ${tasks.workspaceId} = ${workspaceId}
+                  and ${tasks.resolvedAt} is not null
+                  and ${tasks.resolvedAt} >= ${startDateParam}
+                  and ${tasks.resolvedAt} <= ${endDateParam}
+                group by bucket
+                order by bucket asc
+            `),
+            db.execute(sql`
+                select
+                    ${projects.id} as "projectId",
+                    ${projects.name} as "projectName",
+                    count(${tasks.id}) filter (
+                        where ${tasks.createdAt} >= ${startDateParam}
+                          and ${tasks.createdAt} <= ${endDateParam}
+                    )::int as "tasksCreated",
+                    count(${tasks.id}) filter (
+                        where ${tasks.resolvedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    )::int as "tasksCompleted",
+                    count(${tasks.id}) filter (
+                        where ${tasks.resolvedAt} is null
+                    )::int as "openTasks",
+                    count(${tasks.id}) filter (
+                        where ${tasks.resolvedAt} is null
+                          and ${tasks.dueDate} is not null
+                          and ${tasks.dueDate} < now()
+                    )::int as "overdueTasks",
+                    coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0)
+                        filter (
+                            where ${tasks.resolvedAt} is not null
+                              and ${tasks.resolvedAt} >= ${startDateParam}
+                              and ${tasks.resolvedAt} <= ${endDateParam}
+                        ), 0
+                    )::float as "avgLeadHours",
+                    coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.startedAt})) / 3600.0)
+                        filter (
+                            where ${tasks.resolvedAt} is not null
+                                and ${tasks.startedAt} is not null
+                                and ${tasks.resolvedAt} >= ${startDateParam}
+                                and ${tasks.resolvedAt} <= ${endDateParam}
+                        ), 0
+                    )::float as "avgCycleHours",
+                    (
+                        select count(*)::int
+                        from ${comments}
+                        inner join ${tasks} as c_tasks on ${comments.taskId} = c_tasks.id
+                        where c_tasks.project_id = ${projects.id}
+                          and ${comments.createdAt} >= ${startDateParam}
+                          and ${comments.createdAt} <= ${endDateParam}
+                    ) as "commentsCount",
+                    (
+                        select count(*)::int
+                        from ${taskEvents}
+                        inner join ${tasks} as e_tasks on ${taskEvents.taskId} = e_tasks.id
+                        where e_tasks.project_id = ${projects.id}
+                          and ${taskEvents.createdAt} >= ${startDateParam}
+                          and ${taskEvents.createdAt} <= ${endDateParam}
+                    ) as "eventsCount"
+                from ${projects}
+                left join ${tasks} on ${tasks.projectId} = ${projects.id}
+                where ${projects.workspaceId} = ${workspaceId}
+                group by ${projects.id}, ${projects.name}
+                order by ${projects.name} asc
+            `),
+            db.execute(sql`
+                select
+                    ${users.id} as "userId",
+                    ${users.name} as "name",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.createdById} = ${users.id}
+                          and ${tasks.createdAt} >= ${startDateParam}
+                          and ${tasks.createdAt} <= ${endDateParam}
+                    ) as "tasksCreated",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.completedById} = ${users.id}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "tasksCompleted",
+                    (
+                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.completedById} = ${users.id}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "avgCycleHours",
+                    (
+                        select greatest(
+                            0::float,
+                            coalesce(avg(extract(epoch from (${tasks.startedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        )
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                            and ${tasks.completedById} = ${users.id}
+                            and ${tasks.startedAt} is not null
+                            and ${tasks.startedAt} >= ${startDateParam}
+                            and ${tasks.startedAt} <= ${endDateParam}
+                    ) as "avgLeadHours",
+                    (
+                        select count(*)::int
+                        from ${comments}
+                        inner join ${tasks} on ${comments.taskId} = ${tasks.id}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${comments.userId} = ${users.id}
+                          and ${comments.createdAt} >= ${startDateParam}
+                          and ${comments.createdAt} <= ${endDateParam}
+                    ) as "commentsCount",
+                    (
+                        select count(*)::int
+                        from ${taskEvents}
+                        inner join ${tasks} on ${taskEvents.taskId} = ${tasks.id}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${taskEvents.actorId} = ${users.id}
+                          and ${taskEvents.createdAt} >= ${startDateParam}
+                          and ${taskEvents.createdAt} <= ${endDateParam}
+                    ) as "eventsCount"
+                from ${workspaceMembers}
+                inner join ${users} on ${workspaceMembers.userId} = ${users.id}
+                where ${workspaceMembers.workspaceId} = ${workspaceId}
+                order by ${users.name} asc
+            `),
+        ]);
+
+        const summary = summaryRows[0] as Record<string, unknown> | undefined;
+        const responseSummary = {
+            tasksCreated: toNumber(summary?.tasksCreated),
+            tasksCompleted: toNumber(summary?.tasksCompleted),
+            openTasks: toNumber(summary?.openTasks),
+            overdueTasks: toNumber(summary?.overdueTasks),
+            avgCycleHours: toMetricOneDecimal(summary?.avgCycleHours),
+            avgLeadHours: toMetricOneDecimal(summary?.avgLeadHours),
+            commentsCount: toNumber(summary?.commentsCount),
+            eventsCount: toNumber(summary?.eventsCount),
+        };
+
+        ok(res, {
+            window: {
+                start: startDate.toISOString(),
+                end: endDate.toISOString(),
+                groupBy,
+            },
+            summary: responseSummary,
+            timeseries: {
+                created: createdSeriesRows.map((row: Record<string, unknown>) => ({
+                    bucket: toIsoBucket(row.bucket),
+                    value: toNumber(row.value),
+                })),
+                completed: completedSeriesRows.map((row: Record<string, unknown>) => ({
+                    bucket: toIsoBucket(row.bucket),
+                    value: toNumber(row.value),
+                })),
+                avgCycleHours: cycleSeriesRows.map((row: Record<string, unknown>) => ({
+                    bucket: toIsoBucket(row.bucket),
+                    value: toMetricOneDecimal(row.value),
+                })),
+            },
+            projects: projectBreakdownRows.map((data: Record<string, unknown>) => {
+                return {
+                    projectId: toNumber(data.projectId),
+                    projectName: String(data.projectName ?? ''),
+                    tasksCreated: toNumber(data.tasksCreated),
+                    tasksCompleted: toNumber(data.tasksCompleted),
+                    openTasks: toNumber(data.openTasks),
+                    overdueTasks: toNumber(data.overdueTasks),
+                    avgLeadHours: toMetricOneDecimal(data.avgLeadHours),
+                    avgCycleHours: toMetricOneDecimal(data.avgCycleHours),
+                    commentsCount: toNumber(data.commentsCount),
+                    eventsCount: toNumber(data.eventsCount),
+                };
+            }),
+            users: userRows.map((data: Record<string, unknown>) => {
+                return {
+                    userId: toNumber(data.userId),
+                    name: String(data.name ?? ''),
+                    tasksCreated: toNumber(data.tasksCreated),
+                    tasksCompleted: toNumber(data.tasksCompleted),
+                    avgCycleHours: toMetricOneDecimal(data.avgCycleHours),
+                    avgLeadHours: toMetricOneDecimal(data.avgLeadHours),
+                    commentsCount: toNumber(data.commentsCount),
+                    eventsCount: toNumber(data.eventsCount),
+                };
+            }),
+        });
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};
+
+type WorkspaceTaskStatusFilter = 'open' | 'overdue';
+
+const workspaceTaskSelectFields = {
+    id: tasks.id,
+    title: tasks.title,
+    description: tasks.description,
+    status: tasks.status,
+    priority: tasks.priority,
+    createdAt: tasks.createdAt,
+    updatedAt: tasks.updatedAt,
+    dueDate: tasks.dueDate,
+    projectId: tasks.projectId,
+    assigneeId: tasks.assigneeId,
+    assigneeName: users.name,
+    startedAt: tasks.startedAt,
+    resolvedAt: tasks.resolvedAt,
+    completedById: tasks.completedById,
+    taskNumber: tasks.taskNumber,
+    projectName: projects.name,
+    projectKeyPrefix: projects.keyPrefix,
+};
+
+const getWorkspaceTaskStatusFilter = (status: WorkspaceTaskStatusFilter) => {
+    if (status === 'overdue') {
+        return and(
+            sql`${tasks.resolvedAt} is null`,
+            sql`${tasks.dueDate} is not null`,
+            sql`${tasks.dueDate} < now()`
+        );
+    }
+
+    return sql`${tasks.resolvedAt} is null`;
+};
+
+export const getWorkspaceTasks = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const workspaceId = validateID(req.params.id);
+        if (!workspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
+        const userId = req.user?.id;
+        if (!userId) {
+            unauthorized(res, 'Not authorized');
+            return;
+        }
+
+        const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
+        if (!accessContext) {
+            notFound(res, 'Workspace not found');
+            return;
+        }
+
+        if (!accessContext.isMember) {
+            forbidden(res, 'Access denied');
+            return;
+        }
+
+        const status = req.query.status === 'overdue' ? 'overdue' : req.query.status === 'open' ? 'open' : null;
+        if (!status) {
+            badRequest(res, 'status must be either "open" or "overdue"');
+            return;
+        }
+
+        const workspaceTasks = await db
+            .select(workspaceTaskSelectFields)
+            .from(tasks)
+            .innerJoin(projects, eq(tasks.projectId, projects.id))
+            .leftJoin(users, eq(tasks.assigneeId, users.id))
+            .where(
+                and(
+                    eq(tasks.workspaceId, workspaceId),
+                    getWorkspaceTaskStatusFilter(status)
+                )
+            )
+            .orderBy(asc(tasks.updatedAt));
+
+        ok(res, workspaceTasks);
+    } catch (error) {
+        internalServerError(res, error);
+    }
+};

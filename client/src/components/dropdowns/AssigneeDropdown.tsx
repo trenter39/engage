@@ -45,7 +45,7 @@ export const AssigneeDropdown = ({
                     sideOffset={6}
                     align="start"
                     onClick={(e) => e.stopPropagation()}
-                    className="z-20 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                    className="z-20 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
                     <DropdownMenu.Item
                         onSelect={() => onSelect(null)}
                         className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">

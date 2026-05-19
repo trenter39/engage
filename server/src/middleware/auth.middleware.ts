@@ -12,7 +12,7 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
     let token = req.cookies?.token;
 
     if (!token) {
-        res.status(401).json({ message: 'Unathorized' });
+        res.status(401).json({ message: 'Unauthorized' });
         return;
     }
 

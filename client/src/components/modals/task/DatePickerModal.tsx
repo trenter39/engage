@@ -9,7 +9,7 @@ interface DatePickerModalProps {
     initialDate?: string;
 }
 
-const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 export const DatePickerModal = ({
     isOpen,
@@ -41,7 +41,7 @@ export const DatePickerModal = ({
         currentDate.getMonth() + 1,
         0
     );
-    const firstDayWeekday = firstDayOfMonth.getDay();
+    const firstDayWeekday = (firstDayOfMonth.getDay() + 6) % 7;
     const daysInMonth = lastDayOfMonth.getDate();
 
     const lastDayPreviousMonth = new Date(
@@ -125,7 +125,7 @@ export const DatePickerModal = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+            className="fixed inset-0 z-70 flex items-center justify-center bg-black/35">
             <div
                 className="w-full max-w-sm rounded-xl bg-white shadow-xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}>

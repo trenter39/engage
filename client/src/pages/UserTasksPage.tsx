@@ -5,6 +5,7 @@ import { type DropResult } from '@hello-pangea/dnd';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { TaskList } from '../components/TaskList';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
@@ -207,6 +208,11 @@ export const UserTasksPage = () => {
             // Then make the API call
             try {
                 await api.patch(`/tasks/${draggedTask.id}`, payload);
+                window.dispatchEvent(
+                    new CustomEvent(TASKS_UPDATED_EVENT, {
+                        detail: { workspaceId: workspaceIdNumber, projectId: draggedTask.projectId },
+                    })
+                );
             } catch (error) {
                 toast.error("Couldn't save changes");
                 refetchTasks();

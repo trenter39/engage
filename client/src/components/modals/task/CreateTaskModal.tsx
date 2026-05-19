@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { TASKS_UPDATED_EVENT } from '../../../constants/events';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
@@ -108,6 +109,11 @@ export const CreateTaskModal = ({
 
             onCreated(createdTask);
             toast.success('Task successfully created');
+            window.dispatchEvent(
+                new CustomEvent(TASKS_UPDATED_EVENT, {
+                    detail: { workspaceId, projectId },
+                })
+            );
             resetAndClose();
         } catch (error) {
             toast.error("Couldn't create task");

@@ -1,5 +1,4 @@
-import { PanelRightClose } from 'lucide-react';
-import engageLogo from '../../assets/engage.svg';
+import { PanelRightClose, RefreshCcwDot } from 'lucide-react';
 
 interface SidebarHeaderProps {
     isCollapsed: boolean;
@@ -10,9 +9,9 @@ export const SidebarHeader = ({ isCollapsed, onToggleCollapse }: SidebarHeaderPr
     return (
         <div className={`mt-0.5 mb-3 px-3 py-2.25 border-b border-gray-200 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
             {!isCollapsed && (
-                <div className="flex items-center gap-1">
-                    <img src={engageLogo} alt="Engage" className="h-6 w-auto pl-0" />
-                    <h1 className='font-semibold'>Engage</h1>
+                <div className="flex items-center gap-2 pl-1.5">
+                    <RefreshCcwDot size={16}/>
+                    <h1 className='font-medium text-black'>Engage</h1>
                 </div>
             )}
             <button
