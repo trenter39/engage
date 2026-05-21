@@ -106,7 +106,7 @@ export const CommentCard = ({
                                 value={editingText}
                                 onChange={(e) => onUpdateStart(e.target.value)}
                                 minRows={1}
-                                className="w-full rounded-lg bg-white text-sm text-gray-900 outline-none resize-none"
+                                className="w-full bg-white text-sm text-gray-900 outline-none resize-none"
                             />
                             <div className="mt-1 flex justify-end gap-2">
                                 <button

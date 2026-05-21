@@ -125,7 +125,7 @@ export const AccountPage = () => {
                                 <button
                                     onClick={() => setIsEditPersonalInfoOpen(true)}
                                     className="rounded-lg border border-gray-200 text-sm text-gray-500 hover:cursor-pointer px-3 py-1.5 transition-colors hover:text-black">
-                                    <span className="flex items-center gap-1 font-semibold">
+                                    <span className="flex items-center gap-2 font-semibold">
                                         <Pencil size={15} />
                                         <span>Edit</span>
                                     </span>
@@ -216,7 +216,7 @@ export const AccountPage = () => {
                             <button
                                 onClick={() => setIsCreateModalOpen(true)}
                                 className=" rounded-lg border border-gray-200 text-sm text-gray-500 hover:text-black hover:cursor-pointer px-3 py-1.5 transition-colors">
-                                <span className="flex items-center gap-1 font-semibold">
+                                <span className="flex items-center gap-2 font-semibold">
                                     <Plus size={15} />
                                     <span>Create</span>
                                 </span>

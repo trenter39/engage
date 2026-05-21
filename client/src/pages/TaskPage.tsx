@@ -150,8 +150,7 @@ export const TaskPage = () => {
             });
             setComments([...comments, response.data.comment]);
             setNewComment('');
-            fetchEvents(); // Refresh events to show comment_added event
-            toast.success('Comment posted');
+            fetchEvents();
         } catch (error) {
             toast.error('Failed to post comment');
             console.error(error);
@@ -186,7 +185,6 @@ export const TaskPage = () => {
             setComments(comments.map((c) => (c.id === editingCommentId ? response.data.comment : c)));
             setEditingCommentId(null);
             setEditingCommentText('');
-            toast.success('Comment updated');
         } catch (error) {
             toast.error('Failed to update comment');
             console.error(error);
@@ -237,10 +235,9 @@ export const TaskPage = () => {
     const isCommentEdited = (comment: Comment): boolean => {
         const createdTime = new Date(comment.createdAt).getTime();
         const updatedTime = new Date(comment.updatedAt).getTime();
-        return Math.abs(updatedTime - createdTime) > 1000; // More than 1 second difference
+        return Math.abs(updatedTime - createdTime) > 1000;
     };
 
-    // Merge comments and events into a single chronological feed
     type ActivityItem =
         | { type: 'event'; data: TaskEvent }
         | { type: 'comment'; data: Comment };
@@ -436,7 +433,6 @@ export const TaskPage = () => {
         try {
             const response = await api.patch(`/tasks/${taskId}`, { [field]: value });
             setTask(response.data.task);
-            toast.success('Updated');
             fetchEvents();
             window.dispatchEvent(
                 new CustomEvent(TASKS_UPDATED_EVENT, {

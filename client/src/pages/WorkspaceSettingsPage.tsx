@@ -170,7 +170,7 @@ export const WorkspaceSettingsPage = () => {
                                     type="button"
                                     onClick={() => setIsEditModalOpen(true)}
                                     className="rounded-lg border border-gray-200 text-sm text-gray-500 hover:cursor-pointer px-3 py-1.5 transition-colors hover:text-black">
-                                    <span className="flex items-center gap-1 font-semibold">
+                                    <span className="flex items-center gap-2 font-semibold">
                                         <Pencil size={15} />
                                         <span>Edit</span>
                                     </span>
@@ -245,7 +245,7 @@ export const WorkspaceSettingsPage = () => {
                                     <Link
                                         to={`/workspace/${workspace.id}/members`}
                                         className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:cursor-pointer hover:text-black">
-                                        <SquareArrowOutUpRight size={16} />
+                                        <SquareArrowOutUpRight size={15} />
                                         <span>Members</span>
                                     </Link>
                                 </div>

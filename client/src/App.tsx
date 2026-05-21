@@ -15,9 +15,40 @@ import { WorkspaceSettingsPage, settingsLoader } from './pages/WorkspaceSettings
 import { MyTasksPage, myTasksLoader } from './pages/MyTasksPage';
 import { UserTasksPage, userTasksLoader } from './pages/UserTasksPage';
 
+const toastOptions = {
+  style: {
+    background: '#ffffff',
+    color: '#111827',
+    border: '1px solid #e5e7eb',
+    borderRadius: '12px',
+    padding: '12px 14px',
+    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)',
+    fontSize: '16px',
+    lineHeight: '20px',
+  },
+  success: {
+    iconTheme: {
+      primary: '#2563eb',
+      secondary: '#eff6ff',
+    },
+  },
+  error: {
+    iconTheme: {
+      primary: '#dc2626',
+      secondary: '#fef2f2',
+    },
+  },
+  loading: {
+    iconTheme: {
+      primary: '#2563eb',
+      secondary: '#eff6ff',
+    },
+  },
+};
+
 const AppShell = () => (
   <>
-    <Toaster position="top-right" />
+    <Toaster position="top-right" toastOptions={toastOptions} />
     <Outlet />
   </>
 );
