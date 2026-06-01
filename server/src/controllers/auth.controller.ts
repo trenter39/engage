@@ -17,7 +17,7 @@ import {
     conflict,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateRequiredFields } from '../utils/fieldValidator';
+import { validateEmail, validateMinLength, validateRequiredFields } from '../utils/fieldValidator';
 
 const setAuthCookie = (res: Response, token: string): void => {
     const maxAge = 7 * 24 * 60 * 60 * 1000;
@@ -49,11 +49,24 @@ export const register = async (req: Request, res: Response): Promise<void> => {
         }
 
         const { name, email, password } = req.body;
+        const emailError = validateEmail(email);
+        if (emailError) {
+            badRequest(res, emailError);
+            return;
+        }
+
+        const passwordLengthError = validateMinLength(password, 'password', 8);
+        if (passwordLengthError) {
+            badRequest(res, passwordLengthError);
+            return;
+        }
+
+        const normalizedEmail = email.trim();
 
         const existingUser = await db
             .select()
             .from(users)
-            .where(eq(users.email, email));
+            .where(eq(users.email, normalizedEmail));
         if (existingUser.length) {
             conflict(res, 'User with such email already exists');
             return;
@@ -64,7 +77,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
         const newUser = await db.insert(users).values({
             name,
-            email,
+            email: normalizedEmail,
             passwordHash,
         }).returning({
             id: users.id,
@@ -101,11 +114,24 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         }
 
         const { email, password } = req.body;
+        const emailError = validateEmail(email);
+        if (emailError) {
+            badRequest(res, emailError);
+            return;
+        }
+
+        const passwordLengthError = validateMinLength(password, 'password', 8);
+        if (passwordLengthError) {
+            badRequest(res, passwordLengthError);
+            return;
+        }
+
+        const normalizedEmail = email.trim();
 
         const userResult = await db
             .select()
             .from(users)
-            .where(eq(users.email, email));
+            .where(eq(users.email, normalizedEmail));
         const user = userResult[0];
 
         if (!user) {

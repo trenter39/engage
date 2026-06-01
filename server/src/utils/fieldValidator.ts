@@ -22,6 +22,37 @@ export function validateRequiredFields(
     return null;
 }
 
+export function validateEmail(email: unknown): string | null {
+    if (typeof email !== 'string') {
+        return "Field 'email' must be a valid email address";
+    }
+
+    const trimmedEmail = email.trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(trimmedEmail)) {
+        return "Field 'email' must be a valid email address";
+    }
+
+    return null;
+}
+
+export function validateMinLength(
+    value: unknown,
+    fieldName: string,
+    minLength: number
+): string | null {
+    if (typeof value !== 'string') {
+        return null;
+    }
+
+    if (value.length < minLength) {
+        return `Field '${fieldName}' must be at least ${minLength} characters long`;
+    }
+
+    return null;
+}
+
 export function validateMaxLength(
     value: unknown,
     fieldName: string,

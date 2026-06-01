@@ -11,7 +11,7 @@ import {
     notFound,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateRequiredFields } from '../utils/fieldValidator';
+import { validateMinLength, validateRequiredFields } from '../utils/fieldValidator';
 
 const excludePassword = (user: any) => {
     const { passwordHash, ...userWithoutPassword } = user;
@@ -106,6 +106,18 @@ export const updatePassword = async (req: AuthRequest, res: Response): Promise<v
             return;
         }
 
+        const oldPasswordLengthError = validateMinLength(oldPassword, 'oldPassword', 8);
+        if (oldPasswordLengthError) {
+            badRequest(res, oldPasswordLengthError);
+            return;
+        }
+
+        const newPasswordLengthError = validateMinLength(newPassword, 'newPassword', 8);
+        if (newPasswordLengthError) {
+            badRequest(res, newPasswordLengthError);
+            return;
+        }
+
         const isMatch = await bcrypt.compare(oldPassword, user.passwordHash);
         if (!isMatch) {
             badRequest(res, "Invalid current password");
@@ -144,6 +156,12 @@ export const deleteAccount = async (req: AuthRequest, res: Response): Promise<vo
         const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
         if (!user) {
             notFound(res, 'User not found');
+            return;
+        }
+
+        const passwordLengthError = validateMinLength(password, 'password', 8);
+        if (passwordLengthError) {
+            badRequest(res, passwordLengthError);
             return;
         }
 

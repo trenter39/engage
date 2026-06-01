@@ -56,6 +56,8 @@ const startOfDay = (date: Date): Date => {
     return next;
 };
 
+const endOfDayIso = (dateString: string): string => new Date(`${dateString}T23:59:59.999`).toISOString();
+
 const getStartOfWeekMonday = (date: Date): Date => {
     const next = startOfDay(date);
     const mondayOffset = (next.getDay() + 6) % 7;
@@ -281,7 +283,7 @@ export const DashboardPage = () => {
         return {
             groupBy: activeGroupBy,
             start: new Date(`${activeRange.start}T00:00:00`).toISOString(),
-            end: new Date(`${activeRange.end}T00:00:00`).toISOString(),
+            end: endOfDayIso(activeRange.end),
         };
     }, [activeGroupBy, activeRange]);
 

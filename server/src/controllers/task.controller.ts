@@ -703,6 +703,7 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                 updatedAt: tasks.updatedAt,
                 dueDate: tasks.dueDate,
                 projectId: tasks.projectId,
+                taskNumber: tasks.taskNumber,
                 assigneeId: tasks.assigneeId,
                 assigneeName: users.name,
                 startedAt: tasks.startedAt,

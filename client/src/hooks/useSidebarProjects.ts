@@ -33,8 +33,6 @@ export const useSidebarProjects = () => {
 
             toast.success('Project deleted');
         } catch (error) {
-            // Show clearer message when authorization fails
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const err = error as any;
             if (err?.response?.status === 403) {
                 toast.error('Insufficient permissions to delete project');

@@ -1059,7 +1059,7 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.dueDate} < now()
                     ) as "overdueTasks",
                     (
-                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.startedAt})) / 3600.0), 0)::float
                         from ${tasks}
                         where ${tasks.workspaceId} = ${workspaceId}
                           and ${tasks.resolvedAt} is not null
@@ -1067,12 +1067,12 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "avgCycleHours",
                     (
-                        select coalesce(avg(extract(epoch from (${tasks.startedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
                         from ${tasks}
                         where ${tasks.workspaceId} = ${workspaceId}
-                          and ${tasks.startedAt} is not null
-                          and ${tasks.startedAt} >= ${startDateParam}
-                          and ${tasks.startedAt} <= ${endDateParam}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "avgLeadHours",
                     (
                         select count(*)::int
@@ -1117,7 +1117,7 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
             db.execute(sql`
                 select
                     date_trunc(${groupBy}, ${tasks.resolvedAt}) as bucket,
-                    coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float as value
+                    coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.startedAt})) / 3600.0), 0)::float as value
                 from ${tasks}
                 where ${tasks.workspaceId} = ${workspaceId}
                   and ${tasks.resolvedAt} is not null
@@ -1206,7 +1206,7 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "tasksCompleted",
                     (
-                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                        select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.startedAt})) / 3600.0), 0)::float
                         from ${tasks}
                         where ${tasks.workspaceId} = ${workspaceId}
                           and ${tasks.completedById} = ${users.id}
@@ -1217,14 +1217,14 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                     (
                         select greatest(
                             0::float,
-                            coalesce(avg(extract(epoch from (${tasks.startedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
+                            coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
                         )
                         from ${tasks}
                         where ${tasks.workspaceId} = ${workspaceId}
                             and ${tasks.completedById} = ${users.id}
-                            and ${tasks.startedAt} is not null
-                            and ${tasks.startedAt} >= ${startDateParam}
-                            and ${tasks.startedAt} <= ${endDateParam}
+                            and ${tasks.resolvedAt} is not null
+                            and ${tasks.resolvedAt} >= ${startDateParam}
+                            and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "avgLeadHours",
                     (
                         select count(*)::int
