@@ -8,6 +8,7 @@ import { ChangePasswordModal, EditPersonalInfoModal, DeleteAccountModal } from '
 import { WorkspaceCard } from '../components/WorkspaceCard';
 import { type Workspace } from '../types/domain';
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
+import { clearStoredWorkspaceId, getStoredUserId } from '../utils/workspaceStorage';
 
 type AccountLoaderData = {
     workspaces: Workspace[];
@@ -66,6 +67,7 @@ export const AccountPage = () => {
     };
 
     const handleLogout = () => {
+        clearStoredWorkspaceId(getStoredUserId());
         localStorage.removeItem('user');
         navigate('/login', { replace: true });
         toast.success('You are logged out');
@@ -91,6 +93,7 @@ export const AccountPage = () => {
     };
 
     const handleAccountDeleted = () => {
+        clearStoredWorkspaceId(getStoredUserId());
         localStorage.removeItem('user');
         navigate('/login', { replace: true });
     };

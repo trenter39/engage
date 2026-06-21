@@ -1,5 +1,6 @@
-import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom';
+import { Navigate, Outlet, RouterProvider, createBrowserRouter, redirect, type LoaderFunctionArgs } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import api from './api/axios';
 import { AuthPage } from './pages/AuthPage';
 import { MainLayout } from './components/MainLayout';
 import { AccountPage, accountLoader } from './pages/AccountPage';
@@ -14,6 +15,46 @@ import { MembersPage, membersLoader } from './pages/MembersPage';
 import { WorkspaceSettingsPage, settingsLoader } from './pages/WorkspaceSettingsPage';
 import { MyTasksPage, myTasksLoader } from './pages/MyTasksPage';
 import { UserTasksPage, userTasksLoader } from './pages/UserTasksPage';
+import { getStoredUserId, getStoredWorkspaceId, setStoredWorkspaceId } from './utils/workspaceStorage';
+
+const isAccessDeniedWorkspaceError = (error: unknown) => {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  return status === 403 || status === 404;
+};
+
+const workspaceRouteLoader = async ({ params }: LoaderFunctionArgs) => {
+  const workspaceId = params.workspaceId;
+
+  if (!workspaceId) {
+    return null;
+  }
+
+  try {
+    await api.get(`/workspaces/${workspaceId}`);
+    setStoredWorkspaceId(Number(workspaceId), getStoredUserId());
+    return null;
+  } catch (error) {
+    if (!isAccessDeniedWorkspaceError(error)) {
+      throw error;
+    }
+
+    const fallbackWorkspaceId = getStoredWorkspaceId(getStoredUserId());
+
+    if (fallbackWorkspaceId && fallbackWorkspaceId !== Number(workspaceId)) {
+      try {
+        await api.get(`/workspaces/${fallbackWorkspaceId}`);
+        setStoredWorkspaceId(fallbackWorkspaceId, getStoredUserId());
+        throw redirect(`/workspace/${fallbackWorkspaceId}/dashboard`);
+      } catch (fallbackError) {
+        if (!isAccessDeniedWorkspaceError(fallbackError)) {
+          throw fallbackError;
+        }
+      }
+    }
+
+    throw redirect('/onboarding/workspace');
+  }
+};
 
 const toastOptions = {
   style: {
@@ -62,6 +103,7 @@ const router = createBrowserRouter([
       { path: '/onboarding/workspace', element: <FirstWorkspacePage /> },
       {
         element: <MainLayout />,
+        loader: workspaceRouteLoader,
         children: [
           { path: '/account', element: <AccountPage />, loader: accountLoader },
           { path: '/workspace/:workspaceId/dashboard', element: <DashboardPage />, loader: dashboardLoader },

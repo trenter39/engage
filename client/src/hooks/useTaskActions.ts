@@ -72,7 +72,37 @@ export const useTaskActions = ({
         setOpenMenu(null);
     };
 
+    const isNoOpUpdate = (payload: TaskFieldUpdatePayload) => {
+        if (payload.status !== undefined && payload.status !== task.status) {
+            return false;
+        }
+
+        if (payload.priority !== undefined && payload.priority !== task.priority) {
+            return false;
+        }
+
+        if (payload.assigneeId !== undefined && payload.assigneeId !== task.assigneeId) {
+            return false;
+        }
+
+        if (payload.dueDate !== undefined) {
+            const currentDueDate = task.dueDate ? task.dueDate.slice(0, 10) : null;
+            const nextDueDate = payload.dueDate ? payload.dueDate.slice(0, 10) : null;
+
+            if (currentDueDate !== nextDueDate) {
+                return false;
+            }
+        }
+
+        return true;
+    };
+
     const updateTaskField = async (payload: TaskFieldUpdatePayload) => {
+        if (isNoOpUpdate(payload)) {
+            closeMenus();
+            return;
+        }
+
         if (isUpdatingField) return;
 
         setIsUpdatingField(true);

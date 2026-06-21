@@ -2,6 +2,7 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { clearStoredWorkspaceId, getStoredUserId } from '../utils/workspaceStorage';
 
 export const FirstWorkspacePage = () => {
     const [workspaceName, setWorkspaceName] = useState('');
@@ -35,6 +36,7 @@ export const FirstWorkspacePage = () => {
     };
 
     const handleSignOut = () => {
+        clearStoredWorkspaceId(getStoredUserId());
         localStorage.removeItem('user');
         toast.success('You are logged out');
         navigate('/login', { replace: true });

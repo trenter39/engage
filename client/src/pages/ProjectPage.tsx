@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
+import { type LoaderFunctionArgs, useLoaderData, useNavigate, redirect } from 'react-router-dom';
 import { Briefcase, ChevronRight, Hash, Loader2, CircleDotDashed, Activity, ChevronDown, Check } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import api from '../api/axios';
@@ -78,13 +78,14 @@ export const projectLoader = async ({ params }: LoaderFunctionArgs): Promise<Pro
             workspaceName: wsRes.data?.workspace?.name ?? 'Workspace',
             projectName: projRes.data?.project?.name ?? 'Project',
         };
-    } catch {
-        return {
-            workspaceId,
-            projectId,
-            workspaceName: 'Workspace',
-            projectName: 'Project',
-        };
+    } catch (error: any) {
+        const status = error?.response?.status;
+
+        if (status === 404 || status === 403) {
+            throw redirect(`/workspace/${workspaceId}/dashboard`);
+        }
+
+        throw error;
     }
 };
 

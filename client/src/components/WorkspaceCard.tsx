@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { DeleteWorkspaceModal } from './modals/workspace/DeleteWorkspaceModal';
 import { LeaveWorkspaceModal } from './modals/workspace/LeaveWorkspaceModal';
 
-export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { workspace: Workspace, isOwner: Boolean, onRefresh: () => void, onEdit: (workspace: Workspace) => void }) => {
+export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { workspace: Workspace, isOwner: boolean, onRefresh: () => void, onEdit: (workspace: Workspace) => void }) => {
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);

@@ -2,15 +2,7 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { useState, useEffect } from 'react';
 import { type WorkspaceOption, type WorkspaceMemberRole } from '../types/domain';
-
-const LAST_WORKSPACE_ID_KEY = 'lastWorkspaceId';
-
-const getStoredWorkspaceId = () => {
-    const stored = localStorage.getItem(LAST_WORKSPACE_ID_KEY);
-    if (!stored) return null;
-    const parsed = Number(stored);
-    return Number.isNaN(parsed) ? null : parsed;
-};
+import { clearStoredWorkspaceId, getStoredUserId, getStoredWorkspaceId, setStoredWorkspaceId } from '../utils/workspaceStorage';
 
 export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
     const [workspaces, setWorkspaces] = useState<WorkspaceOption[]>([]);
@@ -36,7 +28,7 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
                 !response.data.some((workspace: WorkspaceOption) => workspace.id === activeWorkspaceId)
             ) {
                 setActiveWorkspaceId(null);
-                localStorage.removeItem(LAST_WORKSPACE_ID_KEY);
+                clearStoredWorkspaceId(getStoredUserId());
             }
         } catch (error) {
             console.error('Error fetching workspaces:', error);
@@ -46,7 +38,7 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
 
     const handleSelectWorkspace = (id: number) => {
         setActiveWorkspaceId(id);
-        localStorage.setItem(LAST_WORKSPACE_ID_KEY, String(id));
+        setStoredWorkspaceId(id);
     };
 
     useEffect(() => {
