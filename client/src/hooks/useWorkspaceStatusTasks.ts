@@ -6,7 +6,10 @@ import { type Task } from '../types/domain';
 
 export type WorkspaceTaskStatus = 'open' | 'overdue';
 
-export const useWorkspaceStatusTasks = (workspaceId: number | null, status: WorkspaceTaskStatus) => {
+export const useWorkspaceStatusTasks = (
+    workspaceId: number | null,
+    status: WorkspaceTaskStatus
+) => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 

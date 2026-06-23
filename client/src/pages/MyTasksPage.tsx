@@ -12,7 +12,11 @@ import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
 import { useUserTasks, type TaskType } from '../hooks/useUserTasks';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import type { Task, TaskPriority, TaskStatus } from '../types/domain';
-import { type DisplaySettings, filterTasksByCompletion, DEFAULT_SETTINGS, } from '../types/taskDisplay';
+import {
+    type DisplaySettings,
+    filterTasksByCompletion,
+    DEFAULT_SETTINGS,
+} from '../types/taskDisplay';
 import { type MyTasksLoaderData } from './loaders/MyTasksPage.loader';
 
 const readStoredSettings = (workspaceId: string): DisplaySettings => {
@@ -28,26 +32,34 @@ const readStoredSettings = (workspaceId: string): DisplaySettings => {
         const parsed = JSON.parse(raw) as Partial<DisplaySettings>;
 
         return {
-            viewMode: parsed.viewMode === 'list' || parsed.viewMode === 'board' ? parsed.viewMode : DEFAULT_SETTINGS.viewMode,
+            viewMode:
+                parsed.viewMode === 'list' || parsed.viewMode === 'board'
+                    ? parsed.viewMode
+                    : DEFAULT_SETTINGS.viewMode,
             groupBy:
-                parsed.groupBy === 'status' || parsed.groupBy === 'priority' || parsed.groupBy === 'assignee'
+                parsed.groupBy === 'status' ||
+                parsed.groupBy === 'priority' ||
+                parsed.groupBy === 'assignee'
                     ? parsed.groupBy
                     : DEFAULT_SETTINGS.groupBy,
             sortBy:
                 parsed.sortBy === 'createdAt' ||
-                    parsed.sortBy === 'dueDate' ||
-                    parsed.sortBy === 'priority' ||
-                    parsed.sortBy === 'title' ||
-                    parsed.sortBy === 'assignee'
+                parsed.sortBy === 'dueDate' ||
+                parsed.sortBy === 'priority' ||
+                parsed.sortBy === 'title' ||
+                parsed.sortBy === 'assignee'
                     ? parsed.sortBy
                     : DEFAULT_SETTINGS.sortBy,
-            sortDirection: parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc' ? parsed.sortDirection : DEFAULT_SETTINGS.sortDirection,
+            sortDirection:
+                parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc'
+                    ? parsed.sortDirection
+                    : DEFAULT_SETTINGS.sortDirection,
             completedTasks:
                 parsed.completedTasks === 'all' ||
-                    parsed.completedTasks === 'past_day' ||
-                    parsed.completedTasks === 'past_week' ||
-                    parsed.completedTasks === 'past_month' ||
-                    parsed.completedTasks === 'none'
+                parsed.completedTasks === 'past_day' ||
+                parsed.completedTasks === 'past_week' ||
+                parsed.completedTasks === 'past_month' ||
+                parsed.completedTasks === 'none'
                     ? parsed.completedTasks
                     : DEFAULT_SETTINGS.completedTasks,
             selectedProjectId: parsed.selectedProjectId ?? null,
@@ -71,12 +83,18 @@ export const MyTasksPage = () => {
         readStoredSettings(workspaceId)
     );
 
-    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refetchTasks } = useUserTasks(workspaceIdNumber, currentTab);
+    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refetchTasks } = useUserTasks(
+        workspaceIdNumber,
+        currentTab
+    );
     const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
 
     // Save display settings to localStorage
     useEffect(() => {
-        localStorage.setItem(`my-tasks-view-settings:${workspaceId}`, JSON.stringify(displaySettings));
+        localStorage.setItem(
+            `my-tasks-view-settings:${workspaceId}`,
+            JSON.stringify(displaySettings)
+        );
     }, [workspaceId, displaySettings]);
 
     // Filter tasks by project if selected
@@ -88,10 +106,10 @@ export const MyTasksPage = () => {
     }, [tasks, displaySettings.selectedProjectId]);
 
     // Filter tasks by completion status
-    const visibleTasks = useMemo(() => filterTasksByCompletion(filteredByProject, displaySettings.completedTasks), [
-        filteredByProject,
-        displaySettings.completedTasks,
-    ]);
+    const visibleTasks = useMemo(
+        () => filterTasksByCompletion(filteredByProject, displaySettings.completedTasks),
+        [filteredByProject, displaySettings.completedTasks]
+    );
 
     const handleDisplaySettingsChange = useCallback((newSettings: DisplaySettings) => {
         setDisplaySettings(newSettings);
@@ -102,13 +120,21 @@ export const MyTasksPage = () => {
             const { destination, source, draggableId } = result;
 
             if (!destination) return;
-            if (destination.droppableId === source.droppableId && destination.index === source.index) return;
+            if (
+                destination.droppableId === source.droppableId &&
+                destination.index === source.index
+            )
+                return;
 
             const draggedTask = tasks.find((task) => task.id.toString() === draggableId);
             if (!draggedTask) return;
 
             const groupBy = displaySettings.groupBy;
-            let payload: { status?: TaskStatus; priority?: TaskPriority; assigneeId?: number | null } | null = null;
+            let payload: {
+                status?: TaskStatus;
+                priority?: TaskPriority;
+                assigneeId?: number | null;
+            } | null = null;
             let optimisticUpdate: Partial<Task> = {};
 
             if (groupBy === 'status') {
@@ -119,9 +145,10 @@ export const MyTasksPage = () => {
                 payload = { priority: priorityValue };
                 optimisticUpdate = { priority: priorityValue };
             } else if (groupBy === 'assignee') {
-                const newAssigneeId = destination.droppableId === 'assignee:unassigned'
-                    ? null
-                    : Number(destination.droppableId.split(':')[1]);
+                const newAssigneeId =
+                    destination.droppableId === 'assignee:unassigned'
+                        ? null
+                        : Number(destination.droppableId.split(':')[1]);
                 payload = { assigneeId: newAssigneeId };
                 optimisticUpdate = { assigneeId: newAssigneeId };
 
@@ -149,7 +176,10 @@ export const MyTasksPage = () => {
                 await api.patch(`/tasks/${draggedTask.id}`, payload);
                 window.dispatchEvent(
                     new CustomEvent(TASKS_UPDATED_EVENT, {
-                        detail: { workspaceId: workspaceIdNumber, projectId: draggedTask.projectId },
+                        detail: {
+                            workspaceId: workspaceIdNumber,
+                            projectId: draggedTask.projectId,
+                        },
                     })
                 );
             } catch (error: unknown) {
@@ -188,19 +218,23 @@ export const MyTasksPage = () => {
                             <button
                                 type="button"
                                 onClick={() => setCurrentTab('assigned')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${currentTab === 'assigned'
-                                    ? 'bg-gray-100 text-black'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                                    }`}>
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                    currentTab === 'assigned'
+                                        ? 'bg-gray-100 text-black'
+                                        : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                }`}
+                            >
                                 Assigned
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setCurrentTab('created')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${currentTab === 'created'
-                                    ? 'bg-gray-100 text-black'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                                    }`}>
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                    currentTab === 'created'
+                                        ? 'bg-gray-100 text-black'
+                                        : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                }`}
+                            >
                                 Created
                             </button>
                         </div>
@@ -227,7 +261,9 @@ export const MyTasksPage = () => {
                             <div className="flex h-full items-start justify-center pt-24">
                                 <div className="w-full max-w-md p-6 text-center">
                                     <h3 className="mb-2 text-lg font-medium">
-                                        {currentTab === 'assigned' ? 'No tasks assigned to you' : 'You have not created any tasks'}
+                                        {currentTab === 'assigned'
+                                            ? 'No tasks assigned to you'
+                                            : 'You have not created any tasks'}
                                     </h3>
                                     <p className="text-sm text-gray-600">
                                         {currentTab === 'assigned'

@@ -36,13 +36,22 @@ export const taskLoader = async ({ params }: LoaderFunctionArgs): Promise<TaskLo
     }
 
     try {
-        const [workspaceResponse, projectResponse, taskResponse, eventsResponse, commentsResponse, assigneesResponse] = await Promise.all([
+        const [
+            workspaceResponse,
+            projectResponse,
+            taskResponse,
+            eventsResponse,
+            commentsResponse,
+            assigneesResponse,
+        ] = await Promise.all([
             api.get(`/workspaces/${workspaceId}`),
             api.get(`/projects/${projectId}`),
             api.get(`/tasks/${taskId}`),
             api.get(`/tasks/${taskId}/events`),
             api.get(`/tasks/${taskId}/comments`),
-            api.get<{ users?: WorkspaceAssigneeOption[] }>(`/workspaces/${workspaceId}/members?view=assignee`),
+            api.get<{ users?: WorkspaceAssigneeOption[] }>(
+                `/workspaces/${workspaceId}/members?view=assignee`
+            ),
         ]);
 
         return {

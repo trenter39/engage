@@ -53,7 +53,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
         } catch (error: unknown) {
             const message = isAxiosError(error)
                 ? error?.response?.data?.error || 'Failed to update password'
-                : 'Failed to update password'
+                : 'Failed to update password';
             toast.error(message);
         } finally {
             setIsSubmitting(false);
@@ -63,11 +63,11 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="text-base font-semibold text-black flex items-center gap-2">
                         <Lock size={15} />
@@ -77,7 +77,8 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                         type="button"
                         onClick={resetAndClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close change password modal">
+                        aria-label="Close change password modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -102,7 +103,12 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 type="button"
                                 onClick={() => setShowOldPassword((prev) => !prev)}
                                 className="absolute inset-y-0 right-3 inline-flex items-center text-gray-500 hover:text-black hover:cursor-pointer transition-colors"
-                                aria-label={showOldPassword ? 'Hide current password' : 'Show current password'}>
+                                aria-label={
+                                    showOldPassword
+                                        ? 'Hide current password'
+                                        : 'Show current password'
+                                }
+                            >
                                 {showOldPassword ? <Eye size={15} /> : <EyeClosed size={15} />}
                             </button>
                         </div>
@@ -120,14 +126,17 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                                 type="button"
                                 onClick={() => setShowNewPassword((prev) => !prev)}
                                 className="absolute inset-y-0 right-3 inline-flex items-center text-gray-500 hover:text-black hover:cursor-pointer transition-colors"
-                                aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}>
+                                aria-label={
+                                    showNewPassword ? 'Hide new password' : 'Show new password'
+                                }
+                            >
                                 {showNewPassword ? <Eye size={15} /> : <EyeClosed size={15} />}
                             </button>
                         </div>
 
                         <div className="relative">
                             <input
-                                type='password'
+                                type="password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 placeholder="Confirm new password"
@@ -141,13 +150,15 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
                         <button
                             type="button"
                             onClick={resetAndClose}
-                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
                             {isSubmitting ? 'Changing password...' : 'Change password'}
                         </button>
                     </div>

@@ -2,7 +2,15 @@ import crypto from 'crypto';
 import { Response } from 'express';
 import { eq, count, and, sql, inArray, asc } from 'drizzle-orm';
 import { db } from '../db/db';
-import { workspaces, workspaceMembers, projects, tasks, users, taskEvents, comments } from '../db/schema';
+import {
+    workspaces,
+    workspaceMembers,
+    projects,
+    tasks,
+    users,
+    taskEvents,
+    comments,
+} from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { CLIENT_URL } from '../config/conf';
 import {
@@ -74,7 +82,8 @@ const parseMetricsWindow = (
     const endRaw = getQueryString(req.query.end);
     const groupByRaw = getQueryString(req.query.groupBy);
 
-    const groupBy: MetricsGroupBy = groupByRaw === 'week' ? 'week' : groupByRaw === 'month' ? 'month' : 'day';
+    const groupBy: MetricsGroupBy =
+        groupByRaw === 'week' ? 'week' : groupByRaw === 'month' ? 'month' : 'day';
     if (groupByRaw && groupByRaw !== 'day' && groupByRaw !== 'week' && groupByRaw !== 'month') {
         return {
             startDate: new Date(),
@@ -94,9 +103,8 @@ const parseMetricsWindow = (
         };
     }
 
-    const normalizedEndDate = endRaw && isDateOnlyInput(endRaw)
-        ? normalizeDateBoundary(endDate, 'end')
-        : endDate;
+    const normalizedEndDate =
+        endRaw && isDateOnlyInput(endRaw) ? normalizeDateBoundary(endDate, 'end') : endDate;
 
     const parsedStartDate = startRaw
         ? new Date(startRaw)
@@ -111,9 +119,10 @@ const parseMetricsWindow = (
         };
     }
 
-    const startDate = startRaw && isDateOnlyInput(startRaw)
-        ? normalizeDateBoundary(parsedStartDate, 'start')
-        : parsedStartDate;
+    const startDate =
+        startRaw && isDateOnlyInput(startRaw)
+            ? normalizeDateBoundary(parsedStartDate, 'start')
+            : parsedStartDate;
 
     if (startDate > normalizedEndDate) {
         return {
@@ -132,7 +141,10 @@ const parseMetricsWindow = (
     };
 };
 
-const getWorkspaceAccessContext = async (workspaceId: number, userId: number): Promise<WorkspaceAccessContext | null> => {
+const getWorkspaceAccessContext = async (
+    workspaceId: number,
+    userId: number
+): Promise<WorkspaceAccessContext | null> => {
     const workspaceResult = await db
         .select()
         .from(workspaces)
@@ -149,15 +161,12 @@ const getWorkspaceAccessContext = async (workspaceId: number, userId: number): P
         })
         .from(workspaceMembers)
         .where(
-            and(
-                eq(workspaceMembers.workspaceId, workspaceId),
-                eq(workspaceMembers.userId, userId)
-            )
+            and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId))
         );
 
     const membershipRole = membershipResult[0]?.role as WorkspaceRole | undefined;
     const isOwner = workspace.ownerId === userId;
-    const role: WorkspaceRole | null = isOwner ? 'owner' : membershipRole ?? null;
+    const role: WorkspaceRole | null = isOwner ? 'owner' : (membershipRole ?? null);
     const isMember = isOwner || !!membershipRole;
     const isAdminOrOwner = isOwner || membershipRole === 'admin' || membershipRole === 'owner';
 
@@ -172,10 +181,7 @@ const getWorkspaceAccessContext = async (workspaceId: number, userId: number): P
 
 export const createWorkspace = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['name']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['name']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -192,12 +198,15 @@ export const createWorkspace = async (req: AuthRequest, res: Response): Promise<
         const inviteToken = crypto.randomBytes(16).toString('hex');
 
         const result = await db.transaction(async (tx) => {
-            const newWorkspace = await tx.insert(workspaces).values({
-                name,
-                description,
-                ownerId: userId,
-                inviteToken,
-            }).returning();
+            const newWorkspace = await tx
+                .insert(workspaces)
+                .values({
+                    name,
+                    description,
+                    ownerId: userId,
+                    inviteToken,
+                })
+                .returning();
 
             const workspace = newWorkspace[0];
 
@@ -213,7 +222,7 @@ export const createWorkspace = async (req: AuthRequest, res: Response): Promise<
         created(res, {
             message: 'Workspace created',
             workspace: result,
-            inviteLink: `${CLIENT_URL}/join?invite=${encodeURIComponent(result.inviteToken)}`
+            inviteLink: `${CLIENT_URL}/join?invite=${encodeURIComponent(result.inviteToken)}`,
         });
     } catch (error) {
         internalServerError(res, error);
@@ -248,7 +257,7 @@ export const getUserWorkspaces = async (req: AuthRequest, res: Response): Promis
                     select count(*)::int
                     from ${projects}
                     where ${projects.workspaceId} = ${workspaces.id}
-                )`
+                )`,
             })
             .from(workspaceMembers)
             .innerJoin(workspaces, eq(workspaceMembers.workspaceId, workspaces.id))
@@ -287,13 +296,15 @@ export const getWorkspace = async (req: AuthRequest, res: Response): Promise<voi
         }
 
         const [projectsCountResult, membersCountResult] = await Promise.all([
-            db.select({ value: count() })
+            db
+                .select({ value: count() })
                 .from(projects)
                 .where(eq(projects.workspaceId, workspaceId)),
 
-            db.select({ value: count() })
+            db
+                .select({ value: count() })
                 .from(workspaceMembers)
-                .where(eq(workspaceMembers.workspaceId, workspaceId))
+                .where(eq(workspaceMembers.workspaceId, workspaceId)),
         ]);
 
         const projectsCount = projectsCountResult[0].value;
@@ -303,8 +314,8 @@ export const getWorkspace = async (req: AuthRequest, res: Response): Promise<voi
             workspace: {
                 ...accessContext.workspace,
                 projectsCount,
-                membersCount
-            }
+                membersCount,
+            },
         });
     } catch (error) {
         internalServerError(res, error);
@@ -420,7 +431,7 @@ export const updateWorkspace = async (req: AuthRequest, res: Response): Promise<
 
         ok(res, {
             message: 'Workspace updated',
-            workspace: updatedWorkspace[0]
+            workspace: updatedWorkspace[0],
         });
     } catch (error) {
         internalServerError(res, error);
@@ -536,7 +547,7 @@ export const joinWorkspace = async (req: AuthRequest, res: Response): Promise<vo
         ok(res, {
             message: 'You successfully joined the workspace',
             workspaceId: workspace.id,
-            workspaceName: workspace.name
+            workspaceName: workspace.name,
         });
     } catch (error) {
         internalServerError(res, error);
@@ -576,7 +587,7 @@ export const getWorkspaceInvitePreview = async (req: AuthRequest, res: Response)
                 id: workspace.id,
                 name: workspace.name,
                 membersCount: membersCountResult[0]?.value ?? 0,
-            }
+            },
         });
     } catch (error) {
         internalServerError(res, error);
@@ -610,7 +621,10 @@ export const leaveWorkspace = async (req: AuthRequest, res: Response): Promise<v
         }
 
         if (workspace.ownerId === userId) {
-            forbidden(res, 'Owner cannot leave the workspace. Delete it or grant access to another user');
+            forbidden(
+                res,
+                'Owner cannot leave the workspace. Delete it or grant access to another user'
+            );
             return;
         }
 
@@ -629,7 +643,8 @@ export const leaveWorkspace = async (req: AuthRequest, res: Response): Promise<v
             return;
         }
 
-        await db.delete(workspaceMembers)
+        await db
+            .delete(workspaceMembers)
             .where(
                 and(
                     eq(workspaceMembers.workspaceId, workspaceId),
@@ -796,7 +811,10 @@ export const removeWorkspaceMember = async (req: AuthRequest, res: Response): Pr
     }
 };
 
-export const transferWorkspaceOwnership = async (req: AuthRequest, res: Response): Promise<void> => {
+export const transferWorkspaceOwnership = async (
+    req: AuthRequest,
+    res: Response
+): Promise<void> => {
     try {
         const workspaceId = validateID(req.params.id);
         if (!workspaceId) {
@@ -978,7 +996,7 @@ export const getWorkspaceProjectsStats = async (req: AuthRequest, res: Response)
 
                 doneCount: sql<number>`
                     count(${tasks.id}) filter (where lower(${tasks.status}) = 'done')
-                `
+                `,
             })
             .from(projects)
             .leftJoin(tasks, eq(projects.id, tasks.projectId))
@@ -1025,7 +1043,14 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
         const startDateParam = startDate.toISOString();
         const endDateParam = endDate.toISOString();
 
-        const [summaryRows, createdSeriesRows, completedSeriesRows, cycleSeriesRows, projectBreakdownRows, userRows] = await Promise.all([
+        const [
+            summaryRows,
+            createdSeriesRows,
+            completedSeriesRows,
+            cycleSeriesRows,
+            projectBreakdownRows,
+            userRows,
+        ] = await Promise.all([
             db.execute(sql`
                 select
                     (
@@ -1374,7 +1399,12 @@ export const getWorkspaceTasks = async (req: AuthRequest, res: Response): Promis
             return;
         }
 
-        const status = req.query.status === 'overdue' ? 'overdue' : req.query.status === 'open' ? 'open' : null;
+        const status =
+            req.query.status === 'overdue'
+                ? 'overdue'
+                : req.query.status === 'open'
+                  ? 'open'
+                  : null;
         if (!status) {
             badRequest(res, 'status must be either "open" or "overdue"');
             return;
@@ -1385,12 +1415,7 @@ export const getWorkspaceTasks = async (req: AuthRequest, res: Response): Promis
             .from(tasks)
             .innerJoin(projects, eq(tasks.projectId, projects.id))
             .leftJoin(users, eq(tasks.assigneeId, users.id))
-            .where(
-                and(
-                    eq(tasks.workspaceId, workspaceId),
-                    getWorkspaceTaskStatusFilter(status)
-                )
-            )
+            .where(and(eq(tasks.workspaceId, workspaceId), getWorkspaceTaskStatusFilter(status)))
             .orderBy(asc(tasks.updatedAt));
 
         ok(res, workspaceTasks);

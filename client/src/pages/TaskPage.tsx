@@ -34,12 +34,14 @@ const normalizeText = (value: string) => value.trim();
 const getInitials = (name: string | null | undefined): string => {
     if (!name) return 'U';
 
-    return name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase())
-        .join('') || 'U';
+    return (
+        name
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase())
+            .join('') || 'U'
+    );
 };
 
 const formatDueDateLabel = (dateString: string | null): string => {
@@ -72,9 +74,10 @@ const formatActivityTimestamp = (dateString: string): string => {
     return formatDateShort(dateString);
 };
 
-const sortEventsOldestFirst = (items: TaskEvent[]): TaskEvent[] => (
-    [...items].sort((left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime())
-);
+const sortEventsOldestFirst = (items: TaskEvent[]): TaskEvent[] =>
+    [...items].sort(
+        (left, right) => new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
+    );
 
 export const TaskPage = () => {
     const loaderData = useLoaderData() as TaskLoaderData;
@@ -114,7 +117,15 @@ export const TaskPage = () => {
             const storedUser = JSON.parse(storedUserRaw);
             setCurrentUserId(storedUser?.id || null);
         }
-    }, [loaderData.workspaceId, loaderData.projectId, loaderData.taskId, loaderData.project, loaderData.task, loaderData.events, loaderData.comments]);
+    }, [
+        loaderData.workspaceId,
+        loaderData.projectId,
+        loaderData.taskId,
+        loaderData.project,
+        loaderData.task,
+        loaderData.events,
+        loaderData.comments,
+    ]);
 
     const taskKey = useMemo(() => {
         if (!task) return 'Task';
@@ -180,7 +191,9 @@ export const TaskPage = () => {
             const response = await api.patch(`/comments/${editingCommentId}`, {
                 message: editingCommentText.trim(),
             });
-            setComments(comments.map((c) => (c.id === editingCommentId ? response.data.comment : c)));
+            setComments(
+                comments.map((c) => (c.id === editingCommentId ? response.data.comment : c))
+            );
             setEditingCommentId(null);
             setEditingCommentText('');
         } catch (error) {
@@ -236,13 +249,12 @@ export const TaskPage = () => {
         return Math.abs(updatedTime - createdTime) > 1000;
     };
 
-    type ActivityItem =
-        | { type: 'event'; data: TaskEvent }
-        | { type: 'comment'; data: Comment };
+    type ActivityItem = { type: 'event'; data: TaskEvent } | { type: 'comment'; data: Comment };
 
     const activityFeed = useMemo(() => {
         const items: ActivityItem[] = [
-            ...events.filter((e) => e.eventType !== 'comment_added')
+            ...events
+                .filter((e) => e.eventType !== 'comment_added')
                 .map((e) => ({ type: 'event' as const, data: e })),
             ...comments.map((c) => ({ type: 'comment' as const, data: c })),
         ];
@@ -341,9 +353,7 @@ export const TaskPage = () => {
             const isSelfAssignment = Boolean(change.to && Number(change.to) === event.actorId);
 
             if (!change.from && change.to) {
-                return isSelfAssignment
-                    ? 'self-assigned the task'
-                    : `assigned to ${toAssignee}`;
+                return isSelfAssignment ? 'self-assigned the task' : `assigned to ${toAssignee}`;
             }
 
             if (change.from && !change.to) {
@@ -505,7 +515,9 @@ export const TaskPage = () => {
                                         value={editTitle}
                                         onChange={(e) => setEditTitle(e.target.value)}
                                         onBlur={() => handleUpdateTask('title', editTitle)}
-                                        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                                        onKeyDown={(e) =>
+                                            e.key === 'Enter' && e.currentTarget.blur()
+                                        }
                                         placeholder="Task title"
                                     />
                                 </div>
@@ -516,13 +528,15 @@ export const TaskPage = () => {
                                         className="w-full overflow-hidden text-base text-gray-600 bg-transparent border-none outline-none focus:ring-0 p-0 resize-none rounded transition-colors"
                                         value={editDescription}
                                         onChange={(e) => setEditDescription(e.target.value)}
-                                        onBlur={() => handleUpdateTask('description', editDescription)}
+                                        onBlur={() =>
+                                            handleUpdateTask('description', editDescription)
+                                        }
                                         placeholder="Task description"
                                     />
                                 </div>
                             </div>
 
-                            <div className='pt-4 border-t border-gray-200 mb-4'>
+                            <div className="pt-4 border-t border-gray-200 mb-4">
                                 <h2 className="text-base font-semibold text-black">Activity</h2>
                                 {activityFeed.length === 0 ? (
                                     <p className="mt-3 text-sm text-gray-400">No activity yet.</p>
@@ -545,9 +559,14 @@ export const TaskPage = () => {
                                                         </div>
                                                         <div className="min-w-0 flex-1">
                                                             <p className="text-sm leading-6 text-gray-600">
-                                                                <span className="font-semibold text-gray-900">{actorName}</span>{' '}
+                                                                <span className="font-semibold text-gray-900">
+                                                                    {actorName}
+                                                                </span>{' '}
                                                                 {message}
-                                                                {' • '}{formatActivityTimestamp(event.createdAt)}
+                                                                {' • '}
+                                                                {formatActivityTimestamp(
+                                                                    event.createdAt
+                                                                )}
                                                             </p>
                                                         </div>
                                                     </div>

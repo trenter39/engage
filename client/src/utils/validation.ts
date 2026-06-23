@@ -24,7 +24,10 @@ export function validateField(
         }
     }
 
-    if (!rules.required && (value === null || value === undefined || (typeof value === 'string' && !value.trim()))) {
+    if (
+        !rules.required &&
+        (value === null || value === undefined || (typeof value === 'string' && !value.trim()))
+    ) {
         return null;
     }
 

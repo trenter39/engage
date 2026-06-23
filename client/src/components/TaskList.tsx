@@ -4,7 +4,12 @@ import { type TaskPriority, type TaskStatus, type Task } from '../types/domain';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './modals/task/taskModalOptions';
 import { CreateTaskModal } from './modals/task';
 import { TaskRow } from './TaskRow';
-import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection, buildTaskGroups } from '../utils/taskView';
+import {
+    type TaskGroupBy,
+    type TaskSortBy,
+    type TaskSortDirection,
+    buildTaskGroups,
+} from '../utils/taskView';
 import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
 
 type TaskListProps = {
@@ -22,8 +27,12 @@ type TaskListProps = {
     allowCreateTask?: boolean;
 };
 
-const STATUS_ICON_BY_VALUE = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, option.icon]));
-const PRIORITY_ICON_BY_VALUE = Object.fromEntries(PRIORITY_OPTIONS.map((option) => [option.value, option.icon]));
+const STATUS_ICON_BY_VALUE = Object.fromEntries(
+    STATUS_OPTIONS.map((option) => [option.value, option.icon])
+);
+const PRIORITY_ICON_BY_VALUE = Object.fromEntries(
+    PRIORITY_OPTIONS.map((option) => [option.value, option.icon])
+);
 
 const getInitials = (name: string): string => {
     return name
@@ -40,8 +49,18 @@ const InitialsCircle = ({ initials }: { initials: string }) => (
 );
 
 export const TaskList = ({
-    tasks, projectId, workspaceId, assignees, isAssigneesLoading, groupBy, sortBy, sortDirection,
-    onTaskCreated, onTaskUpdated, onTaskDeleted, allowCreateTask = true,
+    tasks,
+    projectId,
+    workspaceId,
+    assignees,
+    isAssigneesLoading,
+    groupBy,
+    sortBy,
+    sortDirection,
+    onTaskCreated,
+    onTaskUpdated,
+    onTaskDeleted,
+    allowCreateTask = true,
 }: TaskListProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState<TaskStatus>('todo');
@@ -68,18 +87,26 @@ export const TaskList = ({
     const openCreateModal = (groupValue: string) => {
         setSelectedStatus(groupBy === 'status' ? (groupValue as TaskStatus) : 'todo');
         setSelectedPriority(groupBy === 'priority' ? (groupValue as TaskPriority) : 'none');
-        setSelectedAssigneeId(groupBy === 'assignee' && groupValue !== 'assignee:unassigned' ? Number(groupValue.split(':')[1]) : null);
+        setSelectedAssigneeId(
+            groupBy === 'assignee' && groupValue !== 'assignee:unassigned'
+                ? Number(groupValue.split(':')[1])
+                : null
+        );
         setIsModalOpen(true);
     };
 
     return (
         <div className="flex min-h-0 flex-col gap-4">
             {groups.map((group) => {
-                const isAssignedUser = groupBy === 'assignee' && group.value !== 'assignee:unassigned';
+                const isAssignedUser =
+                    groupBy === 'assignee' && group.value !== 'assignee:unassigned';
                 const GroupIcon = getGroupIcon(group.value);
 
                 return (
-                    <section key={group.key} className="overflow-hidden rounded-lg border border-gray-200 bg-[#f4f4f5]">
+                    <section
+                        key={group.key}
+                        className="overflow-hidden rounded-lg border border-gray-200 bg-[#f4f4f5]"
+                    >
                         <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
                             <div className="flex items-center gap-2">
                                 {isAssignedUser ? (
@@ -95,7 +122,8 @@ export const TaskList = ({
                                 <button
                                     type="button"
                                     onClick={() => openCreateModal(group.value)}
-                                    className="text-gray-500 transition-colors hover:cursor-pointer hover:text-black">
+                                    className="text-gray-500 transition-colors hover:cursor-pointer hover:text-black"
+                                >
                                     <Plus size={16} />
                                 </button>
                             ) : null}

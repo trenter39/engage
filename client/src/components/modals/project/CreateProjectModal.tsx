@@ -5,7 +5,12 @@ import { useState, type SubmitEvent } from 'react';
 import { Hash, X } from 'lucide-react';
 import { type CreateProjectModalProps } from '../../types';
 
-export const CreateProjectModal = ({ isOpen, onClose, workspaceId, onCreated }: CreateProjectModalProps) => {
+export const CreateProjectModal = ({
+    isOpen,
+    onClose,
+    workspaceId,
+    onCreated,
+}: CreateProjectModalProps) => {
     // Form state for project fields and submit status
     const [projectName, setProjectName] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,12 +58,12 @@ export const CreateProjectModal = ({ isOpen, onClose, workspaceId, onCreated }: 
 
     return (
         // Backdrop overlay
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             {/* Modal container; onClick prevent clicks inside the modal from closing it */}
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 {/* Header with title and close button */}
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="text-base font-semibold text-black flex items-center gap-2">
@@ -69,7 +74,8 @@ export const CreateProjectModal = ({ isOpen, onClose, workspaceId, onCreated }: 
                         type="button"
                         onClick={resetAndClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close project modal">
+                        aria-label="Close project modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -96,13 +102,15 @@ export const CreateProjectModal = ({ isOpen, onClose, workspaceId, onCreated }: 
                         <button
                             type="button"
                             onClick={resetAndClose}
-                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting || !projectName.trim() || !workspaceId}
-                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer transition-colors">
+                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer transition-colors"
+                        >
                             {isSubmitting ? 'Creating project...' : 'Create project'}
                         </button>
                     </div>

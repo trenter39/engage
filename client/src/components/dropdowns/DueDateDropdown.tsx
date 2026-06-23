@@ -25,19 +25,19 @@ export const DueDateDropdown = ({
 
     return (
         <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-                {trigger}
-            </DropdownMenu.Trigger>
+            <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
 
             <DropdownMenu.Portal>
                 <DropdownMenu.Content
                     sideOffset={6}
                     align="start"
                     onClick={(e) => e.stopPropagation()}
-                    className="z-20 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                    className="z-20 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]"
+                >
                     <DropdownMenu.Item
                         onSelect={onOpenDatePicker}
-                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                    >
                         <span className="flex items-start gap-2 text-gray-800">
                             <Calendar size={15} className="mt-0.5 text-gray-500" />
                             <span className="flex flex-col leading-tight">
@@ -49,7 +49,8 @@ export const DueDateDropdown = ({
 
                     <DropdownMenu.Item
                         onSelect={() => onSelectDate('')}
-                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                    >
                         <span className="flex items-start gap-2 text-gray-800">
                             <CalendarX size={15} className="mt-0.5 text-gray-500" />
                             <span className="flex flex-col leading-tight">
@@ -67,12 +68,15 @@ export const DueDateDropdown = ({
                             <DropdownMenu.Item
                                 key={option.label}
                                 onSelect={() => onSelectDate(value.dateString)}
-                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                            >
                                 <span className="flex items-start gap-2 text-gray-800">
                                     <Calendar size={15} className="mt-0.5 text-gray-500" />
                                     <span className="flex flex-col leading-tight">
                                         <span>{option.label}</span>
-                                        <span className="text-xs text-gray-500">{formatDueDateOption(value.dateString)}</span>
+                                        <span className="text-xs text-gray-500">
+                                            {formatDueDateOption(value.dateString)}
+                                        </span>
                                     </span>
                                 </span>
                             </DropdownMenu.Item>

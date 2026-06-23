@@ -9,7 +9,9 @@ export type UserTasksLoaderData = {
     members: WorkspaceMember[];
 };
 
-export const userTasksLoader = async ({ params }: LoaderFunctionArgs): Promise<UserTasksLoaderData> => {
+export const userTasksLoader = async ({
+    params,
+}: LoaderFunctionArgs): Promise<UserTasksLoaderData> => {
     const workspaceId = params.workspaceId ?? '';
 
     if (!workspaceId) {

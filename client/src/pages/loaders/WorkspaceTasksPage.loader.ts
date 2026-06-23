@@ -8,7 +8,9 @@ export type WorkspaceTasksLoaderData = {
     projects: Project[];
 };
 
-export const workspaceTasksLoader = async ({ params }: LoaderFunctionArgs): Promise<WorkspaceTasksLoaderData> => {
+export const workspaceTasksLoader = async ({
+    params,
+}: LoaderFunctionArgs): Promise<WorkspaceTasksLoaderData> => {
     const workspaceId = params.workspaceId ?? '';
 
     if (!workspaceId) {

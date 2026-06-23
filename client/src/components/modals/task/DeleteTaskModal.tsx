@@ -11,7 +11,13 @@ export interface DeleteTaskModalProps {
     onDelete: () => void | Promise<void>;
 }
 
-export const DeleteTaskModal = ({ isOpen, taskTitle, taskKey, onClose, onDelete }: DeleteTaskModalProps) => {
+export const DeleteTaskModal = ({
+    isOpen,
+    taskTitle,
+    taskKey,
+    onClose,
+    onDelete,
+}: DeleteTaskModalProps) => {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleClose = () => {
@@ -38,11 +44,11 @@ export const DeleteTaskModal = ({ isOpen, taskTitle, taskKey, onClose, onDelete 
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="flex items-center gap-2 text-base font-semibold text-black">
                         <Trash size={15} />
@@ -52,7 +58,8 @@ export const DeleteTaskModal = ({ isOpen, taskTitle, taskKey, onClose, onDelete 
                         type="button"
                         onClick={handleClose}
                         className="text-gray-500 transition hover:cursor-pointer hover:text-gray-700"
-                        aria-label="Close delete task modal">
+                        aria-label="Close delete task modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -63,7 +70,7 @@ export const DeleteTaskModal = ({ isOpen, taskTitle, taskKey, onClose, onDelete 
                     </p>
 
                     <div className="flex overflow-x-auto overflow-y-hidden whitespace-nowrap gap-2">
-                        <span className='text-xs font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded'>
+                        <span className="text-xs font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded">
                             {taskKey}
                         </span>
                         <span className="inline-block min-w-max font-semibold text-gray-900">
@@ -76,14 +83,16 @@ export const DeleteTaskModal = ({ isOpen, taskTitle, taskKey, onClose, onDelete 
                             type="button"
                             onClick={handleClose}
                             disabled={isDeleting}
-                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="button"
                             onClick={handleDelete}
                             disabled={isDeleting}
-                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             {isDeleting ? 'Deleting task...' : 'Delete'}
                         </button>
                     </div>

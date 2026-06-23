@@ -5,7 +5,7 @@ import {
     getProjectTasks,
     getProjectActivity,
     updateProject,
-    deleteProject
+    deleteProject,
 } from '../controllers/project.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 

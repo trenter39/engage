@@ -8,7 +8,9 @@ type UseWorkspaceThroughputTasksResult = {
     error: string | null;
 };
 
-export const useWorkspaceThroughputTasks = (projectIds: number[]): UseWorkspaceThroughputTasksResult => {
+export const useWorkspaceThroughputTasks = (
+    projectIds: number[]
+): UseWorkspaceThroughputTasksResult => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -63,7 +65,11 @@ export const useWorkspaceThroughputTasks = (projectIds: number[]): UseWorkspaceT
             }
 
             setTasks(nextTasks);
-            setError(nextTasks.length === 0 && failureCount > 0 ? 'Failed to load task throughput data' : null);
+            setError(
+                nextTasks.length === 0 && failureCount > 0
+                    ? 'Failed to load task throughput data'
+                    : null
+            );
             setIsLoading(false);
         };
 

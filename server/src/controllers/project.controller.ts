@@ -1,7 +1,15 @@
 import { Response } from 'express';
 import { sql, eq, and, desc } from 'drizzle-orm';
 import { db } from '../db/db';
-import { tasks, projects, workspaceMembers, users, workspaces, taskEvents, comments } from '../db/schema';
+import {
+    tasks,
+    projects,
+    workspaceMembers,
+    users,
+    workspaces,
+    taskEvents,
+    comments,
+} from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { validateID, validateRequiredFields } from '../utils/fieldValidator';
 import {
@@ -33,7 +41,11 @@ const buildPrefixCandidates = (name: string): string[] => {
     return Array.from(candidates);
 };
 
-const resolveKeyPrefix = async (workspaceId: number, name: string, excludeProjectId?: number): Promise<string> => {
+const resolveKeyPrefix = async (
+    workspaceId: number,
+    name: string,
+    excludeProjectId?: number
+): Promise<string> => {
     const candidates = buildPrefixCandidates(name);
 
     for (const candidate of candidates) {
@@ -56,7 +68,11 @@ const resolveKeyPrefix = async (workspaceId: number, name: string, excludeProjec
 
     let suffix = 1;
     while (suffix <= 99) {
-        const fallback = `${candidates[0].slice(0, Math.max(1, 4 - String(suffix).length))}${suffix}`.slice(0, 4);
+        const fallback =
+            `${candidates[0].slice(0, Math.max(1, 4 - String(suffix).length))}${suffix}`.slice(
+                0,
+                4
+            );
         const conflict = await db
             .select({ id: projects.id })
             .from(projects)
@@ -84,16 +100,16 @@ const checkWorkspaceAccess = async (workspaceId: number, userId: number): Promis
         .select()
         .from(workspaceMembers)
         .where(
-            and(
-                eq(workspaceMembers.workspaceId, workspaceId),
-                eq(workspaceMembers.userId, userId)
-            )
+            and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId))
         );
 
     return membership.length > 0;
 };
 
-const checkWorkspaceManageAccess = async (workspaceId: number, userId: number): Promise<boolean> => {
+const checkWorkspaceManageAccess = async (
+    workspaceId: number,
+    userId: number
+): Promise<boolean> => {
     const workspaceResult = await db
         .select({ ownerId: workspaces.ownerId })
         .from(workspaces)
@@ -112,10 +128,7 @@ const checkWorkspaceManageAccess = async (workspaceId: number, userId: number): 
         .select({ role: workspaceMembers.role })
         .from(workspaceMembers)
         .where(
-            and(
-                eq(workspaceMembers.workspaceId, workspaceId),
-                eq(workspaceMembers.userId, userId)
-            )
+            and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId))
         );
 
     const role = membership[0]?.role;
@@ -124,10 +137,7 @@ const checkWorkspaceManageAccess = async (workspaceId: number, userId: number): 
 
 export const createProject = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['name', 'workspaceId']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['name', 'workspaceId']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -155,11 +165,12 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
                 name,
                 workspaceId,
                 keyPrefix,
-            }).returning();
+            })
+            .returning();
 
         created(res, {
             message: 'Project successfully created',
-            project: newProject[0]
+            project: newProject[0],
         });
     } catch (error) {
         internalServerError(res, error);
@@ -181,10 +192,7 @@ export const getProject = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
-        const projectResult = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.id, projectId));
+        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
         const project = projectResult[0];
 
@@ -201,7 +209,7 @@ export const getProject = async (req: AuthRequest, res: Response): Promise<void>
         }
 
         ok(res, {
-            project: project
+            project: project,
         });
     } catch (error) {
         internalServerError(res, error);
@@ -216,10 +224,7 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['name']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['name']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -233,10 +238,7 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const projectResult = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.id, projectId));
+        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
         const project = projectResult[0];
         if (!project) {
@@ -250,9 +252,10 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const nextKeyPrefix = name !== project.name
-            ? await resolveKeyPrefix(project.workspaceId, name, projectId)
-            : project.keyPrefix;
+        const nextKeyPrefix =
+            name !== project.name
+                ? await resolveKeyPrefix(project.workspaceId, name, projectId)
+                : project.keyPrefix;
 
         const updatedProject = await db
             .update(projects)
@@ -260,11 +263,12 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
                 name,
                 keyPrefix: nextKeyPrefix,
             })
-            .where(eq(projects.id, projectId)).returning();
+            .where(eq(projects.id, projectId))
+            .returning();
 
         ok(res, {
             message: 'Project updated',
-            project: updatedProject[0]
+            project: updatedProject[0],
         });
     } catch (error) {
         internalServerError(res, error);
@@ -286,10 +290,7 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const projectResult = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.id, projectId));
+        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
         const project = projectResult[0];
         if (!project) {
@@ -303,12 +304,8 @@ export const deleteProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        await db
-            .delete(tasks)
-            .where(eq(tasks.projectId, projectId));
-        await db
-            .delete(projects)
-            .where(eq(projects.id, projectId));
+        await db.delete(tasks).where(eq(tasks.projectId, projectId));
+        await db.delete(projects).where(eq(projects.id, projectId));
 
         noContent(res);
     } catch (error) {
@@ -331,10 +328,7 @@ export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const projectResult = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.id, projectId));
+        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
         const project = projectResult[0];
 
@@ -346,7 +340,10 @@ export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<
         const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
 
         if (!hasAccess) {
-            forbidden(res, 'Access denied. You must be a workspace owner or member to view project tasks');
+            forbidden(
+                res,
+                'Access denied. You must be a workspace owner or member to view project tasks'
+            );
             return;
         }
 
@@ -393,10 +390,7 @@ export const getProjectActivity = async (req: AuthRequest, res: Response): Promi
             return;
         }
 
-        const projectResult = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.id, projectId));
+        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
         const project = projectResult[0];
 
@@ -408,7 +402,10 @@ export const getProjectActivity = async (req: AuthRequest, res: Response): Promi
         const hasAccess = await checkWorkspaceAccess(project.workspaceId, userId);
 
         if (!hasAccess) {
-            forbidden(res, 'Access denied. You must be a workspace owner or member to view project activity');
+            forbidden(
+                res,
+                'Access denied. You must be a workspace owner or member to view project activity'
+            );
             return;
         }
 

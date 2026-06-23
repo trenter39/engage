@@ -1,8 +1,5 @@
 import { Router } from 'express';
-import {
-    updateComment,
-    deleteComment
-} from '../controllers/comments.controller';
+import { updateComment, deleteComment } from '../controllers/comments.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 
 const router = Router();

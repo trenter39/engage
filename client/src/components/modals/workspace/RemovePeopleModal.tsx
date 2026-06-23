@@ -12,8 +12,11 @@ interface RemoveMemberModalProps {
 }
 
 export const RemoveMemberModal = ({
-    isOpen, memberName, workspaceName,
-    onClose, onConfirm,
+    isOpen,
+    memberName,
+    workspaceName,
+    onClose,
+    onConfirm,
 }: RemoveMemberModalProps) => {
     const [isRemoving, setIsRemoving] = useState(false);
 
@@ -41,11 +44,11 @@ export const RemoveMemberModal = ({
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="flex items-center gap-2 text-base font-semibold text-black">
                         <UserRoundX size={15} />
@@ -55,14 +58,17 @@ export const RemoveMemberModal = ({
                         type="button"
                         onClick={handleClose}
                         className="text-gray-500 transition hover:cursor-pointer hover:text-gray-700"
-                        aria-label="Close remove member modal">
+                        aria-label="Close remove member modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
 
                 <div className="px-6 pb-6">
                     <p className="max-w-87.5 text-[15px] text-gray-700 mb-4">
-                        <span className="font-semibold text-gray-900">{memberName}</span> will be removed from <span className="font-semibold text-gray-900">{workspaceName}</span>.
+                        <span className="font-semibold text-gray-900">{memberName}</span> will be
+                        removed from{' '}
+                        <span className="font-semibold text-gray-900">{workspaceName}</span>.
                     </p>
 
                     <div className="mt-3 flex justify-end gap-2">
@@ -70,14 +76,16 @@ export const RemoveMemberModal = ({
                             type="button"
                             onClick={handleClose}
                             disabled={isRemoving}
-                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="button"
                             onClick={handleRemove}
                             disabled={isRemoving}
-                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:cursor-pointer hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:cursor-pointer hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             {isRemoving ? 'Removing member...' : 'Remove'}
                         </button>
                     </div>

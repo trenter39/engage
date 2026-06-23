@@ -4,12 +4,9 @@ import {
     getTask,
     getTaskEvents,
     updateTask,
-    deleteTask
+    deleteTask,
 } from '../controllers/task.controller';
-import {
-    getTaskComments,
-    createComment
-} from '../controllers/comments.controller';
+import { getTaskComments, createComment } from '../controllers/comments.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 
 const router = Router();

@@ -5,7 +5,11 @@ import { useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
 import { Plus, UserRound, Pencil, LogOut, Lock, UserRoundX } from 'lucide-react';
 import { CreateWorkspaceModal, EditWorkspaceModal } from '../components/modals/workspace';
-import { ChangePasswordModal, EditPersonalInfoModal, DeleteAccountModal } from '../components/modals/account';
+import {
+    ChangePasswordModal,
+    EditPersonalInfoModal,
+    DeleteAccountModal,
+} from '../components/modals/account';
 import { WorkspaceCard } from '../components/WorkspaceCard';
 import { type Workspace } from '../types/domain';
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
@@ -51,7 +55,9 @@ export const AccountPage = () => {
     const handleWorkspaceUpdated = (updatedWorkspace: Workspace) => {
         setWorkspaces((prev) =>
             prev.map((workspace) =>
-                workspace.id === updatedWorkspace.id ? { ...workspace, ...updatedWorkspace } : workspace
+                workspace.id === updatedWorkspace.id
+                    ? { ...workspace, ...updatedWorkspace }
+                    : workspace
             )
         );
         setEditingWorkspace(null);
@@ -93,12 +99,13 @@ export const AccountPage = () => {
     const userName = profile.name;
     const userEmail = profile.email;
     const userId = profile.id;
-    const initials = userName
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part: string) => part[0]?.toUpperCase())
-        .join('') || 'U';
+    const initials =
+        userName
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part: string) => part[0]?.toUpperCase())
+            .join('') || 'U';
 
     return (
         <div className="flex h-full flex-col bg-white">
@@ -114,12 +121,13 @@ export const AccountPage = () => {
             <div className="w-full flex-1 min-h-0 p-6 flex flex-col gap-4">
                 <div className="w-full max-w-260 mx-auto grid grid-cols-1 xl:grid-cols-[500px_1fr] gap-4 xl:flex-1 xl:min-h-0">
                     <div className="flex flex-col xl:min-h-0">
-                        <div className='overflow-hidden mb-4'>
+                        <div className="overflow-hidden mb-4">
                             <div className="flex items-center justify-between p-3">
                                 <span className="font-semibold text-black text-base">Profile</span>
                                 <button
                                     onClick={() => setIsEditPersonalInfoOpen(true)}
-                                    className="rounded-lg border border-gray-200 text-sm text-gray-500 hover:cursor-pointer px-3 py-1.5 transition-colors hover:text-black">
+                                    className="rounded-lg border border-gray-200 text-sm text-gray-500 hover:cursor-pointer px-3 py-1.5 transition-colors hover:text-black"
+                                >
                                     <span className="flex items-center gap-2 font-semibold">
                                         <Pencil size={15} />
                                         <span>Edit</span>
@@ -127,10 +135,12 @@ export const AccountPage = () => {
                                 </button>
                             </div>
 
-                            <div className='border border-gray-200 rounded-lg px-4 py-3'>
+                            <div className="border border-gray-200 rounded-lg px-4 py-3">
                                 {/* Profile Picture Section */}
                                 <div className="flex items-center justify-between py-1">
-                                    <p className="text-sm font-semibold text-black">Profile picture</p>
+                                    <p className="text-sm font-semibold text-black">
+                                        Profile picture
+                                    </p>
                                     <div className="flex justify-end">
                                         <div className="w-8 h-8 rounded-full bg-gray-200 text-gray-800 flex items-center justify-center text-xs font-semibold">
                                             {initials}
@@ -155,7 +165,7 @@ export const AccountPage = () => {
                             </div>
                         </div>
 
-                        <div className='mb-4'>
+                        <div className="mb-4">
                             <div className="p-3">
                                 <span className="font-semibold text-black text-base">Settings</span>
                             </div>
@@ -164,11 +174,14 @@ export const AccountPage = () => {
                                 <div className="flex items-center justify-between gap-3 py-2">
                                     <div className="flex items-center gap-3">
                                         <Lock size={15} />
-                                        <p className="text-sm font-semibold text-black">Change password</p>
+                                        <p className="text-sm font-semibold text-black">
+                                            Change password
+                                        </p>
                                     </div>
                                     <button
                                         onClick={handleChangePassword}
-                                        className="text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors">
+                                        className="text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors"
+                                    >
                                         Change
                                     </button>
                                 </div>
@@ -182,7 +195,8 @@ export const AccountPage = () => {
                                     </div>
                                     <button
                                         onClick={handleLogout}
-                                        className="text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors">
+                                        className="text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors"
+                                    >
                                         Logout
                                     </button>
                                 </div>
@@ -192,12 +206,14 @@ export const AccountPage = () => {
                                 <div className="flex items-center justify-between gap-3 py-2">
                                     <div className="flex items-center gap-3">
                                         <UserRoundX size={15} />
-                                        <p className="text-sm font-semibold text-black">Delete account</p>
-
+                                        <p className="text-sm font-semibold text-black">
+                                            Delete account
+                                        </p>
                                     </div>
                                     <button
                                         onClick={handleDeleteAccount}
-                                        className="text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:cursor-pointer transition-colors">
+                                        className="text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:cursor-pointer transition-colors"
+                                    >
                                         Delete
                                     </button>
                                 </div>
@@ -207,10 +223,13 @@ export const AccountPage = () => {
 
                     <div className="flex flex-col xl:min-h-0">
                         <div className="w-full flex items-center justify-between p-3">
-                            <span className="font-semibold text-black text-base">Your workspaces</span>
+                            <span className="font-semibold text-black text-base">
+                                Your workspaces
+                            </span>
                             <button
                                 onClick={() => setIsCreateModalOpen(true)}
-                                className=" rounded-lg border border-gray-200 text-sm text-gray-500 hover:text-black hover:cursor-pointer px-3 py-1.5 transition-colors">
+                                className=" rounded-lg border border-gray-200 text-sm text-gray-500 hover:text-black hover:cursor-pointer px-3 py-1.5 transition-colors"
+                            >
                                 <span className="flex items-center gap-2 font-semibold">
                                     <Plus size={15} />
                                     <span>Create</span>
@@ -221,13 +240,17 @@ export const AccountPage = () => {
                         <div className="bg-[#f4f4f5] rounded-xl p-3.5 xl:flex-1 xl:min-h-0 overflow-visible xl:overflow-auto mb-4">
                             {workspaces.length === 0 ? (
                                 <div className="rounded-lg border border-gray-200 bg-white px-4 py-5 text-center">
-                                    <p className="text-sm font-medium text-black">No workspaces yet</p>
+                                    <p className="text-sm font-medium text-black">
+                                        No workspaces yet
+                                    </p>
                                     <p className="mt-1 text-sm text-gray-500">
-                                        Create your first workspace to start organizing projects and inviting teammates.
+                                        Create your first workspace to start organizing projects and
+                                        inviting teammates.
                                     </p>
                                     <button
                                         onClick={() => setIsCreateModalOpen(true)}
-                                        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white hover:opacity-90 hover:cursor-pointer transition-colors">
+                                        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white hover:opacity-90 hover:cursor-pointer transition-colors"
+                                    >
                                         <Plus size={14} /> Create workspace
                                     </button>
                                 </div>
@@ -252,7 +275,8 @@ export const AccountPage = () => {
             <CreateWorkspaceModal
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}
-                onCreated={handleWorkspaceCreated} />
+                onCreated={handleWorkspaceCreated}
+            />
 
             <EditWorkspaceModal
                 isOpen={Boolean(editingWorkspace)}

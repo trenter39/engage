@@ -2,7 +2,13 @@ import { useMemo } from 'react';
 import { CircleDotDashed } from 'lucide-react';
 import { BarChart } from '@tremor/react';
 
-type PresetDateRange = 'this-week' | 'last-week' | 'this-month' | 'last-month' | 'this-year' | 'last-year';
+type PresetDateRange =
+    | 'this-week'
+    | 'last-week'
+    | 'this-month'
+    | 'last-month'
+    | 'this-year'
+    | 'last-year';
 
 type CustomDateRange = {
     start: string;
@@ -65,7 +71,9 @@ const ThroughputTooltip = ({ active, label, payload }: TooltipProps) => {
     return (
         <div className="min-w-48 rounded-lg border border-gray-200 bg-white shadow-xl backdrop-blur-sm">
             <div className="border-b border-gray-100 pb-1">
-                <div className="text-sm font-semibold text-black px-3 py-2">{String(label ?? '')}</div>
+                <div className="text-sm font-semibold text-black px-3 py-2">
+                    {String(label ?? '')}
+                </div>
             </div>
             <div className="space-y-2 px-3 py-2">
                 {rows.map((row) => {
@@ -73,7 +81,10 @@ const ThroughputTooltip = ({ active, label, payload }: TooltipProps) => {
                     const dotClass = isCreated ? 'bg-indigo-500' : 'bg-blue-500';
 
                     return (
-                        <div key={row.name} className="flex items-center justify-between gap-4 text-sm">
+                        <div
+                            key={row.name}
+                            className="flex items-center justify-between gap-4 text-sm"
+                        >
                             <div className="flex items-center gap-2 text-gray-600">
                                 <span className={`h-2.5 w-2.5 rounded-full ${dotClass}`} />
                                 <span>{row.name}</span>
@@ -166,7 +177,9 @@ const getBucketMode = (dateRange: TaskThroughputDateRange): BucketMode => {
     return 'month';
 };
 
-const resolveDateRange = (dateRange: TaskThroughputDateRange): { start: Date; end: Date; mode: BucketMode; label: string } => {
+const resolveDateRange = (
+    dateRange: TaskThroughputDateRange
+): { start: Date; end: Date; mode: BucketMode; label: string } => {
     const today = toStartOfDay(new Date());
 
     if (typeof dateRange === 'string') {
@@ -265,11 +278,15 @@ const buildBuckets = (start: Date, end: Date, mode: BucketMode): Bucket[] => {
 
         for (let index = 0; index < count; index += 1) {
             const bucketStart = addDays(startDay, index * 7);
-            const bucketEnd = toEndOfDay(new Date(Math.min(addDays(bucketStart, 6).getTime(), endDay.getTime())));
+            const bucketEnd = toEndOfDay(
+                new Date(Math.min(addDays(bucketStart, 6).getTime(), endDay.getTime()))
+            );
             buckets.push({
-                label: bucketStart.getMonth() === bucketEnd.getMonth() && bucketStart.getFullYear() === bucketEnd.getFullYear()
-                    ? `${shortDayFormatter.format(bucketStart)} - ${bucketEnd.getDate()}`
-                    : `${shortDayFormatter.format(bucketStart)} - ${shortDayFormatter.format(bucketEnd)}`,
+                label:
+                    bucketStart.getMonth() === bucketEnd.getMonth() &&
+                    bucketStart.getFullYear() === bucketEnd.getFullYear()
+                        ? `${shortDayFormatter.format(bucketStart)} - ${bucketEnd.getDate()}`
+                        : `${shortDayFormatter.format(bucketStart)} - ${shortDayFormatter.format(bucketEnd)}`,
                 Created: 0,
                 Completed: 0,
                 start: bucketStart,
@@ -280,11 +297,16 @@ const buildBuckets = (start: Date, end: Date, mode: BucketMode): Bucket[] => {
         return buckets;
     }
 
-    const monthCount = (endDay.getFullYear() - startDay.getFullYear()) * 12 + (endDay.getMonth() - startDay.getMonth()) + 1;
+    const monthCount =
+        (endDay.getFullYear() - startDay.getFullYear()) * 12 +
+        (endDay.getMonth() - startDay.getMonth()) +
+        1;
 
     for (let index = 0; index < monthCount; index += 1) {
         const bucketStart = new Date(startDay.getFullYear(), startDay.getMonth() + index, 1);
-        const bucketEnd = toEndOfDay(new Date(bucketStart.getFullYear(), bucketStart.getMonth() + 1, 0));
+        const bucketEnd = toEndOfDay(
+            new Date(bucketStart.getFullYear(), bucketStart.getMonth() + 1, 0)
+        );
         buckets.push({
             label: monthLabelFormatter.format(bucketStart),
             Created: 0,
@@ -324,7 +346,14 @@ const parseTaskDate = (value: string | null | undefined): Date | null => {
     return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
-export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted, isLoading, error }: Props) => {
+export const TaskThroughput = ({
+    tasks,
+    dateRange,
+    tasksCreated,
+    tasksCompleted,
+    isLoading,
+    error,
+}: Props) => {
     const chart = useMemo(() => {
         const resolvedRange = resolveDateRange(dateRange);
         const buckets = buildBuckets(resolvedRange.start, resolvedRange.end, resolvedRange.mode);
@@ -332,15 +361,27 @@ export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted,
         for (const task of tasks) {
             const createdAt = parseTaskDate(task.createdAt);
             if (createdAt && createdAt >= resolvedRange.start && createdAt <= resolvedRange.end) {
-                const bucketIndex = getBucketIndex(createdAt, resolvedRange.start, resolvedRange.mode);
+                const bucketIndex = getBucketIndex(
+                    createdAt,
+                    resolvedRange.start,
+                    resolvedRange.mode
+                );
                 if (bucketIndex >= 0 && bucketIndex < buckets.length) {
                     buckets[bucketIndex].Created += 1;
                 }
             }
 
             const completedAt = parseTaskDate(task.resolvedAt ?? null);
-            if (completedAt && completedAt >= resolvedRange.start && completedAt <= resolvedRange.end) {
-                const bucketIndex = getBucketIndex(completedAt, resolvedRange.start, resolvedRange.mode);
+            if (
+                completedAt &&
+                completedAt >= resolvedRange.start &&
+                completedAt <= resolvedRange.end
+            ) {
+                const bucketIndex = getBucketIndex(
+                    completedAt,
+                    resolvedRange.start,
+                    resolvedRange.mode
+                );
                 if (bucketIndex >= 0 && bucketIndex < buckets.length) {
                     buckets[bucketIndex].Completed += 1;
                 }
@@ -357,11 +398,13 @@ export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted,
         <div className="rounded-lg border border-gray-200 bg-white p-5">
             <div className="mb-6 space-y-3">
                 <div>
-                    <div className='flex items-center gap-2'>
+                    <div className="flex items-center gap-2">
                         <CircleDotDashed size={14} />
                         <span className="font-semibold text-black">Task throughput</span>
                     </div>
-                    <div className="text-xs text-gray-500 mt-1">Rate of task creation and completion over time</div>
+                    <div className="text-xs text-gray-500 mt-1">
+                        Rate of task creation and completion over time
+                    </div>
                 </div>
                 <div className="grid gap-3 grid-cols-2 text-xs mt-3">
                     <div className="bg-white rounded-lg border border-gray-200 px-3 py-2">
@@ -387,11 +430,17 @@ export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted,
             </div>
 
             {isLoading ? (
-                <div className="flex h-72 items-center justify-center text-sm text-gray-500">Loading task throughput…</div>
+                <div className="flex h-72 items-center justify-center text-sm text-gray-500">
+                    Loading task throughput…
+                </div>
             ) : error ? (
-                <div className="flex h-72 items-center justify-center text-sm text-gray-500">{error}</div>
+                <div className="flex h-72 items-center justify-center text-sm text-gray-500">
+                    {error}
+                </div>
             ) : chart.data.length === 0 ? (
-                <div className="flex h-72 items-center justify-center text-sm text-gray-500">No task activity in this range</div>
+                <div className="flex h-72 items-center justify-center text-sm text-gray-500">
+                    No task activity in this range
+                </div>
             ) : (
                 <BarChart
                     className="h-72 text-sm"
@@ -401,7 +450,9 @@ export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted,
                     colors={['indigo', 'sky']}
                     valueFormatter={(value) => new Intl.NumberFormat('en-US').format(value)}
                     showLegend={false}
-                    customTooltip={(props: Record<string, unknown>) => (<ThroughputTooltip {...(props as unknown as TooltipProps)} />)}
+                    customTooltip={(props: Record<string, unknown>) => (
+                        <ThroughputTooltip {...(props as unknown as TooltipProps)} />
+                    )}
                     showXAxis
                     showYAxis
                     showGridLines

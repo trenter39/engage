@@ -65,7 +65,10 @@ export const COMPLETED_TASK_LABEL_BY_VALUE = Object.fromEntries(
     COMPLETED_TASK_OPTIONS.map((option) => [option.value, option.label])
 ) as Record<CompletedTasksFilter, string>;
 
-export const COMPLETED_TASK_WINDOW_MS: Record<Exclude<CompletedTasksFilter, 'all' | 'none'>, number> = {
+export const COMPLETED_TASK_WINDOW_MS: Record<
+    Exclude<CompletedTasksFilter, 'all' | 'none'>,
+    number
+> = {
     past_day: 24 * 60 * 60 * 1000,
     past_week: 7 * 24 * 60 * 60 * 1000,
     past_month: 30 * 24 * 60 * 60 * 1000,
@@ -77,7 +80,8 @@ export const filterTasksByCompletion = (tasks: Task[], completedTasks: Completed
     }
 
     const now = Date.now();
-    const cutoffTime = completedTasks === 'none' ? null : now - COMPLETED_TASK_WINDOW_MS[completedTasks];
+    const cutoffTime =
+        completedTasks === 'none' ? null : now - COMPLETED_TASK_WINDOW_MS[completedTasks];
 
     return tasks.filter((task) => {
         const resolvedAtTime = task.resolvedAt ? Date.parse(task.resolvedAt) : null;

@@ -3,7 +3,17 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { Link, useLoaderData, useNavigate } from 'react-router-dom';
-import { Briefcase, Pencil, Settings, ChevronRight, SquareArrowOutUpRight, Trash, DoorOpen, Hash, UsersRound } from 'lucide-react';
+import {
+    Briefcase,
+    Pencil,
+    Settings,
+    ChevronRight,
+    SquareArrowOutUpRight,
+    Trash,
+    DoorOpen,
+    Hash,
+    UsersRound,
+} from 'lucide-react';
 import { formatDateShort } from '../utils/dateHelpers';
 import { DeleteWorkspaceModal } from '../components/modals/workspace/DeleteWorkspaceModal';
 import { EditWorkspaceModal } from '../components/modals/workspace/EditWorkspaceModal';
@@ -39,7 +49,6 @@ export const WorkspaceSettingsPage = () => {
         const timer = window.setTimeout(() => setIsCopied(false), 1800);
         return () => window.clearTimeout(timer);
     }, [isCopied]);
-
 
     const handleWorkspaceUpdated = (updatedWorkspace: Workspace) => {
         setWorkspace(updatedWorkspace);
@@ -126,12 +135,15 @@ export const WorkspaceSettingsPage = () => {
                     {/* Workspace Information Section */}
                     <div>
                         <div className="flex items-center justify-between p-3">
-                            <span className="font-semibold text-black text-base">Workspace information</span>
+                            <span className="font-semibold text-black text-base">
+                                Workspace information
+                            </span>
                             {canManageWorkspace && (
                                 <button
                                     type="button"
                                     onClick={() => setIsEditModalOpen(true)}
-                                    className="rounded-lg border border-gray-200 text-sm text-gray-500 hover:cursor-pointer px-3 py-1.5 transition-colors hover:text-black">
+                                    className="rounded-lg border border-gray-200 text-sm text-gray-500 hover:cursor-pointer px-3 py-1.5 transition-colors hover:text-black"
+                                >
                                     <span className="flex items-center gap-2 font-semibold">
                                         <Pencil size={15} />
                                         <span>Edit</span>
@@ -152,7 +164,11 @@ export const WorkspaceSettingsPage = () => {
                             {/* Description */}
                             <div className="flex items-center justify-between py-3">
                                 <p className="text-sm font-semibold text-black">Description</p>
-                                <p className="max-w-87.5 text-sm text-black">{workspace.description?.trim() ? workspace.description : 'No description provided yet'}</p>
+                                <p className="max-w-87.5 text-sm text-black">
+                                    {workspace.description?.trim()
+                                        ? workspace.description
+                                        : 'No description provided yet'}
+                                </p>
                             </div>
 
                             <div className="h-px bg-gray-200 my-2" />
@@ -162,10 +178,12 @@ export const WorkspaceSettingsPage = () => {
                                 <p className="text-sm font-semibold text-black">Projects</p>
                                 <div className="flex items-center gap-1.5">
                                     <Hash size={15} className="text-black" />
-                                    <p className="text-sm text-black">{projectsCount} {projectsCount === 1 ? 'project' : 'projects'}</p>
+                                    <p className="text-sm text-black">
+                                        {projectsCount}{' '}
+                                        {projectsCount === 1 ? 'project' : 'projects'}
+                                    </p>
                                 </div>
                             </div>
-
 
                             <div className="h-px bg-gray-200 my-2" />
 
@@ -174,7 +192,9 @@ export const WorkspaceSettingsPage = () => {
                                 <p className="text-sm font-semibold text-black">Members</p>
                                 <div className="flex items-center gap-1.5">
                                     <UsersRound size={15} className="text-black" />
-                                    <p className="text-sm text-black">{membersCount} {membersCount === 1 ? 'member' : 'members'}</p>
+                                    <p className="text-sm text-black">
+                                        {membersCount} {membersCount === 1 ? 'member' : 'members'}
+                                    </p>
                                 </div>
                             </div>
 
@@ -198,7 +218,9 @@ export const WorkspaceSettingsPage = () => {
                             <div className="border border-gray-200 rounded-lg px-4 py-3">
                                 <div className="flex items-center justify-between gap-4">
                                     <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-black">Manage members</p>
+                                        <p className="text-sm font-semibold text-black">
+                                            Manage members
+                                        </p>
                                         <p className="mt-1 text-sm text-gray-600">
                                             You can manage members on Members page.
                                         </p>
@@ -206,7 +228,8 @@ export const WorkspaceSettingsPage = () => {
 
                                     <Link
                                         to={`/workspace/${workspace.id}/members`}
-                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:cursor-pointer hover:text-black">
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:cursor-pointer hover:text-black"
+                                    >
                                         <SquareArrowOutUpRight size={15} />
                                         <span>Members</span>
                                     </Link>
@@ -225,7 +248,9 @@ export const WorkspaceSettingsPage = () => {
                             {isOwner ? (
                                 <div className="flex items-center justify-between gap-4">
                                     <div className="flex flex-col">
-                                        <p className="text-sm font-semibold text-black">Delete workspace</p>
+                                        <p className="text-sm font-semibold text-black">
+                                            Delete workspace
+                                        </p>
                                         <p className="max-w-70 text-sm text-gray-600 mt-1">
                                             Permanently remove the workspace and all of its data.
                                         </p>
@@ -233,7 +258,8 @@ export const WorkspaceSettingsPage = () => {
                                     <button
                                         type="button"
                                         onClick={() => setIsDeleteModalOpen(true)}
-                                        className="inline-flex shrink-0 items-center justify-center gap-2 text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:cursor-pointer transition-colors">
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:cursor-pointer transition-colors"
+                                    >
                                         <Trash size={15} />
                                         Delete
                                     </button>
@@ -241,7 +267,9 @@ export const WorkspaceSettingsPage = () => {
                             ) : (
                                 <div className="flex items-center justify-between gap-4">
                                     <div className="flex flex-col">
-                                        <p className="text-sm font-semibold text-black">Leave workspace</p>
+                                        <p className="text-sm font-semibold text-black">
+                                            Leave workspace
+                                        </p>
                                         <p className="max-w-70 text-sm text-gray-600 mt-1">
                                             You will lose access to this workspace and its projects.
                                         </p>
@@ -249,7 +277,8 @@ export const WorkspaceSettingsPage = () => {
                                     <button
                                         type="button"
                                         onClick={() => setIsLeaveModalOpen(true)}
-                                        className="inline-flex shrink-0 items-center justify-center gap-2 text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors">
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 text-sm border border-gray-200 rounded-lg px-4 py-1.5 font-medium text-gray-700 hover:bg-gray-50 hover:cursor-pointer transition-colors"
+                                    >
                                         <DoorOpen size={15} />
                                         Leave
                                     </button>

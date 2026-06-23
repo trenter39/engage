@@ -4,7 +4,11 @@ import { isAxiosError } from 'axios';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type Task } from '../types/domain';
-import { STATUS_OPTIONS, PRIORITY_OPTIONS, type WorkspaceAssigneeOption } from '../components/modals/task/taskModalOptions';
+import {
+    STATUS_OPTIONS,
+    PRIORITY_OPTIONS,
+    type WorkspaceAssigneeOption,
+} from '../components/modals/task/taskModalOptions';
 import { getNameInitials } from '../utils/nameUtils';
 import { PRIORITY_STYLES } from '../constants/styles';
 
@@ -48,19 +52,27 @@ export const useTaskActions = ({
         []
     );
     const dueDateOptionFormatter = useMemo(
-        () => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        () =>
+            new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
         []
     );
 
-    const statusOption = STATUS_OPTIONS.find((option) => option.value === task.status) ?? STATUS_OPTIONS[0];
-    const priorityOption = PRIORITY_OPTIONS.find((option) => option.value === task.priority) ?? PRIORITY_OPTIONS[0];
+    const statusOption =
+        STATUS_OPTIONS.find((option) => option.value === task.status) ?? STATUS_OPTIONS[0];
+    const priorityOption =
+        PRIORITY_OPTIONS.find((option) => option.value === task.priority) ?? PRIORITY_OPTIONS[0];
 
     const StatusIcon = statusOption.icon;
     const PriorityIcon = priorityOption.icon;
 
-    const createdDate = task.createdAt ? dateFormatter.format(new Date(task.createdAt)) : 'Failed to fetch';
+    const createdDate = task.createdAt
+        ? dateFormatter.format(new Date(task.createdAt))
+        : 'Failed to fetch';
     const dueDate = task.dueDate ? dateFormatter.format(new Date(task.dueDate)) : 'No due date';
-    const projectKeyDisplay = task.projectKeyPrefix && task.taskNumber ? `${task.projectKeyPrefix}-${task.taskNumber}` : '-';
+    const projectKeyDisplay =
+        task.projectKeyPrefix && task.taskNumber
+            ? `${task.projectKeyPrefix}-${task.taskNumber}`
+            : '-';
 
     const formatDueDateOption = (dateString: string) =>
         dueDateOptionFormatter.format(new Date(`${dateString}T00:00:00`));
@@ -123,7 +135,7 @@ export const useTaskActions = ({
         } catch (error: unknown) {
             const message = isAxiosError(error)
                 ? error?.response?.data?.error || 'Failed to update task'
-                : 'Failed to update task'
+                : 'Failed to update task';
             toast.error(message);
         } finally {
             setIsUpdatingField(false);

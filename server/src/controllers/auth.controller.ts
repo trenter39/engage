@@ -4,11 +4,7 @@ import { Request, Response } from 'express';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/db';
 import { users } from '../db/schema';
-import {
-    JWT_SECRET,
-    JWT_EXPIRES_IN,
-    NODE_ENV
-} from '../config/conf';
+import { JWT_SECRET, JWT_EXPIRES_IN, NODE_ENV } from '../config/conf';
 import {
     ok,
     noContent,
@@ -27,7 +23,7 @@ const setAuthCookie = (res: Response, token: string): void => {
         secure: NODE_ENV === 'production',
         maxAge,
     });
-}
+};
 
 const clearAuthCookie = (res: Response): void => {
     res.clearCookie('token', {
@@ -39,10 +35,7 @@ const clearAuthCookie = (res: Response): void => {
 
 export const register = async (req: Request, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['name', 'email', 'password']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['name', 'email', 'password']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -63,10 +56,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
         const normalizedEmail = email.trim();
 
-        const existingUser = await db
-            .select()
-            .from(users)
-            .where(eq(users.email, normalizedEmail));
+        const existingUser = await db.select().from(users).where(eq(users.email, normalizedEmail));
         if (existingUser.length) {
             conflict(res, 'User with such email already exists');
             return;
@@ -75,27 +65,28 @@ export const register = async (req: Request, res: Response): Promise<void> => {
         const saltRounds = 10;
         const passwordHash = await bcrypt.hash(password, saltRounds);
 
-        const newUser = await db.insert(users).values({
-            name,
-            email: normalizedEmail,
-            passwordHash,
-        }).returning({
-            id: users.id,
-            name: users.name,
-            email: users.email,
-        });
+        const newUser = await db
+            .insert(users)
+            .values({
+                name,
+                email: normalizedEmail,
+                passwordHash,
+            })
+            .returning({
+                id: users.id,
+                name: users.name,
+                email: users.email,
+            });
 
-        const token = jwt.sign(
-            { userId: newUser[0].id },
-            JWT_SECRET,
-            { expiresIn: JWT_EXPIRES_IN }
-        );
+        const token = jwt.sign({ userId: newUser[0].id }, JWT_SECRET, {
+            expiresIn: JWT_EXPIRES_IN,
+        });
 
         setAuthCookie(res, token);
 
         ok(res, {
             message: 'Registration successful',
-            user: newUser[0]
+            user: newUser[0],
         });
     } catch (error) {
         internalServerError(res, error);
@@ -104,10 +95,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
 export const login = async (req: Request, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['email', 'password']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['email', 'password']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -128,10 +116,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
         const normalizedEmail = email.trim();
 
-        const userResult = await db
-            .select()
-            .from(users)
-            .where(eq(users.email, normalizedEmail));
+        const userResult = await db.select().from(users).where(eq(users.email, normalizedEmail));
         const user = userResult[0];
 
         if (!user) {
@@ -145,17 +130,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        const token = jwt.sign(
-            { userId: user.id },
-            JWT_SECRET,
-            { expiresIn: JWT_EXPIRES_IN }
-        );
+        const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
         setAuthCookie(res, token);
 
         ok(res, {
             message: 'Login successful',
-            user: { id: user.id, name: user.name, email: user.email }
+            user: { id: user.id, name: user.name, email: user.email },
         });
     } catch (error) {
         internalServerError(res, error);
@@ -165,4 +146,4 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 export const logout = (req: Request, res: Response) => {
     clearAuthCookie(res);
     return noContent(res);
-}
+};

@@ -5,7 +5,12 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import { X, Pencil } from 'lucide-react';
 import { type EditWorkspaceModalProps } from '../../types';
 
-export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: EditWorkspaceModalProps) => {
+export const EditWorkspaceModal = ({
+    isOpen,
+    workspace,
+    onClose,
+    onUpdated,
+}: EditWorkspaceModalProps) => {
     // Form state for workspace fields and submit status
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -36,7 +41,7 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
         } catch (error: unknown) {
             const message = isAxiosError(error)
                 ? error?.response?.data?.error || 'Failed to update workspace'
-                : 'Failed to update workspace'
+                : 'Failed to update workspace';
             toast.error(message);
         } finally {
             setIsSubmitting(false);
@@ -53,12 +58,12 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
 
     return (
         // Backdrop overlay
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             {/* Modal container; prevent clicks inside the modal from closing it */}
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 {/* Header with title and close button */}
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="text-base font-semibold text-black flex items-center gap-2">
@@ -69,7 +74,8 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
                         type="button"
                         onClick={handleClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close edit workspace modal">
+                        aria-label="Close edit workspace modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -106,13 +112,15 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
                             {isSubmitting ? 'Saving changes...' : 'Save changes'}
                         </button>
                     </div>

@@ -58,7 +58,10 @@ export type WorkspaceMetrics = {
     users: UserMetrics[];
 };
 
-export const useWorkspaceMetrics = (workspaceId: number | null, opts?: { groupBy?: 'day' | 'week' | 'month'; start?: string; end?: string }) => {
+export const useWorkspaceMetrics = (
+    workspaceId: number | null,
+    opts?: { groupBy?: 'day' | 'week' | 'month'; start?: string; end?: string }
+) => {
     const [data, setData] = useState<WorkspaceMetrics | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);

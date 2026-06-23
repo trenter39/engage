@@ -2,16 +2,29 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate, useParams } from 'react-router-dom';
-import { BadgeAlert, Briefcase, ChevronRight, CircleDotDashed, Loader2, CircleDot } from 'lucide-react';
+import {
+    BadgeAlert,
+    Briefcase,
+    ChevronRight,
+    CircleDotDashed,
+    Loader2,
+    CircleDot,
+} from 'lucide-react';
 import type { DropResult } from '@hello-pangea/dnd';
 import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskList } from '../components/TaskList';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
-import useWorkspaceStatusTasks, { type WorkspaceTaskStatus } from '../hooks/useWorkspaceStatusTasks';
+import useWorkspaceStatusTasks, {
+    type WorkspaceTaskStatus,
+} from '../hooks/useWorkspaceStatusTasks';
 import type { Task, TaskPriority, TaskStatus } from '../types/domain';
-import { type DisplaySettings, DEFAULT_SETTINGS, filterTasksByCompletion } from '../types/taskDisplay';
+import {
+    type DisplaySettings,
+    DEFAULT_SETTINGS,
+    filterTasksByCompletion,
+} from '../types/taskDisplay';
 import { type WorkspaceTasksLoaderData } from './loaders/WorkspaceTasksPage.loader';
 
 const readStoredSettings = (workspaceId: string): DisplaySettings => {
@@ -27,26 +40,34 @@ const readStoredSettings = (workspaceId: string): DisplaySettings => {
         const parsed = JSON.parse(raw) as Partial<DisplaySettings>;
 
         return {
-            viewMode: parsed.viewMode === 'list' || parsed.viewMode === 'board' ? parsed.viewMode : DEFAULT_SETTINGS.viewMode,
+            viewMode:
+                parsed.viewMode === 'list' || parsed.viewMode === 'board'
+                    ? parsed.viewMode
+                    : DEFAULT_SETTINGS.viewMode,
             groupBy:
-                parsed.groupBy === 'status' || parsed.groupBy === 'priority' || parsed.groupBy === 'assignee'
+                parsed.groupBy === 'status' ||
+                parsed.groupBy === 'priority' ||
+                parsed.groupBy === 'assignee'
                     ? parsed.groupBy
                     : DEFAULT_SETTINGS.groupBy,
             sortBy:
                 parsed.sortBy === 'createdAt' ||
-                    parsed.sortBy === 'dueDate' ||
-                    parsed.sortBy === 'priority' ||
-                    parsed.sortBy === 'title' ||
-                    parsed.sortBy === 'assignee'
+                parsed.sortBy === 'dueDate' ||
+                parsed.sortBy === 'priority' ||
+                parsed.sortBy === 'title' ||
+                parsed.sortBy === 'assignee'
                     ? parsed.sortBy
                     : DEFAULT_SETTINGS.sortBy,
-            sortDirection: parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc' ? parsed.sortDirection : DEFAULT_SETTINGS.sortDirection,
+            sortDirection:
+                parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc'
+                    ? parsed.sortDirection
+                    : DEFAULT_SETTINGS.sortDirection,
             completedTasks:
                 parsed.completedTasks === 'all' ||
-                    parsed.completedTasks === 'past_day' ||
-                    parsed.completedTasks === 'past_week' ||
-                    parsed.completedTasks === 'past_month' ||
-                    parsed.completedTasks === 'none'
+                parsed.completedTasks === 'past_day' ||
+                parsed.completedTasks === 'past_week' ||
+                parsed.completedTasks === 'past_month' ||
+                parsed.completedTasks === 'none'
                     ? parsed.completedTasks
                     : DEFAULT_SETTINGS.completedTasks,
             selectedProjectId: parsed.selectedProjectId ?? null,
@@ -59,7 +80,8 @@ const readStoredSettings = (workspaceId: string): DisplaySettings => {
     }
 };
 
-const isWorkspaceTaskStatus = (value: string | undefined): value is WorkspaceTaskStatus => value === 'open' || value === 'overdue';
+const isWorkspaceTaskStatus = (value: string | undefined): value is WorkspaceTaskStatus =>
+    value === 'open' || value === 'overdue';
 
 export const WorkspaceTasksPage = () => {
     const loaderData = useLoaderData() as WorkspaceTasksLoaderData;
@@ -70,12 +92,12 @@ export const WorkspaceTasksPage = () => {
     const workspaceIdNumber = workspaceId ? Number(workspaceId) : null;
 
     const [displayPopoverOpen, setDisplayPopoverOpen] = useState(false);
-    const [displaySettings, setDisplaySettings] = useState<DisplaySettings>(() => readStoredSettings(workspaceId));
-
-    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refreshTasks } = useWorkspaceStatusTasks(
-        workspaceIdNumber,
-        activeStatus
+    const [displaySettings, setDisplaySettings] = useState<DisplaySettings>(() =>
+        readStoredSettings(workspaceId)
     );
+
+    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refreshTasks } =
+        useWorkspaceStatusTasks(workspaceIdNumber, activeStatus);
     const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
 
     useEffect(() => {
@@ -84,7 +106,10 @@ export const WorkspaceTasksPage = () => {
     }, [workspaceId, activeStatus]);
 
     useEffect(() => {
-        localStorage.setItem(`workspace-task-status-view-settings:${workspaceId}`, JSON.stringify(displaySettings));
+        localStorage.setItem(
+            `workspace-task-status-view-settings:${workspaceId}`,
+            JSON.stringify(displaySettings)
+        );
     }, [workspaceId, displaySettings]);
 
     useEffect(() => {
@@ -127,13 +152,21 @@ export const WorkspaceTasksPage = () => {
             const { destination, source, draggableId } = result;
 
             if (!destination) return;
-            if (destination.droppableId === source.droppableId && destination.index === source.index) return;
+            if (
+                destination.droppableId === source.droppableId &&
+                destination.index === source.index
+            )
+                return;
 
             const draggedTask = tasks.find((task) => task.id.toString() === draggableId);
             if (!draggedTask) return;
 
             const groupBy = displaySettings.groupBy;
-            let payload: { status?: TaskStatus; priority?: TaskPriority; assigneeId?: number | null } | null = null;
+            let payload: {
+                status?: TaskStatus;
+                priority?: TaskPriority;
+                assigneeId?: number | null;
+            } | null = null;
             let optimisticUpdate: Partial<Task> = {};
 
             if (groupBy === 'status') {
@@ -144,9 +177,10 @@ export const WorkspaceTasksPage = () => {
                 payload = { priority: priorityValue };
                 optimisticUpdate = { priority: priorityValue };
             } else if (groupBy === 'assignee') {
-                const newAssigneeId = destination.droppableId === 'assignee:unassigned'
-                    ? null
-                    : Number(destination.droppableId.split(':')[1]);
+                const newAssigneeId =
+                    destination.droppableId === 'assignee:unassigned'
+                        ? null
+                        : Number(destination.droppableId.split(':')[1]);
                 payload = { assigneeId: newAssigneeId };
                 optimisticUpdate = { assigneeId: newAssigneeId };
 
@@ -171,7 +205,10 @@ export const WorkspaceTasksPage = () => {
                 await api.patch(`/tasks/${draggedTask.id}`, payload);
                 window.dispatchEvent(
                     new CustomEvent(TASKS_UPDATED_EVENT, {
-                        detail: { workspaceId: workspaceIdNumber, projectId: draggedTask.projectId },
+                        detail: {
+                            workspaceId: workspaceIdNumber,
+                            projectId: draggedTask.projectId,
+                        },
                     })
                 );
             } catch {
@@ -179,7 +216,14 @@ export const WorkspaceTasksPage = () => {
                 refreshTasks();
             }
         },
-        [displaySettings.groupBy, handleTaskUpdated, members, refreshTasks, tasks, workspaceIdNumber]
+        [
+            displaySettings.groupBy,
+            handleTaskUpdated,
+            members,
+            refreshTasks,
+            tasks,
+            workspaceIdNumber,
+        ]
     );
 
     const goToStatus = (nextStatus: WorkspaceTaskStatus) => {
@@ -210,10 +254,11 @@ export const WorkspaceTasksPage = () => {
                             <button
                                 type="button"
                                 onClick={() => goToStatus('open')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${activeStatus === 'open'
-                                    ? 'bg-gray-100 text-black'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                                    }`}
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                    activeStatus === 'open'
+                                        ? 'bg-gray-100 text-black'
+                                        : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                }`}
                             >
                                 <CircleDot size={15} />
                                 Open
@@ -221,10 +266,11 @@ export const WorkspaceTasksPage = () => {
                             <button
                                 type="button"
                                 onClick={() => goToStatus('overdue')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${activeStatus === 'overdue'
-                                    ? 'bg-gray-100 text-black'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                                    }`}
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                    activeStatus === 'overdue'
+                                        ? 'bg-gray-100 text-black'
+                                        : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                }`}
                             >
                                 <BadgeAlert size={15} />
                                 Overdue
@@ -253,9 +299,13 @@ export const WorkspaceTasksPage = () => {
                             <div className="flex h-full items-start justify-center pt-24">
                                 <div className="w-full max-w-md p-6 text-center">
                                     <h3 className="mb-2 text-lg font-medium">
-                                        {activeStatus === 'open' ? 'No open tasks found' : 'No overdue tasks found'}
+                                        {activeStatus === 'open'
+                                            ? 'No open tasks found'
+                                            : 'No overdue tasks found'}
                                     </h3>
-                                    <p className="text-sm text-gray-500">Try changing the project filter or display settings.</p>
+                                    <p className="text-sm text-gray-500">
+                                        Try changing the project filter or display settings.
+                                    </p>
                                 </div>
                             </div>
                         ) : displaySettings.viewMode === 'list' ? (

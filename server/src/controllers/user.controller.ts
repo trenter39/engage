@@ -3,7 +3,7 @@ import { Response } from 'express';
 import { db } from '../db/db';
 import { projects, tasks, users, workspaces, workspaceMembers } from '../db/schema';
 import { and, eq, inArray, ne } from 'drizzle-orm';
-import { AuthRequest } from "../middleware/auth.middleware";
+import { AuthRequest } from '../middleware/auth.middleware';
 import {
     ok,
     badRequest,
@@ -16,7 +16,7 @@ import { validateMinLength, validateRequiredFields } from '../utils/fieldValidat
 const excludePassword = (user: any) => {
     const { passwordHash, ...userWithoutPassword } = user;
     return userWithoutPassword;
-}
+};
 
 export const getCurrentUser = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -29,7 +29,7 @@ export const getCurrentUser = async (req: AuthRequest, res: Response): Promise<v
         const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
 
         if (!user) {
-            notFound(res, "User not found");
+            notFound(res, 'User not found');
             return;
         }
 
@@ -37,14 +37,11 @@ export const getCurrentUser = async (req: AuthRequest, res: Response): Promise<v
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
 
 export const updateProfile = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['name']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['name']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -80,14 +77,14 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
 
 export const updatePassword = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['oldPassword', 'newPassword']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, [
+            'oldPassword',
+            'newPassword',
+        ]);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -102,7 +99,7 @@ export const updatePassword = async (req: AuthRequest, res: Response): Promise<v
 
         const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
         if (!user) {
-            notFound(res, "User not found");
+            notFound(res, 'User not found');
             return;
         }
 
@@ -120,22 +117,20 @@ export const updatePassword = async (req: AuthRequest, res: Response): Promise<v
 
         const isMatch = await bcrypt.compare(oldPassword, user.passwordHash);
         if (!isMatch) {
-            badRequest(res, "Invalid current password");
+            badRequest(res, 'Invalid current password');
             return;
         }
 
         const saltRounds = 10;
         const newHash = await bcrypt.hash(newPassword, saltRounds);
 
-        await db.update(users).set({ passwordHash: newHash }).where(eq(users.id, userId))
+        await db.update(users).set({ passwordHash: newHash }).where(eq(users.id, userId));
 
-        ok(res, {
-            message: "Password updated successfully"
-        });
+        ok(res, { message: 'Password updated successfully' });
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
 
 export const deleteAccount = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -192,7 +187,9 @@ export const deleteAccount = async (req: AuthRequest, res: Response): Promise<vo
                 }
 
                 await tx.delete(projects).where(inArray(projects.workspaceId, ownedWorkspaceIds));
-                await tx.delete(workspaceMembers).where(inArray(workspaceMembers.workspaceId, ownedWorkspaceIds));
+                await tx
+                    .delete(workspaceMembers)
+                    .where(inArray(workspaceMembers.workspaceId, ownedWorkspaceIds));
                 await tx.delete(workspaces).where(inArray(workspaces.id, ownedWorkspaceIds));
             }
 
@@ -203,13 +200,11 @@ export const deleteAccount = async (req: AuthRequest, res: Response): Promise<vo
 
         res.clearCookie('token');
 
-        ok(res, {
-            message: 'Account deleted successfully'
-        });
+        ok(res, { message: 'Account deleted successfully' });
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
 
 const selectMemberTasks = async (
     workspaceId: number,
@@ -244,12 +239,7 @@ const selectMemberTasks = async (
             .from(tasks)
             .innerJoin(projects, eq(tasks.projectId, projects.id))
             .leftJoin(users, eq(tasks.assigneeId, users.id))
-            .where(
-                and(
-                    eq(tasks.workspaceId, workspaceId),
-                    eq(tasks.assigneeId, targetUserId)
-                )
-            );
+            .where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.assigneeId, targetUserId)));
     }
 
     return db
@@ -257,12 +247,7 @@ const selectMemberTasks = async (
         .from(tasks)
         .innerJoin(projects, eq(tasks.projectId, projects.id))
         .leftJoin(users, eq(tasks.assigneeId, users.id))
-        .where(
-            and(
-                eq(tasks.workspaceId, workspaceId),
-                eq(tasks.createdById, targetUserId)
-            )
-        );
+        .where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.createdById, targetUserId)));
 };
 
 export const getUserTasks = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -312,7 +297,7 @@ export const getUserTasks = async (req: AuthRequest, res: Response): Promise<voi
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
 
 export const getWorkspaceMemberTasks = async (req: AuthRequest, res: Response): Promise<void> => {
     try {

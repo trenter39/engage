@@ -66,7 +66,9 @@ export const useProjectTasks = (projectId: number) => {
                 projectKeyPrefix: updatedTask.projectKeyPrefix || project?.keyPrefix,
             };
 
-            setTasks((prev) => prev.map((task) => (task.id === enrichedTask.id ? enrichedTask : task)));
+            setTasks((prev) =>
+                prev.map((task) => (task.id === enrichedTask.id ? enrichedTask : task))
+            );
         },
         [project?.keyPrefix]
     );
@@ -81,7 +83,11 @@ export const useProjectTasks = (projectId: number) => {
             const { destination, source, draggableId } = result;
 
             if (!destination) return;
-            if (destination.droppableId === source.droppableId && destination.index === source.index) return;
+            if (
+                destination.droppableId === source.droppableId &&
+                destination.index === source.index
+            )
+                return;
 
             const taskId = parseInt(draggableId);
             const updatePayload: Partial<Task> = {};

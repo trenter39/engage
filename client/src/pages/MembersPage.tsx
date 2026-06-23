@@ -2,9 +2,30 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Briefcase, ChevronRight, MoreHorizontal, Search, UserRoundPlus, UserRoundX, UsersRound, ShieldCheck, ShieldOff, ArrowRightLeft, DoorOpen, CircleDotDashed } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    Briefcase,
+    ChevronRight,
+    MoreHorizontal,
+    Search,
+    UserRoundPlus,
+    UserRoundX,
+    UsersRound,
+    ShieldCheck,
+    ShieldOff,
+    ArrowRightLeft,
+    DoorOpen,
+    CircleDotDashed,
+} from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { InviteMemberModal, RemoveMemberModal, GrantRevokeAdminModal, TransferOwnershipModal, LeaveWorkspaceModal } from '../components/modals/workspace';
+import {
+    InviteMemberModal,
+    RemoveMemberModal,
+    GrantRevokeAdminModal,
+    TransferOwnershipModal,
+    LeaveWorkspaceModal,
+} from '../components/modals/workspace';
 import { type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
 import { formatMonthDay } from '../utils/dateHelpers';
 
@@ -27,7 +48,7 @@ const sortValue = (member: WorkspaceMember, key: SortKey): string => {
     }
 
     if (key in member) {
-        const val = member[key as keyof WorkspaceMember]
+        const val = member[key as keyof WorkspaceMember];
         return val !== undefined && val !== null ? String(val) : '';
     }
 
@@ -37,12 +58,14 @@ const sortValue = (member: WorkspaceMember, key: SortKey): string => {
 const getMemberInitials = (name: string | null | undefined): string => {
     if (!name) return 'U';
 
-    return name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part: string) => part[0]?.toUpperCase())
-        .join('') || 'U';
+    return (
+        name
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part: string) => part[0]?.toUpperCase())
+            .join('') || 'U'
+    );
 };
 
 type SortHeaderProps = {
@@ -56,7 +79,16 @@ type SortHeaderProps = {
     onClick: (key: SortKey) => void;
 };
 
-const SortHeader = ({ label, columnKey, alignRight = false, sortKey, sortDirection, hoveredHeaderKey, onHover, onClick }: SortHeaderProps) => {
+const SortHeader = ({
+    label,
+    columnKey,
+    alignRight = false,
+    sortKey,
+    sortDirection,
+    hoveredHeaderKey,
+    onHover,
+    onClick,
+}: SortHeaderProps) => {
     const renderSortIcon = () => {
         if (sortKey !== columnKey) {
             return <ArrowDown size={14} className="text-gray-400" />;
@@ -75,7 +107,8 @@ const SortHeader = ({ label, columnKey, alignRight = false, sortKey, sortDirecti
             onMouseEnter={() => onHover(columnKey)}
             onMouseLeave={() => onHover(null)}
             onClick={() => onClick(columnKey)}
-            className={`inline-flex items-center gap-1.5 font-medium text-left hover:text-black hover:cursor-pointer ${alignRight ? 'justify-end' : ''}`}>
+            className={`inline-flex items-center gap-1.5 font-medium text-left hover:text-black hover:cursor-pointer ${alignRight ? 'justify-end' : ''}`}
+        >
             <span>{label}</span>
             {(hoveredHeaderKey === columnKey || sortKey === columnKey) && renderSortIcon()}
         </button>
@@ -191,7 +224,7 @@ export const MembersPage = () => {
         if (!workspaceId || !adminTargetMember || !adminAction) return;
         const nextRole: WorkspaceMemberRole = adminAction === 'grant' ? 'admin' : 'member';
         await api.patch(`/workspaces/${workspaceId}/members/${adminTargetMember.id}/role`, {
-            role: nextRole
+            role: nextRole,
         });
         setMembers((current) =>
             current.map((m) => (m.id === adminTargetMember.id ? { ...m, role: nextRole } : m))
@@ -201,7 +234,7 @@ export const MembersPage = () => {
     const handleTransferConfirm = async () => {
         if (!workspaceId || !transferTargetMember) return;
         await api.post(`/workspaces/${workspaceId}/transfer-ownership`, {
-            newOwnerUserId: transferTargetMember.id
+            newOwnerUserId: transferTargetMember.id,
         });
         const response = await api.get(`/workspaces/${workspaceId}/members`);
         setMembers(response.data?.users ?? []);
@@ -228,7 +261,8 @@ export const MembersPage = () => {
         navigate('/');
     };
 
-    const membersGridColumns = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_30px] md:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1fr)_30px] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.9fr)_30px]';
+    const membersGridColumns =
+        'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_30px] md:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1fr)_30px] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.9fr)_30px]';
 
     return (
         <div className="flex h-full flex-col bg-white">
@@ -251,14 +285,18 @@ export const MembersPage = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsInviteModalOpen(true)}
-                                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-black hover:bg-gray-50 hover:cursor-pointer transition-colors">
+                                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-black hover:bg-gray-50 hover:cursor-pointer transition-colors"
+                            >
                                 <UserRoundPlus size={15} />
                                 Invite members
                             </button>
                         </div>
 
                         <div className="relative w-full lg:max-w-sm">
-                            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                            <Search
+                                size={15}
+                                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                            />
                             <input
                                 type="text"
                                 value={searchTerm}
@@ -272,7 +310,9 @@ export const MembersPage = () => {
                     <div className="overflow-hidden rounded-lg bg-white">
                         <div className="overflow-x-auto min-h-150">
                             <div className="min-w-full text-sm">
-                                <div className={`grid items-center gap-0 border border-gray-200 rounded-lg px-3 py-2 lg:px-6 lg:py-3 text-[#5B5B5B] ${membersGridColumns}`}>
+                                <div
+                                    className={`grid items-center gap-0 border border-gray-200 rounded-lg px-3 py-2 lg:px-6 lg:py-3 text-[#5B5B5B] ${membersGridColumns}`}
+                                >
                                     <div>
                                         <SortHeader
                                             label="Name"
@@ -314,52 +354,76 @@ export const MembersPage = () => {
                                             sortDirection={sortDirection}
                                             hoveredHeaderKey={hoveredHeaderKey}
                                             onHover={setHoveredHeaderKey}
-                                            onClick={toggleSort} 
+                                            onClick={toggleSort}
                                         />
                                     </div>
                                 </div>
 
                                 <div className="border border-gray-200 rounded-lg mt-2.5">
                                     {visibleMembers.length === 0 ? (
-                                        <div className="px-4 py-12 text-center text-gray-400">No members found</div>
+                                        <div className="px-4 py-12 text-center text-gray-400">
+                                            No members found
+                                        </div>
                                     ) : (
                                         visibleMembers.map((member) => {
                                             const isCurrentUser = member.id === currentUserId;
-                                            const isOwnerMember = member.role === 'owner' || member.isOwner;
-                                            const canManageTargetMember = canManageMembers && !isOwnerMember && !isCurrentUser;
-                                            const canTransferOwnership = currentMember?.role === 'owner' && !isOwnerMember && !isCurrentUser;
+                                            const isOwnerMember =
+                                                member.role === 'owner' || member.isOwner;
+                                            const canManageTargetMember =
+                                                canManageMembers &&
+                                                !isOwnerMember &&
+                                                !isCurrentUser;
+                                            const canTransferOwnership =
+                                                currentMember?.role === 'owner' &&
+                                                !isOwnerMember &&
+                                                !isCurrentUser;
                                             const initials = getMemberInitials(member.name);
 
                                             return (
                                                 <div
                                                     key={member.id}
-                                                    className={`group grid items-center gap-0 border-b border-gray-100 px-3 py-2 lg:px-6 lg:py-4 ${membersGridColumns}`}>
+                                                    className={`group grid items-center gap-0 border-b border-gray-100 px-3 py-2 lg:px-6 lg:py-4 ${membersGridColumns}`}
+                                                >
                                                     <div className="flex min-w-0 items-center gap-3">
                                                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[13px] font-semibold text-gray-800">
                                                             {initials}
                                                         </div>
                                                         <div className="min-w-0 font-semibold text-black">
-                                                            <span className="block truncate">{member.name}</span>
+                                                            <span className="block truncate">
+                                                                {member.name}
+                                                            </span>
                                                         </div>
                                                     </div>
                                                     <div className="hidden md:block min-w-0 text-gray-600">
-                                                        <span className="block truncate">{member.email}</span>
+                                                        <span className="block truncate">
+                                                            {member.email}
+                                                        </span>
                                                     </div>
                                                     <div>
-                                                        <span className="text-sm font-medium text-black">{roleLabelMap[member.role]}</span>
+                                                        <span className="text-sm font-medium text-black">
+                                                            {roleLabelMap[member.role]}
+                                                        </span>
                                                     </div>
                                                     <div className="hidden lg:block min-w-0 text-gray-600">
-                                                        <span className="block">{formatMonthDay(member.joinedAt ?? '')}</span>
+                                                        <span className="block">
+                                                            {formatMonthDay(member.joinedAt ?? '')}
+                                                        </span>
                                                     </div>
                                                     <div className="text-right">
                                                         <DropdownMenu.Root
                                                             open={openMemberMenuId === member.id}
-                                                            onOpenChange={(open) => setOpenMemberMenuId(open ? member.id : null)}>
+                                                            onOpenChange={(open) =>
+                                                                setOpenMemberMenuId(
+                                                                    open ? member.id : null
+                                                                )
+                                                            }
+                                                        >
                                                             <DropdownMenu.Trigger asChild>
                                                                 <button
                                                                     type="button"
                                                                     className="inline-flex items-center rounded p-1 text-gray-500 opacity-100 transition hover:cursor-pointer hover:bg-gray-100 hover:text-black md:opacity-0 md:group-hover:opacity-100 data-[state=open]:opacity-100"
-                                                                    aria-label={`Member actions for ${member.name}`}>
+                                                                    aria-label={`Member actions for ${member.name}`}
+                                                                >
                                                                     <MoreHorizontal size={16} />
                                                                 </button>
                                                             </DropdownMenu.Trigger>
@@ -368,66 +432,120 @@ export const MembersPage = () => {
                                                                 <DropdownMenu.Content
                                                                     align="end"
                                                                     sideOffset={6}
-                                                                    className="z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                                                                    className="z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+                                                                >
                                                                     <DropdownMenu.Item
-                                                                        onSelect={() => navigate(`/workspace/${workspaceId}/members/${member.id}/tasks`)}
-                                                                        className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                        <CircleDotDashed size={14} />
+                                                                        onSelect={() =>
+                                                                            navigate(
+                                                                                `/workspace/${workspaceId}/members/${member.id}/tasks`
+                                                                            )
+                                                                        }
+                                                                        className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50"
+                                                                    >
+                                                                        <CircleDotDashed
+                                                                            size={14}
+                                                                        />
                                                                         View tasks
                                                                     </DropdownMenu.Item>
 
-                                                                    {(isCurrentUser || canManageTargetMember) && (
+                                                                    {(isCurrentUser ||
+                                                                        canManageTargetMember) && (
                                                                         <DropdownMenu.Separator className="my-1 h-px bg-gray-200" />
                                                                     )}
 
                                                                     {isCurrentUser && (
                                                                         <DropdownMenu.Item
-                                                                            onSelect={() => handleLeaveWorkspace()}
-                                                                            className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
+                                                                            onSelect={() =>
+                                                                                handleLeaveWorkspace()
+                                                                            }
+                                                                            className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50"
+                                                                        >
                                                                             <DoorOpen size={14} />
                                                                             Leave workspace
                                                                         </DropdownMenu.Item>
                                                                     )}
 
-                                                                    {!isCurrentUser && canManageTargetMember && (
-                                                                        <>
-                                                                            {currentMember?.role === 'owner' && (
-                                                                                <>
-                                                                                    {member.role !== 'admin' ? (
-                                                                                        <DropdownMenu.Item
-                                                                                            onSelect={() => handleOpenAdminModal(member, 'grant')}
-                                                                                            className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                                            <ShieldCheck size={14} />
-                                                                                            Make admin
-                                                                                        </DropdownMenu.Item>
-                                                                                    ) : (
-                                                                                        <DropdownMenu.Item
-                                                                                            onSelect={() => handleOpenAdminModal(member, 'revoke')}
-                                                                                            className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                                            <ShieldOff size={14} />
-                                                                                            Revoke admin
-                                                                                        </DropdownMenu.Item>
-                                                                                    )}
-                                                                                </>
-                                                                            )}
+                                                                    {!isCurrentUser &&
+                                                                        canManageTargetMember && (
+                                                                            <>
+                                                                                {currentMember?.role ===
+                                                                                    'owner' && (
+                                                                                    <>
+                                                                                        {member.role !==
+                                                                                        'admin' ? (
+                                                                                            <DropdownMenu.Item
+                                                                                                onSelect={() =>
+                                                                                                    handleOpenAdminModal(
+                                                                                                        member,
+                                                                                                        'grant'
+                                                                                                    )
+                                                                                                }
+                                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50"
+                                                                                            >
+                                                                                                <ShieldCheck
+                                                                                                    size={
+                                                                                                        14
+                                                                                                    }
+                                                                                                />
+                                                                                                Make
+                                                                                                admin
+                                                                                            </DropdownMenu.Item>
+                                                                                        ) : (
+                                                                                            <DropdownMenu.Item
+                                                                                                onSelect={() =>
+                                                                                                    handleOpenAdminModal(
+                                                                                                        member,
+                                                                                                        'revoke'
+                                                                                                    )
+                                                                                                }
+                                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50"
+                                                                                            >
+                                                                                                <ShieldOff
+                                                                                                    size={
+                                                                                                        14
+                                                                                                    }
+                                                                                                />
+                                                                                                Revoke
+                                                                                                admin
+                                                                                            </DropdownMenu.Item>
+                                                                                        )}
+                                                                                    </>
+                                                                                )}
 
-                                                                            {canTransferOwnership && (
+                                                                                {canTransferOwnership && (
+                                                                                    <DropdownMenu.Item
+                                                                                        onSelect={() =>
+                                                                                            handleOpenTransferModal(
+                                                                                                member
+                                                                                            )
+                                                                                        }
+                                                                                        className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50"
+                                                                                    >
+                                                                                        <ArrowRightLeft
+                                                                                            size={
+                                                                                                14
+                                                                                            }
+                                                                                        />
+                                                                                        Transfer
+                                                                                        ownership
+                                                                                    </DropdownMenu.Item>
+                                                                                )}
+
                                                                                 <DropdownMenu.Item
-                                                                                    onSelect={() => handleOpenTransferModal(member)}
-                                                                                    className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
-                                                                                    <ArrowRightLeft size={14} />
-                                                                                    Transfer ownership
+                                                                                    onSelect={() =>
+                                                                                        handleOpenRemoveMemberModal(
+                                                                                            member
+                                                                                        )
+                                                                                    }
+                                                                                    className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50"
+                                                                                >
+                                                                                    <UserRoundX
+                                                                                        size={14}
+                                                                                    />
+                                                                                    Remove member
                                                                                 </DropdownMenu.Item>
-                                                                            )}
-
-                                                                            <DropdownMenu.Item
-                                                                                onSelect={() => handleOpenRemoveMemberModal(member)}
-                                                                                className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 outline-none hover:cursor-pointer focus:bg-red-50">
-                                                                                <UserRoundX size={14} />
-                                                                                Remove member
-                                                                            </DropdownMenu.Item>
-                                                                        </>
-                                                                    )}
+                                                                            </>
+                                                                        )}
                                                                 </DropdownMenu.Content>
                                                             </DropdownMenu.Portal>
                                                         </DropdownMenu.Root>
@@ -462,7 +580,11 @@ export const MembersPage = () => {
                 memberName={adminTargetMember?.name ?? ''}
                 workspaceName={workspaceName}
                 action={adminAction ?? 'grant'}
-                onClose={() => { setIsAdminModalOpen(false); setAdminTargetMember(null); setAdminAction(null); }}
+                onClose={() => {
+                    setIsAdminModalOpen(false);
+                    setAdminTargetMember(null);
+                    setAdminAction(null);
+                }}
                 onConfirm={handleAdminChangeConfirm}
             />
 
@@ -470,7 +592,10 @@ export const MembersPage = () => {
                 isOpen={isTransferModalOpen}
                 memberName={transferTargetMember?.name ?? ''}
                 workspaceName={workspaceName}
-                onClose={() => { setIsTransferModalOpen(false); setTransferTargetMember(null); }}
+                onClose={() => {
+                    setIsTransferModalOpen(false);
+                    setTransferTargetMember(null);
+                }}
                 onConfirm={handleTransferConfirm}
             />
 
@@ -483,4 +608,3 @@ export const MembersPage = () => {
         </div>
     );
 };
-

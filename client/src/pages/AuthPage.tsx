@@ -69,7 +69,6 @@ export const AuthPage = () => {
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] font-sans">
             <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125 transition-all duration-300">
-
                 {/* Header Section */}
                 <div className="text-center mb-8">
                     <h1 className="text-[24px] font-semibold text-black mb-3">
@@ -119,7 +118,8 @@ export const AuthPage = () => {
                     <div className="pt-2">
                         <button
                             type="submit"
-                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer transition-colors">
+                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer transition-colors"
+                        >
                             Continue
                         </button>
                     </div>
@@ -128,7 +128,7 @@ export const AuthPage = () => {
                 {/* Footer Section */}
                 <div className="mt-6 text-center text-[16px]">
                     <span className="text-gray-500">
-                        {isLogin ? "Don't have an account?" : "Already have an account?"}
+                        {isLogin ? "Don't have an account?" : 'Already have an account?'}
                     </span>
                     <button
                         type="button"
@@ -138,11 +138,12 @@ export const AuthPage = () => {
                             setEmail('');
                             setPassword('');
                         }}
-                        className="ml-1.5 text-gray-700 underline underline-offset-2 hover:text-black hover:cursor-pointer transition-colors">
+                        className="ml-1.5 text-gray-700 underline underline-offset-2 hover:text-black hover:cursor-pointer transition-colors"
+                    >
                         {isLogin ? 'Sign up' : 'Sign in'}
                     </button>
                 </div>
             </div>
         </div>
-    )
-}
+    );
+};

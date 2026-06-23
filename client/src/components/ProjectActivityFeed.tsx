@@ -23,7 +23,11 @@ const getInitials = (name: string | null): string => {
     if (!name) return '?';
     const parts = name.split(' ').filter(Boolean);
     if (parts.length === 0) return '?';
-    return parts.map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+    return parts
+        .map((p) => p[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
 };
 
 const formatDueDateLabel = (date: string | null): string => {
@@ -40,13 +44,20 @@ const formatDueDateLabel = (date: string | null): string => {
     }
 };
 
-const getMemberName = (memberId: string | null, members: Array<{ id: number; name: string }>): string => {
+const getMemberName = (
+    memberId: string | null,
+    members: Array<{ id: number; name: string }>
+): string => {
     if (!memberId || memberId === 'null') return 'Unassigned';
     const member = members.find((m) => m.id === Number(memberId));
     return member?.name || `User #${memberId}`;
 };
 
-const formatChangeValue = (field: string, value: string | null, members: Array<{ id: number; name: string }> = []): string => {
+const formatChangeValue = (
+    field: string,
+    value: string | null,
+    members: Array<{ id: number; name: string }> = []
+): string => {
     if (!value) return 'None';
 
     if (field === 'status') {
@@ -68,7 +79,10 @@ const formatChangeValue = (field: string, value: string | null, members: Array<{
     return value;
 };
 
-const formatEventMessage = (event: TaskEvent, members: Array<{ id: number; name: string }> = []): string => {
+const formatEventMessage = (
+    event: TaskEvent,
+    members: Array<{ id: number; name: string }> = []
+): string => {
     const change = event.changes[0] ?? null;
 
     if (event.eventType === 'task_created') {
@@ -232,7 +246,9 @@ export const ProjectActivityFeed = ({
         const getCalendarDayDiff = (later: Date, earlier: Date) => {
             const laterStart = getLocalStartOfDay(later);
             const earlierStart = getLocalStartOfDay(earlier);
-            return Math.round((laterStart.getTime() - earlierStart.getTime()) / (1000 * 60 * 60 * 24));
+            return Math.round(
+                (laterStart.getTime() - earlierStart.getTime()) / (1000 * 60 * 60 * 24)
+            );
         };
 
         const getGroupLabel = (isoDate: string) => {
@@ -258,7 +274,10 @@ export const ProjectActivityFeed = ({
             groupsMap.set(label, arr);
         }
 
-        const groups: ActivityGroup[] = Array.from(groupsMap.entries()).map(([label, items]) => ({ label, items }));
+        const groups: ActivityGroup[] = Array.from(groupsMap.entries()).map(([label, items]) => ({
+            label,
+            items,
+        }));
 
         groups.sort((a, b) => {
             const aTime = new Date(a.items[0].data.createdAt).getTime();
@@ -276,14 +295,18 @@ export const ProjectActivityFeed = ({
             return (
                 <div className="flex h-full items-start justify-center pt-24">
                     <div className="w-full max-w-md p-6 text-center">
-                        <h3 className="mb-2 text-lg font-medium">Activity starts with your first task</h3>
+                        <h3 className="mb-2 text-lg font-medium">
+                            Activity starts with your first task
+                        </h3>
                         <p className="text-sm">
-                            Create a task to kick off collaboration. Once work begins, updates will appear here in your project activity timeline.
+                            Create a task to kick off collaboration. Once work begins, updates will
+                            appear here in your project activity timeline.
                         </p>
                         <button
                             type="button"
                             onClick={onCreateTaskClick}
-                            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white transition-colors hover:cursor-pointer hover:bg-gray-800">
+                            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white transition-colors hover:cursor-pointer hover:bg-gray-800"
+                        >
                             <span>+ Add new task</span>
                         </button>
                     </div>
@@ -314,15 +337,16 @@ export const ProjectActivityFeed = ({
                     };
 
                     return (
-                        <div key={group.label} className='mb-2'>
+                        <div key={group.label} className="mb-2">
                             <button
                                 onClick={toggleCollapse}
                                 className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 font-semibold hover:bg-gray-50 rounded transition-colors w-full"
                             >
                                 <ChevronDown
                                     size={16}
-                                    className={`text-gray-400 transition-transform ${isCollapsed ? '-rotate-90' : ''
-                                        }`}
+                                    className={`text-gray-400 transition-transform ${
+                                        isCollapsed ? '-rotate-90' : ''
+                                    }`}
                                 />
                                 {group.label}
                             </button>
@@ -340,21 +364,33 @@ export const ProjectActivityFeed = ({
                                                 <div
                                                     key={`event-${event.id}`}
                                                     className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors"
-                                                    onClick={() => navigate(
-                                                        `/workspace/${workspaceId}/project/${projectId}/task/${event.taskId}`
-                                                    )}
+                                                    onClick={() =>
+                                                        navigate(
+                                                            `/workspace/${workspaceId}/project/${projectId}/task/${event.taskId}`
+                                                        )
+                                                    }
                                                 >
                                                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-700">
                                                         {initials}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <p className="text-sm leading-5 text-gray-600">
-                                                            <span className="font-semibold text-gray-900">{actorName}</span> {message}{' • '}
-                                                            <span className="text-gray-400 text-xs">{timestamp}</span>
+                                                            <span className="font-semibold text-gray-900">
+                                                                {actorName}
+                                                            </span>{' '}
+                                                            {message}
+                                                            {' • '}
+                                                            <span className="text-gray-400 text-xs">
+                                                                {timestamp}
+                                                            </span>
                                                         </p>
                                                         <p className="flex items-center gap-2 text-xs mt-1">
-                                                            <span className='font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded'>{event.taskKey}</span>
-                                                            <span className='font-semibold text-sm text-black line-clamp-2'>{event.taskTitle}</span>
+                                                            <span className="font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded">
+                                                                {event.taskKey}
+                                                            </span>
+                                                            <span className="font-semibold text-sm text-black line-clamp-2">
+                                                                {event.taskTitle}
+                                                            </span>
                                                         </p>
                                                     </div>
                                                 </div>
@@ -370,24 +406,35 @@ export const ProjectActivityFeed = ({
                                             <div
                                                 key={`comment-${comment.id}`}
                                                 className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors"
-                                                onClick={() => navigate(
-                                                    `/workspace/${workspaceId}/project/${projectId}/task/${comment.taskId}`
-                                                )}
+                                                onClick={() =>
+                                                    navigate(
+                                                        `/workspace/${workspaceId}/project/${projectId}/task/${comment.taskId}`
+                                                    )
+                                                }
                                             >
                                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-700">
                                                     {initials}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="text-sm leading-5 text-gray-600">
-                                                        <span className="font-semibold text-gray-900">{userName}</span> commented{' • '}
-                                                        <span className="text-gray-400 text-xs">{timestamp}</span>
+                                                        <span className="font-semibold text-gray-900">
+                                                            {userName}
+                                                        </span>{' '}
+                                                        commented{' • '}
+                                                        <span className="text-gray-400 text-xs">
+                                                            {timestamp}
+                                                        </span>
                                                     </p>
                                                     <p className="text-sm text-gray-700 mt-1 truncate">
                                                         {comment.message}
                                                     </p>
                                                     <p className="flex items-center gap-2 text-xs text-gray-400 mt-1">
-                                                        <span className='font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded'>{comment.taskKey}</span>
-                                                        <span className='font-semibold text-sm text-black line-clamp-2'>{comment.taskTitle}</span>
+                                                        <span className="font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded">
+                                                            {comment.taskKey}
+                                                        </span>
+                                                        <span className="font-semibold text-sm text-black line-clamp-2">
+                                                            {comment.taskTitle}
+                                                        </span>
                                                     </p>
                                                 </div>
                                             </div>

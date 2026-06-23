@@ -1,5 +1,13 @@
 import {
-    pgTable, serial, varchar, timestamp, integer, text, jsonb, uniqueIndex, pgEnum
+    pgTable,
+    serial,
+    varchar,
+    timestamp,
+    integer,
+    text,
+    jsonb,
+    uniqueIndex,
+    pgEnum,
 } from 'drizzle-orm/pg-core';
 
 export const eventTypeEnum = pgEnum('event_type', [
@@ -13,7 +21,7 @@ export const eventTypeEnum = pgEnum('event_type', [
     'status_changed',
     'due_date_changed',
     'field_updated',
-    'comment_added'
+    'comment_added',
 ]);
 
 export type ChangePayload = {
@@ -34,30 +42,46 @@ export const workspaces = pgTable('workspaces', {
     id: serial('id').primaryKey(),
     name: varchar('name', { length: 255 }).notNull(),
     description: varchar('description', { length: 255 }),
-    ownerId: integer('owner_id').references(() => users.id).notNull(),
+    ownerId: integer('owner_id')
+        .references(() => users.id)
+        .notNull(),
     inviteToken: varchar('invite_token', { length: 255 }).notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const workspaceMembers = pgTable('workspace_members', {
-    id: serial('id').primaryKey(),
-    workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
-    userId: integer('user_id').references(() => users.id).notNull(),
-    role: varchar('role', { length: 50 }).notNull().default('member'),
-    joinedAt: timestamp('joined_at', { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [
-    uniqueIndex('workspace_members_workspace_user_unique').on(table.workspaceId, table.userId),
-]);
+export const workspaceMembers = pgTable(
+    'workspace_members',
+    {
+        id: serial('id').primaryKey(),
+        workspaceId: integer('workspace_id')
+            .references(() => workspaces.id)
+            .notNull(),
+        userId: integer('user_id')
+            .references(() => users.id)
+            .notNull(),
+        role: varchar('role', { length: 50 }).notNull().default('member'),
+        joinedAt: timestamp('joined_at', { withTimezone: true }).defaultNow().notNull(),
+    },
+    (table) => [
+        uniqueIndex('workspace_members_workspace_user_unique').on(table.workspaceId, table.userId),
+    ]
+);
 
-export const projects = pgTable('projects', {
-    id: serial('id').primaryKey(),
-    name: varchar('name', { length: 255 }).notNull(),
-    workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    keyPrefix: varchar('key_prefix', { length: 4 }),
-}, (table) => [
-    uniqueIndex('projects_workspace_key_prefix_unique').on(table.workspaceId, table.keyPrefix),
-]);
+export const projects = pgTable(
+    'projects',
+    {
+        id: serial('id').primaryKey(),
+        name: varchar('name', { length: 255 }).notNull(),
+        workspaceId: integer('workspace_id')
+            .references(() => workspaces.id)
+            .notNull(),
+        createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+        keyPrefix: varchar('key_prefix', { length: 4 }),
+    },
+    (table) => [
+        uniqueIndex('projects_workspace_key_prefix_unique').on(table.workspaceId, table.keyPrefix),
+    ]
+);
 
 export const tasks = pgTable('tasks', {
     id: serial('id').primaryKey(),
@@ -69,8 +93,12 @@ export const tasks = pgTable('tasks', {
     completedById: integer('completed_by_id').references(() => users.id),
     createdById: integer('created_by_id').references(() => users.id),
     priority: varchar('priority', { length: 50 }),
-    projectId: integer('project_id').references(() => projects.id).notNull(),
-    workspaceId: integer('workspace_id').references(() => workspaces.id).notNull(),
+    projectId: integer('project_id')
+        .references(() => projects.id)
+        .notNull(),
+    workspaceId: integer('workspace_id')
+        .references(() => workspaces.id)
+        .notNull(),
     assigneeId: integer('assignee_id').references(() => users.id),
     dueDate: timestamp('due_date'),
     taskNumber: integer('task_number'),
@@ -80,8 +108,12 @@ export const tasks = pgTable('tasks', {
 
 export const taskEvents = pgTable('task_events', {
     id: serial('id').primaryKey(),
-    taskId: integer('task_id').references(() => tasks.id, { onDelete: 'cascade' }).notNull(),
-    actorId: integer('actor_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    taskId: integer('task_id')
+        .references(() => tasks.id, { onDelete: 'cascade' })
+        .notNull(),
+    actorId: integer('actor_id')
+        .references(() => users.id, { onDelete: 'cascade' })
+        .notNull(),
     commentId: integer('comment_id').references(() => comments.id, { onDelete: 'cascade' }),
     eventType: varchar('event_type', { length: 50 }).notNull(),
     changes: jsonb('changes').$type<ChangePayload[]>(),
@@ -91,8 +123,12 @@ export const taskEvents = pgTable('task_events', {
 
 export const comments = pgTable('comments', {
     id: serial('id').primaryKey(),
-    taskId: integer('task_id').references(() => tasks.id, { onDelete: 'cascade' }).notNull(),
-    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    taskId: integer('task_id')
+        .references(() => tasks.id, { onDelete: 'cascade' })
+        .notNull(),
+    userId: integer('user_id')
+        .references(() => users.id, { onDelete: 'cascade' })
+        .notNull(),
     message: text('message').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

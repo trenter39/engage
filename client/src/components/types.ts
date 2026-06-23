@@ -1,5 +1,11 @@
 import { type ReactNode } from 'react';
-import { type Project, type Task, type TaskPriority, type TaskStatus, type Workspace } from '../types/domain';
+import {
+    type Project,
+    type Task,
+    type TaskPriority,
+    type TaskStatus,
+    type Workspace,
+} from '../types/domain';
 import { type DropResult } from '@hello-pangea/dnd';
 import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection } from '../utils/taskView';
 import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';

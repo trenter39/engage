@@ -23,7 +23,7 @@ export const FirstWorkspacePage = () => {
         try {
             const response = await api.post('/workspaces/', {
                 name: workspaceName.trim(),
-                description: null
+                description: null,
             });
 
             const createdWorkspace = response.data.workspace ?? response.data;
@@ -50,9 +50,12 @@ export const FirstWorkspacePage = () => {
         <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] font-sans px-4">
             <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125 transition-all duration-300">
                 <div className="text-center mb-8">
-                    <h1 className="text-[24px] font-semibold text-black mb-3">Create your first workspace</h1>
+                    <h1 className="text-[24px] font-semibold text-black mb-3">
+                        Create your first workspace
+                    </h1>
                     <p className="text-[#5B5B5B] text-[16px] leading-relaxed max-w-95 mx-auto">
-                        Workspaces are top-level containers for your team's projects and tasks. Give it a name to get started.
+                        Workspaces are top-level containers for your team's projects and tasks. Give
+                        it a name to get started.
                     </p>
                 </div>
 
@@ -71,7 +74,8 @@ export const FirstWorkspacePage = () => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+                            className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        >
                             {isSubmitting ? 'Creating...' : 'Continue'}
                         </button>
                     </div>
@@ -82,7 +86,8 @@ export const FirstWorkspacePage = () => {
                     <button
                         type="button"
                         onClick={handleSignOut}
-                        className="text-gray-700 underline underline-offset-2 hover:text-black hover:cursor-pointer transition-colors">
+                        className="text-gray-700 underline underline-offset-2 hover:text-black hover:cursor-pointer transition-colors"
+                    >
                         Sign out
                     </button>
                 </div>

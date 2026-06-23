@@ -4,16 +4,35 @@ import { isAxiosError } from 'axios';
 import { TASKS_UPDATED_EVENT } from '../../../constants/events';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Calendar, Check, CircleDashed, CircleUserRound, Loader2, X, CalendarX2 } from 'lucide-react';
+import {
+    Calendar,
+    Check,
+    CircleDashed,
+    CircleUserRound,
+    Loader2,
+    X,
+    CalendarX2,
+} from 'lucide-react';
 import { type TaskPriority, type TaskStatus } from '../../../types/domain';
 import { type CreateTaskModalProps } from '../../types';
 import { DatePickerModal } from './DatePickerModal';
 import { formatDateDisplay } from '../../../utils/dateHelpers';
-import { DUE_DATE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS, type WorkspaceAssigneeOption } from './taskModalOptions.ts';
+import {
+    DUE_DATE_OPTIONS,
+    PRIORITY_OPTIONS,
+    STATUS_OPTIONS,
+    type WorkspaceAssigneeOption,
+} from './taskModalOptions.ts';
 
 export const CreateTaskModal = ({
-    isOpen, projectId, workspaceId, initialStatus, initialPriority, initialAssigneeId = null,
-    onClose, onCreated,
+    isOpen,
+    projectId,
+    workspaceId,
+    initialStatus,
+    initialPriority,
+    initialAssigneeId = null,
+    onClose,
+    onCreated,
 }: CreateTaskModalProps) => {
     const resolvedInitialPriority: TaskPriority = initialPriority ?? 'none';
 
@@ -57,7 +76,9 @@ export const CreateTaskModal = ({
         const fetchAssignees = async () => {
             setIsAssigneesLoading(true);
             try {
-                const response = await api.get<{ users?: WorkspaceAssigneeOption[] }>(`/workspaces/${workspaceId}/members?view=assignee`);
+                const response = await api.get<{ users?: WorkspaceAssigneeOption[] }>(
+                    `/workspaces/${workspaceId}/members?view=assignee`
+                );
                 if (!isActive) return;
                 setAssignees(response.data.users ?? []);
             } catch {
@@ -78,9 +99,12 @@ export const CreateTaskModal = ({
         };
     }, [isOpen, workspaceId]);
 
-    const statusOption = STATUS_OPTIONS.find((option) => option.value === status) ?? STATUS_OPTIONS[0];
-    const priorityOption = PRIORITY_OPTIONS.find((option) => option.value === priority) ?? PRIORITY_OPTIONS[0];
-    const selectedAssignee = assignees.find((assignee) => assignee.id === selectedAssigneeId) ?? null;
+    const statusOption =
+        STATUS_OPTIONS.find((option) => option.value === status) ?? STATUS_OPTIONS[0];
+    const priorityOption =
+        PRIORITY_OPTIONS.find((option) => option.value === priority) ?? PRIORITY_OPTIONS[0];
+    const selectedAssignee =
+        assignees.find((assignee) => assignee.id === selectedAssigneeId) ?? null;
     const selectedAssigneeLabel = selectedAssignee?.name ?? 'Unassigned';
     const selectedDueDateLabel = dueDate ? formatDateDisplay(dueDate) : 'Due date';
 
@@ -98,12 +122,12 @@ export const CreateTaskModal = ({
                 priority,
                 projectId,
                 assigneeId: selectedAssigneeId,
-                dueDate: dueDate || null
+                dueDate: dueDate || null,
             });
 
             const createdTask = {
                 ...response.data.task,
-                assigneeName: selectedAssignee?.name || null
+                assigneeName: selectedAssignee?.name || null,
             };
 
             onCreated(createdTask);
@@ -144,11 +168,11 @@ export const CreateTaskModal = ({
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4">
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="flex items-center gap-2 text-base font-semibold text-black">
                         <CircleDashed size={15} />
@@ -158,7 +182,8 @@ export const CreateTaskModal = ({
                         type="button"
                         onClick={resetAndClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close task modal">
+                        aria-label="Close task modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -196,13 +221,18 @@ export const CreateTaskModal = ({
                                         setIsAssigneeMenuOpen(false);
                                         setIsDueDateMenuOpen(false);
                                     }
-                                }}>
+                                }}
+                            >
                                 <DropdownMenu.Trigger asChild>
                                     <button
                                         type="button"
-                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50">
+                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
+                                    >
                                         <span className="flex items-center gap-2">
-                                            <statusOption.icon size={15} className="text-gray-500" />
+                                            <statusOption.icon
+                                                size={15}
+                                                className="text-gray-500"
+                                            />
                                             {statusOption.label}
                                         </span>
                                     </button>
@@ -213,7 +243,8 @@ export const CreateTaskModal = ({
                                         side="bottom"
                                         sideOffset={4}
                                         align="start"
-                                        className="z-60 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
+                                        className="z-60 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
+                                    >
                                         {STATUS_OPTIONS.map((option) => {
                                             const OptionIcon = option.icon;
                                             const isActive = option.value === status;
@@ -225,15 +256,21 @@ export const CreateTaskModal = ({
                                                         setstatus(option.value);
                                                         setIsStatusMenuOpen(false);
                                                     }}
-                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                                >
                                                     <span className="flex items-center gap-2.5 text-gray-800">
                                                         <OptionIcon
                                                             size={15}
-                                                            className='text-gray-400'
+                                                            className="text-gray-400"
                                                         />
                                                         {option.label}
                                                     </span>
-                                                    {isActive ? <Check size={15} className="text-gray-700" /> : null}
+                                                    {isActive ? (
+                                                        <Check
+                                                            size={15}
+                                                            className="text-gray-700"
+                                                        />
+                                                    ) : null}
                                                 </DropdownMenu.Item>
                                             );
                                         })}
@@ -250,13 +287,18 @@ export const CreateTaskModal = ({
                                         setIsAssigneeMenuOpen(false);
                                         setIsDueDateMenuOpen(false);
                                     }
-                                }}>
+                                }}
+                            >
                                 <DropdownMenu.Trigger asChild>
                                     <button
                                         type="button"
-                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50">
+                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
+                                    >
                                         <span className="flex items-center gap-2">
-                                            <priorityOption.icon size={15} className="text-gray-500" />
+                                            <priorityOption.icon
+                                                size={15}
+                                                className="text-gray-500"
+                                            />
                                             {priorityOption.label}
                                         </span>
                                     </button>
@@ -267,7 +309,8 @@ export const CreateTaskModal = ({
                                         side="bottom"
                                         sideOffset={4}
                                         align="start"
-                                        className="z-60 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
+                                        className="z-60 w-70 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
+                                    >
                                         {PRIORITY_OPTIONS.map((option) => {
                                             const isActive = option.value === priority;
                                             const OptionIcon = option.icon;
@@ -279,15 +322,21 @@ export const CreateTaskModal = ({
                                                         setPriority(option.value);
                                                         setIsPriorityMenuOpen(false);
                                                     }}
-                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                                >
                                                     <span className="flex items-center gap-2.5 text-gray-800">
                                                         <OptionIcon
                                                             size={15}
-                                                            className='text-gray-400'
+                                                            className="text-gray-400"
                                                         />
                                                         {option.label}
                                                     </span>
-                                                    {isActive ? <Check size={15} className="text-gray-700" /> : null}
+                                                    {isActive ? (
+                                                        <Check
+                                                            size={15}
+                                                            className="text-gray-700"
+                                                        />
+                                                    ) : null}
                                                 </DropdownMenu.Item>
                                             );
                                         })}
@@ -304,12 +353,14 @@ export const CreateTaskModal = ({
                                         setIsPriorityMenuOpen(false);
                                         setIsDueDateMenuOpen(false);
                                     }
-                                }}>
+                                }}
+                            >
                                 <DropdownMenu.Trigger asChild>
                                     <button
                                         type="button"
                                         disabled={!workspaceId || isAssigneesLoading}
-                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60">
+                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
                                         <span className="flex items-center gap-2">
                                             <CircleUserRound size={15} className="text-gray-500" />
                                             {selectedAssigneeLabel}
@@ -322,18 +373,25 @@ export const CreateTaskModal = ({
                                         side="bottom"
                                         sideOffset={4}
                                         align="start"
-                                        className="z-60 max-h-60 w-70 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
+                                        className="z-60 max-h-60 w-70 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
+                                    >
                                         <DropdownMenu.Item
                                             onSelect={() => {
                                                 setSelectedAssigneeId(null);
                                                 setIsAssigneeMenuOpen(false);
                                             }}
-                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                        >
                                             <span className="flex items-center gap-2.5 text-gray-800">
-                                                <CircleUserRound size={15} className="text-gray-400" />
+                                                <CircleUserRound
+                                                    size={15}
+                                                    className="text-gray-400"
+                                                />
                                                 Unassigned
                                             </span>
-                                            {selectedAssigneeId === null ? <Check size={15} className="text-gray-700" /> : null}
+                                            {selectedAssigneeId === null ? (
+                                                <Check size={15} className="text-gray-700" />
+                                            ) : null}
                                         </DropdownMenu.Item>
 
                                         {isAssigneesLoading ? (
@@ -342,7 +400,9 @@ export const CreateTaskModal = ({
                                                 Loading assignees...
                                             </div>
                                         ) : assignees.length === 0 ? (
-                                            <div className="px-4 py-3 text-sm text-gray-500">No workspace members found</div>
+                                            <div className="px-4 py-3 text-sm text-gray-500">
+                                                No workspace members found
+                                            </div>
                                         ) : (
                                             assignees.map((member) => {
                                                 const isActive = member.id === selectedAssigneeId;
@@ -354,12 +414,23 @@ export const CreateTaskModal = ({
                                                             setSelectedAssigneeId(member.id);
                                                             setIsAssigneeMenuOpen(false);
                                                         }}
-                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                        className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                                    >
                                                         <span className="flex min-w-0 items-center gap-2.5 text-gray-800">
-                                                            <CircleUserRound size={15} className="shrink-0 text-gray-400" />
-                                                            <span className="min-w-0 truncate">{member.name}</span>
+                                                            <CircleUserRound
+                                                                size={15}
+                                                                className="shrink-0 text-gray-400"
+                                                            />
+                                                            <span className="min-w-0 truncate">
+                                                                {member.name}
+                                                            </span>
                                                         </span>
-                                                        {isActive ? <Check size={15} className="text-gray-700" /> : null}
+                                                        {isActive ? (
+                                                            <Check
+                                                                size={15}
+                                                                className="text-gray-700"
+                                                            />
+                                                        ) : null}
                                                     </DropdownMenu.Item>
                                                 );
                                             })
@@ -377,11 +448,13 @@ export const CreateTaskModal = ({
                                         setIsPriorityMenuOpen(false);
                                         setIsAssigneeMenuOpen(false);
                                     }
-                                }}>
+                                }}
+                            >
                                 <DropdownMenu.Trigger asChild>
                                     <button
                                         type="button"
-                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50">
+                                        className="flex px-4 py-3 w-full items-center justify-between rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50"
+                                    >
                                         <span className="flex items-center gap-2">
                                             <Calendar size={15} className="text-gray-500" />
                                             {selectedDueDateLabel}
@@ -394,16 +467,21 @@ export const CreateTaskModal = ({
                                         side="bottom"
                                         sideOffset={4}
                                         align="start"
-                                        className="z-60 max-h-80 w-70 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]">
+                                        className="z-60 max-h-80 w-70 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-[0_16px_50px_rgba(15,23,42,0.14)]"
+                                    >
                                         {dueDate ? (
                                             <DropdownMenu.Item
                                                 onSelect={() => {
                                                     setDueDate('');
                                                     setIsDueDateMenuOpen(false);
                                                 }}
-                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                            >
                                                 <span className="flex items-center gap-2 text-gray-800">
-                                                    <CalendarX2 size={15} className="text-gray-500" />
+                                                    <CalendarX2
+                                                        size={15}
+                                                        className="text-gray-500"
+                                                    />
                                                     Remove due date
                                                 </span>
                                                 <span />
@@ -415,7 +493,8 @@ export const CreateTaskModal = ({
                                                 setIsDatePickerModalOpen(true);
                                                 setIsDueDateMenuOpen(false);
                                             }}
-                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                            className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                        >
                                             <span className="flex items-center gap-2 text-gray-800">
                                                 <Calendar size={15} className="text-gray-500" />
                                                 Custom...
@@ -432,10 +511,17 @@ export const CreateTaskModal = ({
                                                         setDueDate(dateData.dateString);
                                                         setIsDueDateMenuOpen(false);
                                                     }}
-                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100">
+                                                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
+                                                >
                                                     <span className="flex items-center justify-between gap-2 text-gray-800">
-                                                        <Calendar size={15} className="text-gray-500" />
-                                                        {option.label} • <span className="text-gray-500">{dateData.display}</span>
+                                                        <Calendar
+                                                            size={15}
+                                                            className="text-gray-500"
+                                                        />
+                                                        {option.label} •{' '}
+                                                        <span className="text-gray-500">
+                                                            {dateData.display}
+                                                        </span>
                                                     </span>
                                                 </DropdownMenu.Item>
                                             );
@@ -450,13 +536,15 @@ export const CreateTaskModal = ({
                         <button
                             type="button"
                             onClick={resetAndClose}
-                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting || !title.trim()}
-                            className="rounded-lg bg-black py-2 px-6 text-sm font-medium text-white transition-colors hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg bg-black py-2 px-6 text-sm font-medium text-white transition-colors hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             {isSubmitting ? 'Creating task...' : 'Create task'}
                         </button>
                     </div>
@@ -474,4 +562,4 @@ export const CreateTaskModal = ({
             </div>
         </div>
     );
-}
+};

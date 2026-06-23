@@ -6,7 +6,11 @@ import { type Task } from '../types/domain';
 
 export type TaskType = 'assigned' | 'created';
 
-export const useUserTasks = (workspaceId: number, taskType: TaskType, targetUserId?: number | null) => {
+export const useUserTasks = (
+    workspaceId: number,
+    taskType: TaskType,
+    targetUserId?: number | null
+) => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 

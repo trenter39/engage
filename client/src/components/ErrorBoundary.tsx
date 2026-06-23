@@ -33,9 +33,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 this.props.fallback || (
                     <div className="flex flex-col items-center justify-center p-8 bg-red-50 border border-red-200 rounded-lg">
                         <AlertCircle className="w-12 h-12 text-red-600 mb-4" />
-                        <h2 className="text-lg font-semibold text-red-900 mb-2">Something went wrong</h2>
+                        <h2 className="text-lg font-semibold text-red-900 mb-2">
+                            Something went wrong
+                        </h2>
                         <p className="text-red-700 text-sm text-center mb-4">
-                            {this.state.error?.message || 'An unexpected error occurred. Please try refreshing the page.'}
+                            {this.state.error?.message ||
+                                'An unexpected error occurred. Please try refreshing the page.'}
                         </p>
                         <button
                             onClick={() => window.location.reload()}

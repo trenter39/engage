@@ -13,11 +13,13 @@ const app: Express = express();
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors({
-    origin: CLIENT_URL,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    credentials: true,
-}));
+app.use(
+    cors({
+        origin: CLIENT_URL,
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+        credentials: true,
+    })
+);
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);

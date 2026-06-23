@@ -52,7 +52,8 @@ const startOfDay = (date: Date): Date => {
     return next;
 };
 
-const endOfDayIso = (dateString: string): string => new Date(`${dateString}T23:59:59.999`).toISOString();
+const endOfDayIso = (dateString: string): string =>
+    new Date(`${dateString}T23:59:59.999`).toISOString();
 
 const getStartOfWeekMonday = (date: Date): Date => {
     const next = startOfDay(date);
@@ -65,7 +66,7 @@ const getDateRangeForSelection = (
     timeframe: TimeframeValue,
     unit: UnitValue,
     customStart: string,
-    customEnd: string,
+    customEnd: string
 ): { start: string; end: string; groupBy: 'day' | 'week' | 'month' } | null => {
     const today = startOfDay(new Date());
     const todayString = getDateString(today);
@@ -86,7 +87,12 @@ const getDateRangeForSelection = (
     }
 
     if (unit === 'day') {
-        const day = timeframe === 'current' ? todayString : getDateString(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+        const day =
+            timeframe === 'current'
+                ? todayString
+                : getDateString(
+                      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+                  );
         return { start: day, end: day, groupBy: UNIT_TO_GROUP_BY[unit] };
     }
 
@@ -154,7 +160,7 @@ const getRangeSummary = (
     timeframe: TimeframeValue,
     unit: UnitValue,
     customStart: string,
-    customEnd: string,
+    customEnd: string
 ) => {
     const selectionRange = getDateRangeForSelection(timeframe, unit, customStart, customEnd);
 
@@ -171,21 +177,31 @@ const getRangeSummary = (
             return `Select from - ${formatDateShort(customEnd)}`;
         }
 
-        return selectionRange ? formatRangeLabel(selectionRange.start, selectionRange.end) : 'Select from and to dates';
+        return selectionRange
+            ? formatRangeLabel(selectionRange.start, selectionRange.end)
+            : 'Select from and to dates';
     }
 
-    return selectionRange ? formatRangeLabel(selectionRange.start, selectionRange.end) : 'No range selected';
+    return selectionRange
+        ? formatRangeLabel(selectionRange.start, selectionRange.end)
+        : 'No range selected';
 };
 
-const hasCustomDateRange = (timeframe: TimeframeValue, unit: UnitValue, customStart: string, customEnd: string) =>
+const hasCustomDateRange = (
+    timeframe: TimeframeValue,
+    unit: UnitValue,
+    customStart: string,
+    customEnd: string
+) =>
     timeframe !== DEFAULT_TIMEFRAME ||
     unit !== DEFAULT_UNIT ||
     customStart !== '' ||
     customEnd !== '';
 
-
-
-const calculateGroupByFromDateRange = (startStr: string, endStr: string): 'day' | 'week' | 'month' => {
+const calculateGroupByFromDateRange = (
+    startStr: string,
+    endStr: string
+): 'day' | 'week' | 'month' => {
     if (!startStr || !endStr) return 'day';
     const start = new Date(startStr);
     const end = new Date(endStr);
@@ -270,8 +286,15 @@ export const DashboardPage = () => {
 
     const metrics = data ?? loaderData?.metrics;
     const projects = metrics?.projects ?? [];
-    const throughputProjectIds = useMemo(() => projects.map((project) => project.projectId), [projects]);
-    const { tasks: throughputTasks, isLoading: isThroughputLoading, error: throughputError } = useWorkspaceThroughputTasks(throughputProjectIds);
+    const throughputProjectIds = useMemo(
+        () => projects.map((project) => project.projectId),
+        [projects]
+    );
+    const {
+        tasks: throughputTasks,
+        isLoading: isThroughputLoading,
+        error: throughputError,
+    } = useWorkspaceThroughputTasks(throughputProjectIds);
     const throughputDateRange = useMemo(() => {
         const rangeToUse = activeRange ?? defaultRange;
         return rangeToUse ? { start: rangeToUse.start, end: rangeToUse.end } : null;
@@ -284,7 +307,12 @@ export const DashboardPage = () => {
         navigate(`/workspace/${workspaceId}/tasks/${status}`);
     };
 
-    const statusCard = (title: string, value: string | number, tone: 'neutral' | 'warning', onClick: () => void) => (
+    const statusCard = (
+        title: string,
+        value: string | number,
+        tone: 'neutral' | 'warning',
+        onClick: () => void
+    ) => (
         <button
             type="button"
             onClick={onClick}
@@ -320,7 +348,9 @@ export const DashboardPage = () => {
             </div>
 
             <div className="flex-1 overflow-auto p-6">
-                {isLoading && !metrics && <div className="text-sm text-gray-500">Loading metrics…</div>}
+                {isLoading && !metrics && (
+                    <div className="text-sm text-gray-500">Loading metrics…</div>
+                )}
                 {error && <div className="text-sm text-red-500">{error}</div>}
 
                 {metrics && (
@@ -330,21 +360,38 @@ export const DashboardPage = () => {
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <BadgeAlert size={14} />
-                                        <span className="font-semibold text-black">Task status</span>
+                                        <span className="font-semibold text-black">
+                                            Task status
+                                        </span>
                                     </div>
-                                    <div className="mt-1 text-xs text-gray-500">Live counts for work that still needs attention</div>
+                                    <div className="mt-1 text-xs text-gray-500">
+                                        Live counts for work that still needs attention
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                {statusCard('Open tasks', metrics.summary.openTasks.toLocaleString(), 'neutral', () => openTaskStatusPage('open'))}
-                                {statusCard('Overdue tasks', metrics.summary.overdueTasks.toLocaleString(), 'warning', () => openTaskStatusPage('overdue'))}
+                                {statusCard(
+                                    'Open tasks',
+                                    metrics.summary.openTasks.toLocaleString(),
+                                    'neutral',
+                                    () => openTaskStatusPage('open')
+                                )}
+                                {statusCard(
+                                    'Overdue tasks',
+                                    metrics.summary.overdueTasks.toLocaleString(),
+                                    'warning',
+                                    () => openTaskStatusPage('overdue')
+                                )}
                             </div>
                         </section>
 
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600">
-                                <span className="font-semibold text-gray-900">{DATE_RANGE_LABELS[timeframe]}:</span> {currentRangeLabel}
+                                <span className="font-semibold text-gray-900">
+                                    {DATE_RANGE_LABELS[timeframe]}:
+                                </span>{' '}
+                                {currentRangeLabel}
                             </div>
 
                             <Popover.Root>
@@ -377,8 +424,12 @@ export const DashboardPage = () => {
                                         <div className="flex flex-col">
                                             <div className="flex items-center justify-between gap-4 px-4 py-3">
                                                 <div>
-                                                    <div className="text-sm font-semibold text-gray-900">Timeframe</div>
-                                                    <div className="text-xs text-gray-500">Choose the period to inspect</div>
+                                                    <div className="text-sm font-semibold text-gray-900">
+                                                        Timeframe
+                                                    </div>
+                                                    <div className="text-xs text-gray-500">
+                                                        Choose the period to inspect
+                                                    </div>
                                                 </div>
                                                 <DropdownMenu.Root>
                                                     <DropdownMenu.Trigger asChild>
@@ -386,7 +437,9 @@ export const DashboardPage = () => {
                                                             type="button"
                                                             className="inline-flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-black transition-colors hover:bg-gray-50 hover:cursor-pointer"
                                                         >
-                                                            <span>{TIMEFRAME_LABELS[timeframe]}</span>
+                                                            <span>
+                                                                {TIMEFRAME_LABELS[timeframe]}
+                                                            </span>
                                                             <ChevronDown size={14} />
                                                         </button>
                                                     </DropdownMenu.Trigger>
@@ -397,14 +450,29 @@ export const DashboardPage = () => {
                                                             sideOffset={6}
                                                             className="z-50 mt-1 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
                                                         >
-                                                            {(['current', 'last', 'custom'] as const).map((value) => (
+                                                            {(
+                                                                [
+                                                                    'current',
+                                                                    'last',
+                                                                    'custom',
+                                                                ] as const
+                                                            ).map((value) => (
                                                                 <DropdownMenu.Item
                                                                     key={value}
-                                                                    onSelect={() => setTimeframe(value)}
+                                                                    onSelect={() =>
+                                                                        setTimeframe(value)
+                                                                    }
                                                                     className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
                                                                 >
-                                                                    <span>{TIMEFRAME_LABELS[value]}</span>
-                                                                    {timeframe === value ? <Check size={14} className="text-black" /> : null}
+                                                                    <span>
+                                                                        {TIMEFRAME_LABELS[value]}
+                                                                    </span>
+                                                                    {timeframe === value ? (
+                                                                        <Check
+                                                                            size={14}
+                                                                            className="text-black"
+                                                                        />
+                                                                    ) : null}
                                                                 </DropdownMenu.Item>
                                                             ))}
                                                         </DropdownMenu.Content>
@@ -415,8 +483,12 @@ export const DashboardPage = () => {
                                             {timeframe !== 'custom' ? (
                                                 <div className="flex items-center justify-between gap-4 px-4 py-3">
                                                     <div>
-                                                        <div className="text-sm font-semibold text-gray-900">Unit</div>
-                                                        <div className="text-xs text-gray-500">Controls how the data is grouped</div>
+                                                        <div className="text-sm font-semibold text-gray-900">
+                                                            Unit
+                                                        </div>
+                                                        <div className="text-xs text-gray-500">
+                                                            Controls how the data is grouped
+                                                        </div>
                                                     </div>
                                                     <DropdownMenu.Root>
                                                         <DropdownMenu.Trigger asChild>
@@ -435,14 +507,30 @@ export const DashboardPage = () => {
                                                                 sideOffset={6}
                                                                 className="z-50 mt-1 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
                                                             >
-                                                                {(['day', 'week', 'month', 'year'] as const).map((value) => (
+                                                                {(
+                                                                    [
+                                                                        'day',
+                                                                        'week',
+                                                                        'month',
+                                                                        'year',
+                                                                    ] as const
+                                                                ).map((value) => (
                                                                     <DropdownMenu.Item
                                                                         key={value}
-                                                                        onSelect={() => setUnit(value)}
+                                                                        onSelect={() =>
+                                                                            setUnit(value)
+                                                                        }
                                                                         className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
                                                                     >
-                                                                        <span>{UNIT_LABELS[value]}</span>
-                                                                        {unit === value ? <Check size={14} className="text-black" /> : null}
+                                                                        <span>
+                                                                            {UNIT_LABELS[value]}
+                                                                        </span>
+                                                                        {unit === value ? (
+                                                                            <Check
+                                                                                size={14}
+                                                                                className="text-black"
+                                                                            />
+                                                                        ) : null}
                                                                     </DropdownMenu.Item>
                                                                 ))}
                                                             </DropdownMenu.Content>
@@ -453,27 +541,45 @@ export const DashboardPage = () => {
                                                 <div className="px-4 py-3">
                                                     <div className="mb-3 flex items-center justify-between gap-4">
                                                         <div>
-                                                            <div className="text-sm font-semibold text-gray-900">Custom dates</div>
-                                                            <div className="text-xs text-gray-500">Select a from and to date</div>
+                                                            <div className="text-sm font-semibold text-gray-900">
+                                                                Custom dates
+                                                            </div>
+                                                            <div className="text-xs text-gray-500">
+                                                                Select a from and to date
+                                                            </div>
                                                         </div>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <button
                                                             type="button"
-                                                            onClick={() => setDatePickerMode('from')}
+                                                            onClick={() =>
+                                                                setDatePickerMode('from')
+                                                            }
                                                             className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-left text-sm text-black transition-colors hover:bg-gray-50 hover:cursor-pointer"
                                                         >
-                                                            <span className="block text-xs uppercase tracking-wide text-gray-500">From</span>
-                                                            <span>{customStart ? formatDateShort(customStart) : 'Select date'}</span>
+                                                            <span className="block text-xs uppercase tracking-wide text-gray-500">
+                                                                From
+                                                            </span>
+                                                            <span>
+                                                                {customStart
+                                                                    ? formatDateShort(customStart)
+                                                                    : 'Select date'}
+                                                            </span>
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => setDatePickerMode('to')}
                                                             className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-left text-sm text-black transition-colors hover:bg-gray-50 hover:cursor-pointer"
                                                         >
-                                                            <span className="block text-xs uppercase tracking-wide text-gray-500">To</span>
-                                                            <span>{customEnd ? formatDateShort(customEnd) : 'Select date'}</span>
+                                                            <span className="block text-xs uppercase tracking-wide text-gray-500">
+                                                                To
+                                                            </span>
+                                                            <span>
+                                                                {customEnd
+                                                                    ? formatDateShort(customEnd)
+                                                                    : 'Select date'}
+                                                            </span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -527,17 +633,27 @@ export const DashboardPage = () => {
                                 />
                             ) : (
                                 <div className="rounded-lg border border-gray-200 bg-white p-5">
-                                    <div className="text-sm text-gray-500">Loading throughput data…</div>
+                                    <div className="text-sm text-gray-500">
+                                        Loading throughput data…
+                                    </div>
                                 </div>
                             )}
 
                             <div className="h-120 overflow-hidden rounded-lg border border-gray-200 bg-white p-5">
-                                <ProjectBreakdown projects={projects} workspaceId={numericWorkspaceId} />
+                                <ProjectBreakdown
+                                    projects={projects}
+                                    workspaceId={numericWorkspaceId}
+                                />
                             </div>
                         </div>
 
                         <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-                            <PerformanceOverview workspaceId={canLoadPerformance ? numericWorkspaceId : null} data={data} isLoading={isLoading} error={error} />
+                            <PerformanceOverview
+                                workspaceId={canLoadPerformance ? numericWorkspaceId : null}
+                                data={data}
+                                isLoading={isLoading}
+                                error={error}
+                            />
                         </div>
                     </div>
                 )}

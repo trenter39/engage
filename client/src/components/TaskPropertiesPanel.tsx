@@ -10,7 +10,11 @@ import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
 import { getNameInitials } from '../utils/nameUtils';
 import { PRIORITY_STYLES } from '../constants/styles';
 import { type Task } from '../types/domain';
-import { type WorkspaceAssigneeOption, STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
+import {
+    type WorkspaceAssigneeOption,
+    STATUS_OPTIONS,
+    PRIORITY_OPTIONS,
+} from './modals/task/taskModalOptions';
 
 interface TaskPropertiesPanelProps {
     task: Task;
@@ -21,7 +25,14 @@ interface TaskPropertiesPanelProps {
     onDelete: () => Promise<void>;
 }
 
-export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUpdate, onDelete }: TaskPropertiesPanelProps) => {
+export const TaskPropertiesPanel = ({
+    task,
+    taskKey,
+    assignees,
+    isUpdating,
+    onUpdate,
+    onDelete,
+}: TaskPropertiesPanelProps) => {
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -30,8 +41,10 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
         []
     );
 
-    const statusOption = STATUS_OPTIONS.find((opt) => opt.value === task.status) ?? STATUS_OPTIONS[0];
-    const priorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];
+    const statusOption =
+        STATUS_OPTIONS.find((opt) => opt.value === task.status) ?? STATUS_OPTIONS[0];
+    const priorityOption =
+        PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];
     const assignee = assignees.find((a) => a.id === task.assigneeId) ?? null;
     const StatusIcon = statusOption.icon;
     const PriorityIcon = priorityOption.icon;
@@ -64,7 +77,12 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
 
     const formatDueDateOption = (dateString: string) => {
         try {
-            return new Date(dateString).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            return new Date(dateString).toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+            });
         } catch {
             return dateString;
         }
@@ -76,7 +94,8 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
             disabled={isUpdating}
             onClick={(event) => event.stopPropagation()}
             className="shrink-0 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed md:border-0"
-            aria-label="Task properties menu">
+            aria-label="Task properties menu"
+        >
             <MoreHorizontal size={14} />
         </button>
     );
@@ -86,7 +105,8 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
             type="button"
             disabled={isUpdating}
             onClick={(event) => event.stopPropagation()}
-            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0">
+            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0"
+        >
             <StatusIcon size={14} className="text-gray-500" />
             <span>{statusOption.label}</span>
         </button>
@@ -97,7 +117,8 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
             type="button"
             disabled={isUpdating}
             onClick={(event) => event.stopPropagation()}
-            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0">
+            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0"
+        >
             <PriorityIcon size={14} />
             <span>{priorityOption.label}</span>
         </button>
@@ -109,7 +130,8 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
             disabled={isUpdating}
             onClick={(event) => event.stopPropagation()}
             title={task.assigneeName ?? 'Unassigned'}
-            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0">
+            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0"
+        >
             {assignee ? (
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-300 text-[9px] font-semibold text-gray-800">
                     {getAssigneeInitials(assignee.name)}
@@ -127,9 +149,12 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
             disabled={isUpdating}
             onClick={(event) => event.stopPropagation()}
             title={task.dueDate ? `Due ${task.dueDate}` : 'No due date'}
-            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0">
+            className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0"
+        >
             <Calendar size={14} className="text-gray-500" />
-            <span>{task.dueDate ? dateFormatter.format(new Date(task.dueDate)) : 'No due date'}</span>
+            <span>
+                {task.dueDate ? dateFormatter.format(new Date(task.dueDate)) : 'No due date'}
+            </span>
         </button>
     );
 
@@ -150,7 +175,9 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
                         trigger={actionTrigger}
                         onStatusSelect={(status) => handleUpdateField('status', status)}
                         onPrioritySelect={(priority) => handleUpdateField('priority', priority)}
-                        onAssigneeSelect={(assigneeId) => handleUpdateField('assigneeId', assigneeId)}
+                        onAssigneeSelect={(assigneeId) =>
+                            handleUpdateField('assigneeId', assigneeId)
+                        }
                         onDueDateSelect={(dateString) => handleDateSelect(dateString)}
                         onOpenDatePicker={() => setIsDatePickerOpen(true)}
                         onDelete={handleDeleteRequest}
@@ -206,7 +233,9 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
                             trigger={actionTrigger}
                             onStatusSelect={(status) => handleUpdateField('status', status)}
                             onPrioritySelect={(priority) => handleUpdateField('priority', priority)}
-                            onAssigneeSelect={(assigneeId) => handleUpdateField('assigneeId', assigneeId)}
+                            onAssigneeSelect={(assigneeId) =>
+                                handleUpdateField('assigneeId', assigneeId)
+                            }
                             onDueDateSelect={(dateString) => handleDateSelect(dateString)}
                             onOpenDatePicker={() => setIsDatePickerOpen(true)}
                             onDelete={handleDeleteRequest}
@@ -227,7 +256,6 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
                         />
                     </div>
 
-
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">Priority</span>
                         <PriorityDropdown
@@ -238,7 +266,6 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
                             priorityStyles={priorityStyles}
                         />
                     </div>
-
 
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">Assignee</span>
@@ -251,7 +278,6 @@ export const TaskPropertiesPanel = ({ task, taskKey, assignees, isUpdating, onUp
                             onSelect={(assigneeId) => handleUpdateField('assigneeId', assigneeId)}
                         />
                     </div>
-
 
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">Due date</span>

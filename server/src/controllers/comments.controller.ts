@@ -33,20 +33,20 @@ const recordCommentEvent = async (
 };
 
 const checkProjectAccess = async (projectId: number, userId: number): Promise<boolean> => {
-    const projectResult = await db
-        .select()
-        .from(projects)
-        .where(eq(projects.id, projectId));
+    const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
     const project = projectResult[0];
     if (!project) return false;
 
-    const membership = await db.select().from(workspaceMembers).where(
-        and(
-            eq(workspaceMembers.workspaceId, project.workspaceId),
-            eq(workspaceMembers.userId, userId)
-        )
-    );
+    const membership = await db
+        .select()
+        .from(workspaceMembers)
+        .where(
+            and(
+                eq(workspaceMembers.workspaceId, project.workspaceId),
+                eq(workspaceMembers.userId, userId)
+            )
+        );
 
     return membership.length > 0;
 };
@@ -65,10 +65,7 @@ export const getTaskComments = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const taskResult = await db
-            .select()
-            .from(tasks)
-            .where(eq(tasks.id, taskId));
+        const taskResult = await db.select().from(tasks).where(eq(tasks.id, taskId));
 
         const task = taskResult[0];
         if (!task) {
@@ -133,10 +130,7 @@ export const createComment = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const taskResult = await db
-            .select()
-            .from(tasks)
-            .where(eq(tasks.id, taskId));
+        const taskResult = await db.select().from(tasks).where(eq(tasks.id, taskId));
 
         const task = taskResult[0];
         if (!task) {
@@ -215,10 +209,7 @@ export const updateComment = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const commentResult = await db
-            .select()
-            .from(comments)
-            .where(eq(comments.id, commentId));
+        const commentResult = await db.select().from(comments).where(eq(comments.id, commentId));
 
         const comment = commentResult[0];
         if (!comment) {
@@ -276,10 +267,7 @@ export const deleteComment = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const commentResult = await db
-            .select()
-            .from(comments)
-            .where(eq(comments.id, commentId));
+        const commentResult = await db.select().from(comments).where(eq(comments.id, commentId));
 
         const comment = commentResult[0];
         if (!comment) {

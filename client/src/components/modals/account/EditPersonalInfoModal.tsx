@@ -6,8 +6,11 @@ import { X, UserRoundPen } from 'lucide-react';
 import { type EditPersonalInfoModalProps } from '../../types';
 
 export const EditPersonalInfoModal = ({
-    isOpen, initialName, initialEmail,
-    onClose, onUpdated,
+    isOpen,
+    initialName,
+    initialEmail,
+    onClose,
+    onUpdated,
 }: EditPersonalInfoModalProps) => {
     const [name, setName] = useState(initialName);
     const [email, setEmail] = useState(initialEmail);
@@ -61,11 +64,11 @@ export const EditPersonalInfoModal = ({
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="text-base font-semibold text-black flex items-center gap-2">
                         <UserRoundPen size={15} />
@@ -75,7 +78,8 @@ export const EditPersonalInfoModal = ({
                         type="button"
                         onClick={handleClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close edit personal info modal">
+                        aria-label="Close edit personal info modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -110,13 +114,15 @@ export const EditPersonalInfoModal = ({
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            className="bg-black text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-80 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
                             {isSubmitting ? 'Saving changes...' : 'Save changes'}
                         </button>
                     </div>

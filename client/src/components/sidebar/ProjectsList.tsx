@@ -12,8 +12,12 @@ interface ProjectsListProps {
 }
 
 export const ProjectsList = ({
-    projects, activeProjectId, isLoading,
-    onProjectSelect, onEditProject, onDeleteProject,
+    projects,
+    activeProjectId,
+    isLoading,
+    onProjectSelect,
+    onEditProject,
+    onDeleteProject,
     canManageProjects = false,
 }: ProjectsListProps) => {
     const sortedProjects = [...projects].sort((a, b) =>

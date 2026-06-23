@@ -2,15 +2,25 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { type WorkspaceOption, type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
-import { clearStoredWorkspaceId, getStoredUserId, getStoredWorkspaceId, setStoredWorkspaceId } from '../utils/workspaceStorage';
+import {
+    type WorkspaceOption,
+    type WorkspaceMember,
+    type WorkspaceMemberRole,
+} from '../types/domain';
+import {
+    clearStoredWorkspaceId,
+    getStoredUserId,
+    getStoredWorkspaceId,
+    setStoredWorkspaceId,
+} from '../utils/workspaceStorage';
 
 export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
     const [workspaces, setWorkspaces] = useState<WorkspaceOption[]>([]);
     const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(
         initialWorkspaceId || getStoredWorkspaceId()
     );
-    const [activeWorkspaceMemberRole, setActiveWorkspaceMemberRole] = useState<WorkspaceMemberRole | null>(null);
+    const [activeWorkspaceMemberRole, setActiveWorkspaceMemberRole] =
+        useState<WorkspaceMemberRole | null>(null);
     const [isActiveWorkspaceAdminOrOwner, setIsActiveWorkspaceAdminOrOwner] = useState(false);
 
     const activeWorkspaceIdRef = useRef(activeWorkspaceId);
@@ -28,7 +38,9 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
             // Validate active workspace still exists
             if (
                 currentActiveId &&
-                !response.data.some((workspace: WorkspaceOption) => workspace.id === currentActiveId)
+                !response.data.some(
+                    (workspace: WorkspaceOption) => workspace.id === currentActiveId
+                )
             ) {
                 setActiveWorkspaceId(null);
                 clearStoredWorkspaceId(getStoredUserId());
@@ -67,7 +79,9 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
                 const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
                 const currentUserId = Number(storedUser?.id) || 0;
 
-                const current = (members as WorkspaceMember[]).find((m) => Number(m.id) === currentUserId);
+                const current = (members as WorkspaceMember[]).find(
+                    (m) => Number(m.id) === currentUserId
+                );
                 const role = current?.role ?? null;
                 setActiveWorkspaceMemberRole(role);
                 setIsActiveWorkspaceAdminOrOwner(role === 'admin' || role === 'owner');

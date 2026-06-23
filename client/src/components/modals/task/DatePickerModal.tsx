@@ -29,16 +29,8 @@ export const DatePickerModal = ({
 
     const todayDateString = getDateString(new Date());
 
-    const firstDayOfMonth = new Date(
-        currentDate.getFullYear(),
-        currentDate.getMonth(),
-        1
-    );
-    const lastDayOfMonth = new Date(
-        currentDate.getFullYear(),
-        currentDate.getMonth() + 1,
-        0
-    );
+    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
     const firstDayWeekday = (firstDayOfMonth.getDay() + 6) % 7;
     const daysInMonth = lastDayOfMonth.getDate();
 
@@ -56,11 +48,7 @@ export const DatePickerModal = ({
 
     for (let i = firstDayWeekday - 1; i >= 0; i--) {
         const day = lastDayPreviousMonth - i;
-        const prevMonth = new Date(
-            currentDate.getFullYear(),
-            currentDate.getMonth() - 1,
-            day
-        );
+        const prevMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, day);
         calendarDays.push({
             day,
             isCurrentMonth: false,
@@ -79,11 +67,7 @@ export const DatePickerModal = ({
 
     const remainingDays = 42 - calendarDays.length;
     for (let day = 1; day <= remainingDays; day++) {
-        const nextMonth = new Date(
-            currentDate.getFullYear(),
-            currentDate.getMonth() + 1,
-            day
-        );
+        const nextMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, day);
         calendarDays.push({
             day,
             isCurrentMonth: false,
@@ -92,15 +76,11 @@ export const DatePickerModal = ({
     }
 
     const handlePreviousMonth = () => {
-        setCurrentDate(
-            new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1)
-        );
+        setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
     };
 
     const handleNextMonth = () => {
-        setCurrentDate(
-            new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1)
-        );
+        setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
     };
 
     const handleDateSelect = (dateString: string) => {
@@ -122,29 +102,29 @@ export const DatePickerModal = ({
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-70 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/35">
             <div
                 className="w-full max-w-sm rounded-xl bg-white shadow-xl overflow-hidden"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-center justify-between px-6 pt-6 pb-1.5">
                     <button
                         type="button"
                         onClick={handlePreviousMonth}
                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-600 hover:bg-gray-100 hover:cursor-pointer transition-colors"
-                        aria-label="Previous month">
+                        aria-label="Previous month"
+                    >
                         <ChevronLeft size={15} />
                     </button>
 
-                    <h2 className="text-[15px] font-semibold text-gray-900">
-                        {monthYearLabel}
-                    </h2>
+                    <h2 className="text-[15px] font-semibold text-gray-900">{monthYearLabel}</h2>
 
                     <button
                         type="button"
                         onClick={handleNextMonth}
                         className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-600 hover:bg-gray-100 hover:cursor-pointer transition-colors"
-                        aria-label="Next month">
+                        aria-label="Next month"
+                    >
                         <ChevronRight size={15} />
                     </button>
                 </div>
@@ -154,7 +134,8 @@ export const DatePickerModal = ({
                         {DAY_NAMES.map((day) => (
                             <div
                                 key={day}
-                                className="text-center text-xs font-semibold text-gray-500 py-2">
+                                className="text-center text-xs font-semibold text-gray-500 py-2"
+                            >
                                 {day}
                             </div>
                         ))}
@@ -172,11 +153,16 @@ export const DatePickerModal = ({
                                     onClick={() => handleDateSelect(dateString)}
                                     className={`aspect-square flex items-center justify-center text-sm font-medium
                                                 rounded-xl transition-colors hover:cursor-pointer
-                                                ${isSelected ? 'bg-black text-white' : isToday ?
-                                            'bg-gray-200 text-gray-900' : isCurrentMonth ?
-                                                'text-gray-900 hover:bg-gray-100' :
-                                                'text-gray-400 hover:bg-gray-100'
-                                        }`}>
+                                                ${
+                                                    isSelected
+                                                        ? 'bg-black text-white'
+                                                        : isToday
+                                                          ? 'bg-gray-200 text-gray-900'
+                                                          : isCurrentMonth
+                                                            ? 'text-gray-900 hover:bg-gray-100'
+                                                            : 'text-gray-400 hover:bg-gray-100'
+                                                }`}
+                                >
                                     {day}
                                 </button>
                             );
@@ -188,14 +174,16 @@ export const DatePickerModal = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors">
+                        className="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors"
+                    >
                         Cancel
                     </button>
                     <button
                         type="button"
                         onClick={handleDone}
                         disabled={!selectedDate}
-                        className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-black hover:opacity-90 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors">
+                        className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-black hover:opacity-90 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                    >
                         Done
                     </button>
                 </div>

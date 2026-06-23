@@ -2,7 +2,16 @@ import api from '../api/axios';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight, Hash, Loader2, CircleDotDashed, Activity, ChevronDown, Check } from 'lucide-react';
+import {
+    Briefcase,
+    ChevronRight,
+    Hash,
+    Loader2,
+    CircleDotDashed,
+    Activity,
+    ChevronDown,
+    Check,
+} from 'lucide-react';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskList } from '../components/TaskList';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
@@ -13,8 +22,16 @@ import { useProjectTasks } from '../hooks/useProjectTasks';
 import { useProjectActivity } from '../hooks/useProjectActivity';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import {
-    type TaskGroupBy, type TaskSortBy, type CompletedTasksFilter, type ProjectViewSettings, type DisplaySettings,
-    DEFAULT_SETTINGS, GROUP_BY_OPTIONS, SORT_BY_OPTIONS, COMPLETED_TASK_OPTIONS, filterTasksByCompletion,
+    type TaskGroupBy,
+    type TaskSortBy,
+    type CompletedTasksFilter,
+    type ProjectViewSettings,
+    type DisplaySettings,
+    DEFAULT_SETTINGS,
+    GROUP_BY_OPTIONS,
+    SORT_BY_OPTIONS,
+    COMPLETED_TASK_OPTIONS,
+    filterTasksByCompletion,
 } from '../types/taskDisplay';
 import { type ProjectLoaderData } from './loaders/ProjectPage.loader';
 import { isAxiosError } from 'axios';
@@ -29,11 +46,25 @@ const readStoredSettings = (projectId: string): ProjectViewSettings => {
         const parsed = JSON.parse(raw) as Partial<ProjectViewSettings>;
 
         return {
-            viewMode: parsed.viewMode === 'list' || parsed.viewMode === 'board' ? parsed.viewMode : DEFAULT_SETTINGS.viewMode,
-            groupBy: GROUP_BY_OPTIONS.some((option) => option.value === parsed.groupBy) ? parsed.groupBy as TaskGroupBy : DEFAULT_SETTINGS.groupBy,
-            sortBy: SORT_BY_OPTIONS.some((option) => option.value === parsed.sortBy) ? parsed.sortBy as TaskSortBy : DEFAULT_SETTINGS.sortBy,
-            sortDirection: parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc' ? parsed.sortDirection : DEFAULT_SETTINGS.sortDirection,
-            completedTasks: COMPLETED_TASK_OPTIONS.some((option) => option.value === parsed.completedTasks) ? parsed.completedTasks as CompletedTasksFilter : DEFAULT_SETTINGS.completedTasks,
+            viewMode:
+                parsed.viewMode === 'list' || parsed.viewMode === 'board'
+                    ? parsed.viewMode
+                    : DEFAULT_SETTINGS.viewMode,
+            groupBy: GROUP_BY_OPTIONS.some((option) => option.value === parsed.groupBy)
+                ? (parsed.groupBy as TaskGroupBy)
+                : DEFAULT_SETTINGS.groupBy,
+            sortBy: SORT_BY_OPTIONS.some((option) => option.value === parsed.sortBy)
+                ? (parsed.sortBy as TaskSortBy)
+                : DEFAULT_SETTINGS.sortBy,
+            sortDirection:
+                parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc'
+                    ? parsed.sortDirection
+                    : DEFAULT_SETTINGS.sortDirection,
+            completedTasks: COMPLETED_TASK_OPTIONS.some(
+                (option) => option.value === parsed.completedTasks
+            )
+                ? (parsed.completedTasks as CompletedTasksFilter)
+                : DEFAULT_SETTINGS.completedTasks,
         };
     } catch {
         return DEFAULT_SETTINGS;
@@ -47,7 +78,9 @@ export const ProjectPage = () => {
     const projectIdNumber = Number(projectId);
     const workspaceIdNumber = workspaceId ? Number(workspaceId) : null;
 
-    const [displaySettings, setDisplaySettings] = useState<ProjectViewSettings>(() => readStoredSettings(projectId));
+    const [displaySettings, setDisplaySettings] = useState<ProjectViewSettings>(() =>
+        readStoredSettings(projectId)
+    );
     const [displayPopoverOpen, setDisplayPopoverOpen] = useState(false);
     const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false);
     const [currentPage, setCurrentPage] = useState<PageType>('tasks');
@@ -55,7 +88,14 @@ export const ProjectPage = () => {
 
     // Name state for navigation
     const [projectName, setProjectName] = useState(loaderData.projectName);
-    const { tasks, isLoading, handleTaskCreated, handleTaskUpdated, handleTaskDeleted, createDragEndHandler } = useProjectTasks(projectIdNumber);
+    const {
+        tasks,
+        isLoading,
+        handleTaskCreated,
+        handleTaskUpdated,
+        handleTaskDeleted,
+        createDragEndHandler,
+    } = useProjectTasks(projectIdNumber);
     const { events, comments, isLoading: isActivityLoading } = useProjectActivity(projectIdNumber);
     const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
     const hasNoTasks = tasks.length === 0;
@@ -150,10 +190,11 @@ export const ProjectPage = () => {
                                     setCurrentPage('tasks');
                                     setSelectedMemberId(null);
                                 }}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${currentPage === 'tasks'
-                                    ? 'bg-gray-100 text-black'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                                    }`}
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                    currentPage === 'tasks'
+                                        ? 'bg-gray-100 text-black'
+                                        : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                }`}
                             >
                                 <CircleDotDashed size={15} />
                                 Tasks
@@ -161,10 +202,11 @@ export const ProjectPage = () => {
                             <button
                                 type="button"
                                 onClick={() => setCurrentPage('activity')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${currentPage === 'activity'
-                                    ? 'bg-gray-100 text-black'
-                                    : 'text-gray-600 hover:bg-gray-50 hover:text-black'
-                                    }`}
+                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                    currentPage === 'activity'
+                                        ? 'bg-gray-100 text-black'
+                                        : 'text-gray-600 hover:bg-gray-50 hover:text-black'
+                                }`}
                             >
                                 <Activity size={15} />
                                 Activity
@@ -188,32 +230,44 @@ export const ProjectPage = () => {
                                     <DropdownMenu.Trigger asChild>
                                         <button
                                             type="button"
-                                            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-black transition-colors hover:cursor-pointer hover:bg-gray-50">
+                                            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-black transition-colors hover:cursor-pointer hover:bg-gray-50"
+                                        >
                                             <span>
                                                 {selectedMemberId === null
                                                     ? 'All members'
-                                                    : members.find((m) => m.id === selectedMemberId)?.name ||
-                                                    `Member #${selectedMemberId}`}
+                                                    : members.find((m) => m.id === selectedMemberId)
+                                                          ?.name || `Member #${selectedMemberId}`}
                                             </span>
                                             <ChevronDown size={14} />
                                         </button>
                                     </DropdownMenu.Trigger>
                                     <DropdownMenu.Portal>
-                                        <DropdownMenu.Content side="bottom" align="end" sideOffset={2} className="z-50 mt-2 w-60 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                                        <DropdownMenu.Content
+                                            side="bottom"
+                                            align="end"
+                                            sideOffset={2}
+                                            className="z-50 mt-2 w-60 rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+                                        >
                                             <DropdownMenu.Item
                                                 onSelect={() => setSelectedMemberId(null)}
-                                                className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100"
+                                            >
                                                 <span>All members</span>
-                                                {selectedMemberId === null ? <Check size={14} className="text-black" /> : null}
+                                                {selectedMemberId === null ? (
+                                                    <Check size={14} className="text-black" />
+                                                ) : null}
                                             </DropdownMenu.Item>
                                             <DropdownMenu.Separator className="my-1 h-px bg-gray-200" />
                                             {members.map((member) => (
                                                 <DropdownMenu.Item
                                                     key={member.id}
                                                     onSelect={() => setSelectedMemberId(member.id)}
-                                                    className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100">
+                                                    className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-gray-800 outline-none transition-colors hover:cursor-pointer hover:bg-gray-100"
+                                                >
                                                     <span>{member.name}</span>
-                                                    {selectedMemberId === member.id ? <Check size={14} className="text-black" /> : null}
+                                                    {selectedMemberId === member.id ? (
+                                                        <Check size={14} className="text-black" />
+                                                    ) : null}
                                                 </DropdownMenu.Item>
                                             ))}
                                         </DropdownMenu.Content>
@@ -267,14 +321,19 @@ export const ProjectPage = () => {
                                 ) : (
                                     <div className="flex h-full items-start justify-center pt-24">
                                         <div className="w-full max-w-md p-6 text-center">
-                                            <h3 className='text-lg font-medium mb-2'>Your project is a blank canvas</h3>
+                                            <h3 className="text-lg font-medium mb-2">
+                                                Your project is a blank canvas
+                                            </h3>
                                             <p className="text-sm">
-                                                Start building your workflow by adding your first task. Organize your {displaySettings.viewMode} view to match your team's unique pace.
+                                                Start building your workflow by adding your first
+                                                task. Organize your {displaySettings.viewMode} view
+                                                to match your team's unique pace.
                                             </p>
                                             <button
                                                 type="button"
                                                 onClick={() => setIsCreateTaskModalOpen(true)}
-                                                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white transition-colors hover:cursor-pointer hover:bg-gray-800">
+                                                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white transition-colors hover:cursor-pointer hover:bg-gray-800"
+                                            >
                                                 <span>+ Add new task</span>
                                             </button>
                                         </div>

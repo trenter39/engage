@@ -1,72 +1,72 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 body {
-  @apply bg-white text-black;
+    @apply bg-white text-black;
 }
 
 .fill-sky-500 {
-  fill: #00a6f4;
+    fill: #00a6f4;
 }
 
 .fill-indigo-500 {
-  fill: #667eea;
+    fill: #667eea;
 }
 
 .fill-emerald-500 {
-  fill: #10b981;
+    fill: #10b981;
 }
 
 .fill-amber-500 {
-  fill: #f59e0b;
+    fill: #f59e0b;
 }
 
 .fill-rose-500 {
-  fill: #f43f5e;
+    fill: #f43f5e;
 }
 
 .fill-violet-500 {
-  fill: #8b5cf6;
+    fill: #8b5cf6;
 }
 
 .fill-teal-500 {
-  fill: #14b8a6;
+    fill: #14b8a6;
 }
 
 .fill-orange-500 {
-  fill: #f97316;
+    fill: #f97316;
 }
 
 .fill-cyan-500 {
-  fill: #06b6d4;
+    fill: #06b6d4;
 }
 
 .fill-fuchsia-500 {
-  fill: #d946ef;
+    fill: #d946ef;
 }
 
 .stroke-sky-500 {
-  stroke: #00a6f4;
+    stroke: #00a6f4;
 }
 
 .stroke-indigo-500 {
-  stroke: #667eea;
+    stroke: #667eea;
 }
 
 * {
-  scrollbar-width: thin;
-  scrollbar-color: #6b7280 transparent;
+    scrollbar-width: thin;
+    scrollbar-color: #6b7280 transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+    width: 6px;
+    height: 6px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #6b7280;
-  border-radius: 9999px;
+    background-color: #6b7280;
+    border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-track {
-  background: transparent;
+    background: transparent;
 }

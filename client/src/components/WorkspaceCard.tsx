@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { MoreHorizontal, UsersRound, Hash, Trash, Pencil, DoorOpen, ArrowRight, Briefcase } from 'lucide-react';
+import {
+    MoreHorizontal,
+    UsersRound,
+    Hash,
+    Trash,
+    Pencil,
+    DoorOpen,
+    ArrowRight,
+    Briefcase,
+} from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
@@ -9,7 +18,17 @@ import { useNavigate } from 'react-router-dom';
 import { DeleteWorkspaceModal } from './modals/workspace/DeleteWorkspaceModal';
 import { LeaveWorkspaceModal } from './modals/workspace/LeaveWorkspaceModal';
 
-export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { workspace: Workspace, isOwner: boolean, onRefresh: () => void, onEdit: (workspace: Workspace) => void }) => {
+export const WorkspaceCard = ({
+    workspace,
+    isOwner,
+    onRefresh,
+    onEdit,
+}: {
+    workspace: Workspace;
+    isOwner: boolean;
+    onRefresh: () => void;
+    onEdit: (workspace: Workspace) => void;
+}) => {
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
@@ -17,7 +36,7 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
 
     const formattedDate = new Date(workspace.createdAt).toLocaleDateString('en-US', {
         month: 'short',
-        day: 'numeric'
+        day: 'numeric',
     });
 
     const handleDeleteClick = () => {
@@ -70,7 +89,9 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
             <div className="flex justify-between mb-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                     <Briefcase size={15} className="shrink-0" />
-                    <span className="min-w-0 max-w-[90%] font-semibold text-sm line-clamp-2 text-black truncate">{workspace.name}</span>
+                    <span className="min-w-0 max-w-[90%] font-semibold text-sm line-clamp-2 text-black truncate">
+                        {workspace.name}
+                    </span>
                 </div>
 
                 <DropdownMenu.Root open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
@@ -78,7 +99,8 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
                         <button
                             type="button"
                             className="p-1 text-gray-400 transition hover:cursor-pointer hover:text-black"
-                            aria-label={`Workspace actions for ${workspace.name}`}>
+                            aria-label={`Workspace actions for ${workspace.name}`}
+                        >
                             <MoreHorizontal size={15} />
                         </button>
                     </DropdownMenu.Trigger>
@@ -87,27 +109,31 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
                         <DropdownMenu.Content
                             align="end"
                             sideOffset={6}
-                            className="z-20 w-36 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+                            className="z-20 w-36 rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+                        >
                             {isOwner && (
                                 <DropdownMenu.Item
                                     onSelect={() => {
                                         onEdit(workspace);
                                         setIsDropdownOpen(false);
                                     }}
-                                    className="inline-flex w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-gray-700 outline-none transition-colors hover:cursor-pointer focus:bg-gray-50">
+                                    className="inline-flex w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-gray-700 outline-none transition-colors hover:cursor-pointer focus:bg-gray-50"
+                                >
                                     <Pencil size={15} /> Edit
                                 </DropdownMenu.Item>
                             )}
                             {isOwner ? (
                                 <DropdownMenu.Item
                                     onSelect={handleDeleteClick}
-                                    className="inline-flex w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-red-600 outline-none transition-colors hover:cursor-pointer focus:bg-red-50">
+                                    className="inline-flex w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-red-600 outline-none transition-colors hover:cursor-pointer focus:bg-red-50"
+                                >
                                     <Trash size={15} /> Delete
                                 </DropdownMenu.Item>
                             ) : (
                                 <DropdownMenu.Item
                                     onSelect={handleLeaveClick}
-                                    className="inline-flex w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-red-600 outline-none transition-colors hover:cursor-pointer focus:bg-red-50">
+                                    className="inline-flex w-full items-center gap-2 rounded-lg px-4 py-2 text-left text-sm text-red-600 outline-none transition-colors hover:cursor-pointer focus:bg-red-50"
+                                >
                                     <DoorOpen size={15} /> Leave
                                 </DropdownMenu.Item>
                             )}
@@ -116,20 +142,27 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
                 </DropdownMenu.Root>
             </div>
 
-
             <p className="max-w-full text-sm text-gray-500 line-clamp-2 mb-2 leading-relaxed">
-                {workspace.description ? workspace.description : 'No workspace description provided yet'}
+                {workspace.description
+                    ? workspace.description
+                    : 'No workspace description provided yet'}
             </p>
 
             <div className="flex items-center gap-2.5 text-sm font-semibold text-black mb-2">
                 <div className="flex items-center gap-1.5">
                     <UsersRound size={15} className="text-black" />
-                    <span>{workspace.membersCount} {workspace.membersCount === 1 ? 'member' : 'members'}</span>
+                    <span>
+                        {workspace.membersCount}{' '}
+                        {workspace.membersCount === 1 ? 'member' : 'members'}
+                    </span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
                     <Hash size={15} className="text-black" />
-                    <span>{workspace.projectsCount} {workspace.projectsCount === 1 ? 'project' : 'projects'}</span>
+                    <span>
+                        {workspace.projectsCount}{' '}
+                        {workspace.projectsCount === 1 ? 'project' : 'projects'}
+                    </span>
                 </div>
             </div>
 
@@ -139,7 +172,8 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
                 </span>
                 <button
                     onClick={() => navigate(`/workspace/${workspace.id}/dashboard`)}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-black hover:cursor-pointer transition-colors">
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-black hover:cursor-pointer transition-colors"
+                >
                     View <ArrowRight size={15} />
                 </button>
             </div>
@@ -158,5 +192,5 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
                 onConfirm={handleLeaveConfirm}
             />
         </div>
-    )
-}
+    );
+};

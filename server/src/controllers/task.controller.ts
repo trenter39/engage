@@ -26,13 +26,13 @@ const SETUP_EVENT_TYPES = new Set<string>([
     'status_changed',
 ]);
 
-const isTaskStatus = (value: unknown): value is typeof STATUS_ORDER[number] =>
-    typeof value === 'string' && STATUS_ORDER.includes(value as typeof STATUS_ORDER[number]);
+const isTaskStatus = (value: unknown): value is (typeof STATUS_ORDER)[number] =>
+    typeof value === 'string' && STATUS_ORDER.includes(value as (typeof STATUS_ORDER)[number]);
 
 const PRIORITY_ORDER = ['none', 'low', 'medium', 'high'] as const;
 
-const isPriority = (value: unknown): value is typeof PRIORITY_ORDER[number] =>
-    typeof value === 'string' && PRIORITY_ORDER.includes(value as typeof PRIORITY_ORDER[number]);
+const isPriority = (value: unknown): value is (typeof PRIORITY_ORDER)[number] =>
+    typeof value === 'string' && PRIORITY_ORDER.includes(value as (typeof PRIORITY_ORDER)[number]);
 
 type ChangePayload = {
     field: string;
@@ -59,7 +59,10 @@ const recordTaskEvent = async (
     });
 };
 
-const mergeChangesByField = (existingChanges: ChangePayload[], incomingChanges: ChangePayload[]) => {
+const mergeChangesByField = (
+    existingChanges: ChangePayload[],
+    incomingChanges: ChangePayload[]
+) => {
     const merged = [...existingChanges];
 
     for (const incoming of incomingChanges) {
@@ -165,9 +168,7 @@ const recordTaskEventWithSmartBuffer = async (
         );
 
         if (mergedChanges.length === 0) {
-            await tx
-                .delete(taskEvents)
-                .where(eq(taskEvents.id, groupedEvent[0].id));
+            await tx.delete(taskEvents).where(eq(taskEvents.id, groupedEvent[0].id));
 
             return;
         }
@@ -200,10 +201,7 @@ const recordTaskEventWithSmartBuffer = async (
         );
 
         if (mergedChanges.length === 0) {
-            await tx
-                .delete(taskEvents)
-                .where(eq(taskEvents.id, latestSameActionEvent[0].id));
-
+            await tx.delete(taskEvents).where(eq(taskEvents.id, latestSameActionEvent[0].id));
             return;
         }
 
@@ -224,30 +222,27 @@ const recordTaskEventWithSmartBuffer = async (
 };
 
 const checkProjectAccess = async (projectId: number, userId: number): Promise<boolean> => {
-    const projectResult = await db
-        .select()
-        .from(projects)
-        .where(eq(projects.id, projectId));
+    const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
     const project = projectResult[0];
     if (!project) return false;
 
-    const membership = await db.select().from(workspaceMembers).where(
-        and(
-            eq(workspaceMembers.workspaceId, project.workspaceId),
-            eq(workspaceMembers.userId, userId)
-        )
-    );
+    const membership = await db
+        .select()
+        .from(workspaceMembers)
+        .where(
+            and(
+                eq(workspaceMembers.workspaceId, project.workspaceId),
+                eq(workspaceMembers.userId, userId)
+            )
+        );
 
     return membership.length > 0;
 };
 
 export const createTask = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const missingFields = validateRequiredFields(
-            req.body || {},
-            ['title', 'projectId']
-        );
+        const missingFields = validateRequiredFields(req.body || {}, ['title', 'projectId']);
         if (missingFields) {
             badRequest(res, missingFields);
             return;
@@ -282,10 +277,7 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
         const now = new Date();
 
         // Get project to retrieve workspace_id
-        const projectResult = await db
-            .select()
-            .from(projects)
-            .where(eq(projects.id, projectId));
+        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
 
         const project = projectResult[0];
         if (!project) {
@@ -297,24 +289,33 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
             let attempts = 0;
             while (attempts < 5) {
                 attempts += 1;
-                const maxRow = await tx.select({ maxNum: sql<number>`COALESCE(MAX(${tasks.taskNumber}), 0)` }).from(tasks).where(eq(tasks.projectId, projectId));
-                const currentMax = (maxRow && maxRow[0] && (maxRow[0] as any).maxNum) ? (maxRow[0] as any).maxNum : 0;
+                const maxRow = await tx
+                    .select({ maxNum: sql<number>`COALESCE(MAX(${tasks.taskNumber}), 0)` })
+                    .from(tasks)
+                    .where(eq(tasks.projectId, projectId));
+                const currentMax =
+                    maxRow && maxRow[0] && (maxRow[0] as any).maxNum
+                        ? (maxRow[0] as any).maxNum
+                        : 0;
                 try {
-                    const newTask = await tx.insert(tasks).values({
-                        title,
-                        description,
-                        status: taskStatus,
-                        startedAt: taskStatus === 'todo' ? null : now,
-                        resolvedAt: taskStatus === 'done' ? now : null,
-                        completedById: taskStatus === 'done' ? userId : null,
-                        createdById: userId,
-                        priority: priority || null,
-                        projectId,
-                        workspaceId: project.workspaceId,
-                        assigneeId: assigneeId || null,
-                        dueDate: parsedDueDate,
-                        taskNumber: currentMax + 1,
-                    }).returning();
+                    const newTask = await tx
+                        .insert(tasks)
+                        .values({
+                            title,
+                            description,
+                            status: taskStatus,
+                            startedAt: taskStatus === 'todo' ? null : now,
+                            resolvedAt: taskStatus === 'done' ? now : null,
+                            completedById: taskStatus === 'done' ? userId : null,
+                            createdById: userId,
+                            priority: priority || null,
+                            projectId,
+                            workspaceId: project.workspaceId,
+                            assigneeId: assigneeId || null,
+                            dueDate: parsedDueDate,
+                            taskNumber: currentMax + 1,
+                        })
+                        .returning();
 
                     const changes: ChangePayload[] = [
                         { field: 'status', from: null, to: taskStatus },
@@ -326,7 +327,11 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                         changes.push({ field: 'assigneeId', from: null, to: String(assigneeId) });
                     }
                     if (parsedDueDate) {
-                        changes.push({ field: 'dueDate', from: null, to: parsedDueDate.toISOString() });
+                        changes.push({
+                            field: 'dueDate',
+                            from: null,
+                            to: parsedDueDate.toISOString(),
+                        });
                     }
                     await recordTaskEvent(tx, {
                         taskId: newTask[0].id,
@@ -345,7 +350,7 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
 
         created(res, {
             message: 'Task successfully created',
-            task: result[0]
+            task: result[0],
         });
     } catch (error) {
         internalServerError(res, error);
@@ -367,10 +372,7 @@ export const getTask = async (req: AuthRequest, res: Response): Promise<void> =>
             return;
         }
 
-        const taskResult = await db
-            .select()
-            .from(tasks)
-            .where(eq(tasks.id, taskId));
+        const taskResult = await db.select().from(tasks).where(eq(tasks.id, taskId));
 
         const task = taskResult[0];
         if (!task) {
@@ -384,13 +386,11 @@ export const getTask = async (req: AuthRequest, res: Response): Promise<void> =>
             return;
         }
 
-        ok(res, {
-            task: task
-        });
+        ok(res, { task: task });
     } catch (error) {
         internalServerError(res, error);
     }
-}
+};
 
 export const getTaskEvents = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -407,10 +407,7 @@ export const getTaskEvents = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const taskResult = await db
-            .select()
-            .from(tasks)
-            .where(eq(tasks.id, taskId));
+        const taskResult = await db.select().from(tasks).where(eq(tasks.id, taskId));
 
         const task = taskResult[0];
         if (!task) {
@@ -468,10 +465,7 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
-        const taskResult = await db
-            .select()
-            .from(tasks)
-            .where(eq(tasks.id, taskId));
+        const taskResult = await db.select().from(tasks).where(eq(tasks.id, taskId));
 
         const task = taskResult[0];
         if (!task) {
@@ -486,7 +480,9 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
         }
 
         const mutableKeys = ['title', 'description', 'status', 'priority', 'assigneeId', 'dueDate'];
-        const provided = mutableKeys.filter((k) => Object.prototype.hasOwnProperty.call(req.body, k));
+        const provided = mutableKeys.filter((k) =>
+            Object.prototype.hasOwnProperty.call(req.body, k)
+        );
 
         if (provided.length === 0) {
             badRequest(res, 'No updatable field provided');
@@ -546,7 +542,13 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                     taskId,
                     actorId: userId,
                     eventType: 'description_changed',
-                    changes: [{ field: 'description', from: task.description || null, to: newDesc || null }],
+                    changes: [
+                        {
+                            field: 'description',
+                            from: task.description || null,
+                            to: newDesc || null,
+                        },
+                    ],
                     taskCreatedAt: task.createdAt,
                 });
             } else if (field === 'status') {
@@ -566,11 +568,22 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
 
                 updatedRows = await tx
                     .update(tasks)
-                    .set({ status, startedAt: nextStartedAt, resolvedAt: nextResolvedAt, completedById: nextCompletedById, updatedAt: now })
+                    .set({
+                        status,
+                        startedAt: nextStartedAt,
+                        resolvedAt: nextResolvedAt,
+                        completedById: nextCompletedById,
+                        updatedAt: now,
+                    })
                     .where(eq(tasks.id, taskId))
                     .returning();
 
-                const eventType = status === 'done' ? 'task_resolved' : (task.status === 'done' ? 'task_reopened' : 'status_changed');
+                const eventType =
+                    status === 'done'
+                        ? 'task_resolved'
+                        : task.status === 'done'
+                          ? 'task_reopened'
+                          : 'status_changed';
 
                 await recordTaskEventWithSmartBuffer(tx, {
                     taskId,
@@ -635,7 +648,13 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                         taskId,
                         actorId: userId,
                         eventType: 'assignee_changed',
-                        changes: [{ field: 'assigneeId', from: task.assigneeId ? String(task.assigneeId) : null, to: newAssignee ? String(newAssignee) : null }],
+                        changes: [
+                            {
+                                field: 'assigneeId',
+                                from: task.assigneeId ? String(task.assigneeId) : null,
+                                to: newAssignee ? String(newAssignee) : null,
+                            },
+                        ],
                         taskCreatedAt: task.createdAt,
                     });
                 } else {
@@ -650,12 +669,18 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                         taskId,
                         actorId: userId,
                         eventType: 'assignee_changed',
-                        changes: [{ field: 'assigneeId', from: task.assigneeId ? String(task.assigneeId) : null, to: null }],
+                        changes: [
+                            {
+                                field: 'assigneeId',
+                                from: task.assigneeId ? String(task.assigneeId) : null,
+                                to: null,
+                            },
+                        ],
                         taskCreatedAt: task.createdAt,
                     });
                 }
             } else if (field === 'dueDate') {
-                const parsed = dueDate === null ? null : (dueDate ? new Date(dueDate) : null);
+                const parsed = dueDate === null ? null : dueDate ? new Date(dueDate) : null;
                 if (parsed && Number.isNaN(parsed.getTime())) {
                     badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
                     return;
@@ -716,7 +741,7 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
 
         ok(res, {
             message: 'Task updated',
-            task: fullTask[0] || updatedTask[0]
+            task: fullTask[0] || updatedTask[0],
         });
     } catch (error) {
         internalServerError(res, error);
@@ -738,10 +763,7 @@ export const deleteTask = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
-        const taskResult = await db
-            .select()
-            .from(tasks)
-            .where(eq(tasks.id, taskId));
+        const taskResult = await db.select().from(tasks).where(eq(tasks.id, taskId));
 
         const task = taskResult[0];
         if (!task) {
@@ -756,13 +778,9 @@ export const deleteTask = async (req: AuthRequest, res: Response): Promise<void>
         }
 
         await db.transaction(async (tx) => {
-            await tx
-                .delete(taskEvents)
-                .where(eq(taskEvents.taskId, taskId));
+            await tx.delete(taskEvents).where(eq(taskEvents.taskId, taskId));
 
-            await tx
-                .delete(tasks)
-                .where(eq(tasks.id, taskId));
+            await tx.delete(tasks).where(eq(tasks.id, taskId));
         });
 
         noContent(res);

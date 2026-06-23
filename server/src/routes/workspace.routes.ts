@@ -15,7 +15,7 @@ import {
     getWorkspaceProjects,
     getWorkspaceProjectsStats,
     getWorkspaceMetrics,
-    getWorkspaceTasks
+    getWorkspaceTasks,
 } from '../controllers/workspace.controller';
 import { getWorkspaceMemberTasks } from '../controllers/user.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
@@ -35,13 +35,14 @@ router.get('/:id/metrics', getWorkspaceMetrics);
 router.patch('/:id/members/:memberUserId/role', updateWorkspaceMemberRole);
 router.delete('/:id/members/:memberUserId', removeWorkspaceMember);
 router.post('/:id/transfer-ownership', transferWorkspaceOwnership);
-router.get('/:id/projects', (req, res) => req.query.include ? getWorkspaceProjectsStats(req, res) : getWorkspaceProjects(req, res));
+router.get('/:id/projects', (req, res) =>
+    req.query.include ? getWorkspaceProjectsStats(req, res) : getWorkspaceProjects(req, res)
+);
 router.get('/:id', getWorkspace);
 router.put('/:id', updateWorkspace);
 router.delete('/:id', deleteWorkspace);
 
 router.post('/join/:token', joinWorkspace);
 router.post('/:id/leave', leaveWorkspace);
-
 
 export default router;

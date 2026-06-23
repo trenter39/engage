@@ -1,9 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema.js';
-import {
-    DATABASE_URL
-} from '../config/conf.js';
+import { DATABASE_URL } from '../config/conf.js';
 
 const connectionString = DATABASE_URL;
 

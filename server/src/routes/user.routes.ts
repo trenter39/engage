@@ -4,7 +4,7 @@ import {
     updateProfile,
     updatePassword,
     deleteAccount,
-    getUserTasks
+    getUserTasks,
 } from '../controllers/user.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 

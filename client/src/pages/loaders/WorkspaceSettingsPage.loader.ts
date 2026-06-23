@@ -8,7 +8,9 @@ export type SettingsLoaderData = {
     currentUserRole: WorkspaceMemberRole | null;
 };
 
-export const settingsLoader = async ({ params }: LoaderFunctionArgs): Promise<SettingsLoaderData> => {
+export const settingsLoader = async ({
+    params,
+}: LoaderFunctionArgs): Promise<SettingsLoaderData> => {
     const workspaceId = params.workspaceId ?? '';
 
     if (!workspaceId) {
@@ -30,7 +32,9 @@ export const settingsLoader = async ({ params }: LoaderFunctionArgs): Promise<Se
         const currentUserId = Number(storedUser?.id) || 0;
 
         const members = membersResponse.data?.users ?? [];
-        const currentMember = (members as WorkspaceMember[]).find((member) => Number(member.id) === currentUserId) ?? null;
+        const currentMember =
+            (members as WorkspaceMember[]).find((member) => Number(member.id) === currentUserId) ??
+            null;
 
         return {
             workspaceId,

@@ -38,37 +38,52 @@ export const TaskCard = ({
         updateTaskField,
         handleDelete,
         handleNavigate,
-    } = useTaskActions({ task, workspaceId, projectId, assignees, isAssigneesLoading, onUpdated, onDeleted });
+    } = useTaskActions({
+        task,
+        workspaceId,
+        projectId,
+        assignees,
+        isAssigneesLoading,
+        onUpdated,
+        onDeleted,
+    });
 
-    const statusOption = STATUS_OPTIONS.find((opt) => opt.value === task.status) ?? STATUS_OPTIONS[0];
-    const priorityOption = PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];
+    const statusOption =
+        STATUS_OPTIONS.find((opt) => opt.value === task.status) ?? STATUS_OPTIONS[0];
+    const priorityOption =
+        PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];
     const StatusIcon = statusOption.icon;
 
     return (
         <>
-            <Draggable draggableId={task.id.toString()} index={index} isDragDisabled={isDragDisabled}>
+            <Draggable
+                draggableId={task.id.toString()}
+                index={index}
+                isDragDisabled={isDragDisabled}
+            >
                 {(provided) => (
                     <div
                         ref={provided.innerRef}
                         {...provided.draggableProps}
                         {...provided.dragHandleProps}
                         onClick={handleNavigate}
-                        className="bg-white p-4 rounded-xl shadow-sm cursor-default border border-gray-200/60 hover:border-gray-300 hover:bg-gray-50 transition-colors">
-
+                        className="bg-white p-4 rounded-xl shadow-sm cursor-default border border-gray-200/60 hover:border-gray-300 hover:bg-gray-50 transition-colors"
+                    >
                         <div className="flex justify-between items-start mb-1.5">
                             <div className="flex items-center gap-2 mb-2">
                                 <StatusDropdown
                                     task={task}
                                     isUpdatingField={isUpdatingField}
-                                    trigger={(
+                                    trigger={
                                         <button
                                             type="button"
                                             disabled={isUpdatingField}
                                             onClick={(event) => event.stopPropagation()}
-                                            className="inline-flex items-center gap-1 rounded-full my-1 text-gray-500 hover:text-gray-700 hover:cursor-pointer disabled:opacity-50">
+                                            className="inline-flex items-center gap-1 rounded-full my-1 text-gray-500 hover:text-gray-700 hover:cursor-pointer disabled:opacity-50"
+                                        >
                                             <StatusIcon size={16} className="shrink-0" />
                                         </button>
-                                    )}
+                                    }
                                     onSelect={(status) => updateTaskField({ status })}
                                 />
 
@@ -79,15 +94,16 @@ export const TaskCard = ({
                                 <PriorityDropdown
                                     task={task}
                                     isUpdatingField={isUpdatingField}
-                                    trigger={(
+                                    trigger={
                                         <button
                                             type="button"
                                             disabled={isUpdatingField}
                                             onClick={(event) => event.stopPropagation()}
-                                            className={`inline-flex items-center gap-1 text-xs font-bold uppercase px-2 py-1 rounded hover:cursor-pointer ${priorityStyles[task.priority]} disabled:opacity-50`}>
+                                            className={`inline-flex items-center gap-1 text-xs font-bold uppercase px-2 py-1 rounded hover:cursor-pointer ${priorityStyles[task.priority]} disabled:opacity-50`}
+                                        >
                                             {priorityOption.label}
                                         </button>
-                                    )}
+                                    }
                                     onSelect={(priority) => updateTaskField({ priority })}
                                     priorityStyles={priorityStyles}
                                 />
@@ -97,21 +113,25 @@ export const TaskCard = ({
                                     assignees={assignees}
                                     isAssigneesLoading={isAssigneesLoading}
                                     isUpdatingField={isUpdatingField}
-                                    trigger={(
+                                    trigger={
                                         <button
                                             type="button"
                                             disabled={isUpdatingField}
                                             onClick={(event) => event.stopPropagation()}
-                                            className="inline-flex items-center gap-1 rounded-full hover:cursor-pointer disabled:opacity-50">
+                                            className="inline-flex items-center gap-1 rounded-full hover:cursor-pointer disabled:opacity-50"
+                                        >
                                             {task.assigneeId && task.assigneeName ? (
                                                 <div className="w-6 h-6 rounded-full bg-gray-300 text-gray-800 flex items-center justify-center text-[10px] font-semibold shrink-0">
                                                     {getAssigneeInitials(task.assigneeName)}
                                                 </div>
                                             ) : (
-                                                <CircleUserRound size={18} className="text-gray-400" />
+                                                <CircleUserRound
+                                                    size={18}
+                                                    className="text-gray-400"
+                                                />
                                             )}
                                         </button>
-                                    )}
+                                    }
                                     onSelect={(assigneeId) => updateTaskField({ assigneeId })}
                                 />
                             </div>
@@ -127,19 +147,22 @@ export const TaskCard = ({
                                 priorityStyles={priorityStyles}
                                 formatDueDateOption={formatDueDateOption}
                                 getAssigneeInitials={getAssigneeInitials}
-                                trigger={(
+                                trigger={
                                     <button
                                         type="button"
                                         onClick={(event) => event.stopPropagation()}
                                         className="shrink-0 p-1 text-[#5B5B5B] transition-colors hover:cursor-pointer hover:text-black"
-                                        aria-label="Task actions">
+                                        aria-label="Task actions"
+                                    >
                                         <MoreHorizontal size={15} />
                                     </button>
-                                )}
+                                }
                                 onStatusSelect={(status) => updateTaskField({ status })}
                                 onPrioritySelect={(priority) => updateTaskField({ priority })}
                                 onAssigneeSelect={(assigneeId) => updateTaskField({ assigneeId })}
-                                onDueDateSelect={(dateString) => updateTaskField({ dueDate: dateString ? dateString : null })}
+                                onDueDateSelect={(dateString) =>
+                                    updateTaskField({ dueDate: dateString ? dateString : null })
+                                }
                                 onOpenDatePicker={() => setIsDatePickerOpen(true)}
                                 onView={handleNavigate}
                                 onDelete={() => setIsDeleteModalOpen(true)}
@@ -166,19 +189,27 @@ export const TaskCard = ({
                                     task={task}
                                     isUpdatingField={isUpdatingField}
                                     formatDueDateOption={formatDueDateOption}
-                                    trigger={(
+                                    trigger={
                                         <button
                                             type="button"
                                             disabled={isUpdatingField}
                                             onClick={(event) => event.stopPropagation()}
-                                            className="inline-flex items-center gap-1 font-medium text-[#5B5B5B] hover:text-black hover:cursor-pointer disabled:opacity-50">
+                                            className="inline-flex items-center gap-1 font-medium text-[#5B5B5B] hover:text-black hover:cursor-pointer disabled:opacity-50"
+                                        >
                                             <span>
-                                                {task.dueDate ? new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : 'No date'}
+                                                {task.dueDate
+                                                    ? new Date(task.dueDate).toLocaleDateString(
+                                                          'en-US',
+                                                          { month: 'short', day: '2-digit' }
+                                                      )
+                                                    : 'No date'}
                                             </span>
                                             <CalendarX size={14} />
                                         </button>
-                                    )}
-                                    onSelectDate={(dateString) => updateTaskField({ dueDate: dateString ? dateString : null })}
+                                    }
+                                    onSelectDate={(dateString) =>
+                                        updateTaskField({ dueDate: dateString ? dateString : null })
+                                    }
                                     onOpenDatePicker={() => setIsDatePickerOpen(true)}
                                 />
                             </div>
@@ -186,7 +217,6 @@ export const TaskCard = ({
                     </div>
                 )}
             </Draggable>
-
 
             <DatePickerModal
                 isOpen={isDatePickerOpen}

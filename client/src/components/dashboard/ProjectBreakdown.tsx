@@ -75,7 +75,15 @@ const formatNumber = new Intl.NumberFormat('en-US');
 
 type TooltipPayload = { name?: string; value?: number; color?: string; payload?: unknown };
 
-const ProjectsDonutTooltip = ({ active, payload, label }: { active?: boolean; payload?: TooltipPayload[]; label?: string | number }) => {
+const ProjectsDonutTooltip = ({
+    active,
+    payload,
+    label,
+}: {
+    active?: boolean;
+    payload?: TooltipPayload[];
+    label?: string | number;
+}) => {
     if (!active || !payload || payload.length === 0) return null;
 
     const entry = payload[0];
@@ -94,7 +102,9 @@ const ProjectsDonutTooltip = ({ active, payload, label }: { active?: boolean; pa
                         <span className={`h-2.5 w-2.5 rounded-full ${colorClass}`} />
                         <span>Tasks</span>
                     </div>
-                    <div className="font-semibold tabular-nums text-gray-900">{formatNumber.format(value)}</div>
+                    <div className="font-semibold tabular-nums text-gray-900">
+                        {formatNumber.format(value)}
+                    </div>
                 </div>
             </div>
         </div>
@@ -107,13 +117,21 @@ export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
 
     const chartData = useMemo<ChartRow[]>(() => {
         return [...projects]
-            .sort((a, b) => a.projectName.localeCompare(b.projectName, 'en-US', { sensitivity: 'base' }))
+            .sort((a, b) =>
+                a.projectName.localeCompare(b.projectName, 'en-US', { sensitivity: 'base' })
+            )
             .map((project) => {
-                const completed = Number.isFinite(project.tasksCompleted) ? project.tasksCompleted : 0;
+                const completed = Number.isFinite(project.tasksCompleted)
+                    ? project.tasksCompleted
+                    : 0;
                 const open = Number.isFinite(project.openTasks) ? project.openTasks : 0;
                 const overdue = Number.isFinite(project.overdueTasks) ? project.overdueTasks : 0;
-                const created = Number.isFinite(project.tasksCreated) ? project.tasksCreated : completed + open;
-                const avgCycleHours = Number.isFinite(project.avgCycleHours) ? project.avgCycleHours : 0;
+                const created = Number.isFinite(project.tasksCreated)
+                    ? project.tasksCreated
+                    : completed + open;
+                const avgCycleHours = Number.isFinite(project.avgCycleHours)
+                    ? project.avgCycleHours
+                    : 0;
 
                 return {
                     projectId: project.projectId,
@@ -157,11 +175,13 @@ export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
         <div className="flex h-full min-h-0 flex-col gap-4">
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <div className='flex items-center gap-2'>
+                    <div className="flex items-center gap-2">
                         <Hash size={14} />
                         <span className="font-semibold text-black">Project breakdown</span>
                     </div>
-                    <div className="text-xs text-gray-500 mt-1">Summary distribution across all projects</div>
+                    <div className="text-xs text-gray-500 mt-1">
+                        Summary distribution across all projects
+                    </div>
                 </div>
 
                 <DropdownMenu.Root>
@@ -175,10 +195,13 @@ export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
                         <DropdownMenu.Content
                             sideOffset={6}
                             align="end"
-                            className="z-20 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl">
+                            className="z-20 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl"
+                        >
                             {metricSections.map((section, sectionIndex) => (
                                 <div key={section.label}>
-                                    {sectionIndex > 0 ? <DropdownMenu.Separator className="my-1 h-px bg-gray-200" /> : null}
+                                    {sectionIndex > 0 ? (
+                                        <DropdownMenu.Separator className="my-1 h-px bg-gray-200" />
+                                    ) : null}
                                     <DropdownMenu.Label className="px-3 py-1 text-[12px] font-semibold text-gray-400">
                                         {section.label}
                                     </DropdownMenu.Label>
@@ -202,10 +225,10 @@ export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
                 {!hasProjects ? (
                     <div className="flex h-40 items-center justify-center">
                         <div className="max-w-sm p-6 text-center">
-                            <span className="mb-2 text-sm font-medium">Your workspace does not have any projects yet</span>
-                            <p className="mt-1 text-xs">
-                                There is nothing to summarize.
-                            </p>
+                            <span className="mb-2 text-sm font-medium">
+                                Your workspace does not have any projects yet
+                            </span>
+                            <p className="mt-1 text-xs">There is nothing to summarize.</p>
                         </div>
                     </div>
                 ) : hasData ? (
@@ -242,16 +265,26 @@ export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
                                 className="cursor-pointer rounded-md px-3 py-2 transition-colors hover:bg-gray-50"
                                 onClick={() => {
                                     if (workspaceId) {
-                                        navigate(`/workspace/${workspaceId}/project/${item.projectId}`);
+                                        navigate(
+                                            `/workspace/${workspaceId}/project/${item.projectId}`
+                                        );
                                     }
                                 }}
                             >
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.dotClass}`} />
-                                    <span className="truncate text-sm text-gray-700">{item.projectName}</span>
+                                    <span
+                                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.dotClass}`}
+                                    />
+                                    <span className="truncate text-sm text-gray-700">
+                                        {item.projectName}
+                                    </span>
                                 </div>
                                 <div className="whitespace-nowrap text-sm font-medium text-gray-900">
-                                    {formatNumber.format(item.value)} {item.value === 1 ? 'task' : 'tasks'} <span className="text-gray-500">({item.percentage.toFixed(1)}%)</span>
+                                    {formatNumber.format(item.value)}{' '}
+                                    {item.value === 1 ? 'task' : 'tasks'}{' '}
+                                    <span className="text-gray-500">
+                                        ({item.percentage.toFixed(1)}%)
+                                    </span>
                                 </div>
                             </ListItem>
                         ))}

@@ -42,11 +42,11 @@ export const DeleteAccountModal = ({ isOpen, onClose, onDeleted }: DeleteAccount
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35">
             <div
                 className="w-[90vw] max-w-md rounded-xl bg-white shadow-xl"
-                onClick={(e) => e.stopPropagation()}>
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="text-base font-semibold text-black flex items-center gap-2">
                         <UserRoundX size={15} />
@@ -56,7 +56,8 @@ export const DeleteAccountModal = ({ isOpen, onClose, onDeleted }: DeleteAccount
                         type="button"
                         onClick={resetAndClose}
                         className="text-gray-500 hover:text-gray-700 hover:cursor-pointer transition"
-                        aria-label="Close delete account modal">
+                        aria-label="Close delete account modal"
+                    >
                         <X size={20} />
                     </button>
                 </div>
@@ -81,13 +82,15 @@ export const DeleteAccountModal = ({ isOpen, onClose, onDeleted }: DeleteAccount
                             type="button"
                             onClick={resetAndClose}
                             disabled={isDeleting}
-                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            className="rounded-lg border border-gray-300 py-2 px-6 bg-white text-sm font-medium text-gray-700 transition-colors hover:cursor-pointer hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isDeleting || !password}
-                            className="bg-red-600 text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            className="bg-red-600 text-white py-2 px-6 rounded-lg text-sm font-medium hover:opacity-90 hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
                             {isDeleting ? 'Deleting account...' : 'Delete account'}
                         </button>
                     </div>

@@ -2,7 +2,9 @@ import api from '../../api/axios';
 import { type LoaderFunctionArgs } from 'react-router-dom';
 import { type WorkspaceMetrics } from '../../hooks/useWorkspaceMetrics';
 
-export const dashboardLoader = async ({ params }: LoaderFunctionArgs): Promise<{
+export const dashboardLoader = async ({
+    params,
+}: LoaderFunctionArgs): Promise<{
     workspaceId: string;
     workspaceName: string;
     metrics: WorkspaceMetrics | null;

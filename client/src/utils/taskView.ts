@@ -178,9 +178,11 @@ export const buildTaskGroups = (
     sortDirection: TaskSortDirection
 ) => {
     const groups =
-        groupBy === 'status' ? buildStatusGroups(tasks) :
-            groupBy === 'priority' ? buildPriorityGroups(tasks) :
-                buildAssigneeGroups(tasks);
+        groupBy === 'status'
+            ? buildStatusGroups(tasks)
+            : groupBy === 'priority'
+              ? buildPriorityGroups(tasks)
+              : buildAssigneeGroups(tasks);
 
     return groups
         .map((group) => ({

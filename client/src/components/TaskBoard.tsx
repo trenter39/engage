@@ -8,8 +8,12 @@ import { buildTaskGroups } from '../utils/taskView';
 import { type TaskBoardProps } from './types';
 import { type TaskPriority, type TaskStatus } from '../types/domain';
 
-const STATUS_ICON_BY_VALUE = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, option.icon]));
-const PRIORITY_ICON_BY_VALUE = Object.fromEntries(PRIORITY_OPTIONS.map((option) => [option.value, option.icon]));
+const STATUS_ICON_BY_VALUE = Object.fromEntries(
+    STATUS_OPTIONS.map((option) => [option.value, option.icon])
+);
+const PRIORITY_ICON_BY_VALUE = Object.fromEntries(
+    PRIORITY_OPTIONS.map((option) => [option.value, option.icon])
+);
 
 const getInitials = (name: string): string => {
     return name
@@ -26,8 +30,19 @@ const InitialsCircle = ({ initials }: { initials: string }) => (
 );
 
 export const TaskBoard = ({
-    tasks, projectId, workspaceId, assignees, isAssigneesLoading, groupBy, sortBy, sortDirection,
-    onTaskCreated, onTaskUpdated, onTaskDeleted, onDragEnd, allowCreateTask = true,
+    tasks,
+    projectId,
+    workspaceId,
+    assignees,
+    isAssigneesLoading,
+    groupBy,
+    sortBy,
+    sortDirection,
+    onTaskCreated,
+    onTaskUpdated,
+    onTaskDeleted,
+    onDragEnd,
+    allowCreateTask = true,
 }: TaskBoardProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState<TaskStatus>('todo');
@@ -54,7 +69,11 @@ export const TaskBoard = ({
     const openCreateModal = (groupValue: string) => {
         setSelectedStatus(groupBy === 'status' ? (groupValue as TaskStatus) : 'todo');
         setSelectedPriority(groupBy === 'priority' ? (groupValue as TaskPriority) : 'none');
-        setSelectedAssigneeId(groupBy === 'assignee' && groupValue !== 'assignee:unassigned' ? Number(groupValue.split(':')[1]) : null);
+        setSelectedAssigneeId(
+            groupBy === 'assignee' && groupValue !== 'assignee:unassigned'
+                ? Number(groupValue.split(':')[1])
+                : null
+        );
         setIsModalOpen(true);
     };
 
@@ -68,11 +87,14 @@ export const TaskBoard = ({
             <DragDropContext onDragEnd={handleBoardDragEnd}>
                 <div className="flex h-full min-h-0 items-start gap-4 overflow-x-auto pb-0s">
                     {groups.map((group) => {
-                        const isAssignedUser = groupBy === 'assignee' && group.value !== 'assignee:unassigned';
+                        const isAssignedUser =
+                            groupBy === 'assignee' && group.value !== 'assignee:unassigned';
                         const GroupIcon = getGroupIcon(group.value);
                         return (
-                            <div key={group.key} className="flex max-h-full w-87.5 shrink-0 min-h-0 flex-col">
-
+                            <div
+                                key={group.key}
+                                className="flex max-h-full w-87.5 shrink-0 min-h-0 flex-col"
+                            >
                                 {/* Column Header */}
                                 <div className="mb-4 flex items-center justify-between rounded-lg border border-gray-200 p-3">
                                     <div className="flex items-center gap-2">
@@ -92,7 +114,8 @@ export const TaskBoard = ({
                                     {allowCreateTask && projectId ? (
                                         <button
                                             onClick={() => openCreateModal(group.value)}
-                                            className="text-gray-500 transition-colors hover:cursor-pointer hover:text-black">
+                                            className="text-gray-500 transition-colors hover:cursor-pointer hover:text-black"
+                                        >
                                             <Plus size={16} />
                                         </button>
                                     ) : null}
@@ -100,12 +123,15 @@ export const TaskBoard = ({
 
                                 {/* Column Body */}
                                 <div className="flex-1 min-h-0 overflow-y-auto rounded-xl bg-[#f4f4f5] p-4">
-                                    <Droppable droppableId={groupBy === 'status' ? group.value : group.key}>
+                                    <Droppable
+                                        droppableId={groupBy === 'status' ? group.value : group.key}
+                                    >
                                         {(provided) => (
                                             <div
                                                 ref={provided.innerRef}
                                                 {...provided.droppableProps}
-                                                className="h-full min-h-37.5 space-y-3">
+                                                className="h-full min-h-37.5 space-y-3"
+                                            >
                                                 {group.tasks.map((task, index) => (
                                                     <TaskCard
                                                         key={task.id}
@@ -117,7 +143,11 @@ export const TaskBoard = ({
                                                         projectId={projectId}
                                                         assignees={assignees}
                                                         isAssigneesLoading={isAssigneesLoading}
-                                                        isDragDisabled={groupBy !== 'status' && groupBy !== 'priority' && groupBy !== 'assignee'}
+                                                        isDragDisabled={
+                                                            groupBy !== 'status' &&
+                                                            groupBy !== 'priority' &&
+                                                            groupBy !== 'assignee'
+                                                        }
                                                     />
                                                 ))}
                                                 {provided.placeholder}
@@ -144,5 +174,5 @@ export const TaskBoard = ({
                 />
             ) : null}
         </div>
-    )
-}
+    );
+};

@@ -21,8 +21,19 @@ interface CommentCardProps {
 }
 
 export const CommentCard = ({
-    comment, isAuthor, isEditing, editingText, isUpdating, isEdited,
-    formatTimestamp, getInitials, onEdit, onUpdateStart, onUpdateSave, onUpdateCancel, onDelete,
+    comment,
+    isAuthor,
+    isEditing,
+    editingText,
+    isUpdating,
+    isEdited,
+    formatTimestamp,
+    getInitials,
+    onEdit,
+    onUpdateStart,
+    onUpdateSave,
+    onUpdateCancel,
+    onDelete,
 }: CommentCardProps) => {
     const editTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -51,7 +62,7 @@ export const CommentCard = ({
                             <p className="text-sm font-semibold text-gray-900">
                                 {comment.userName || 'User'}
                             </p>
-                            <p className='text-gray-600'> • </p>
+                            <p className="text-gray-600"> • </p>
                             <p className="text-xs text-gray-500">
                                 {formatTimestamp(comment.createdAt)}
                             </p>
