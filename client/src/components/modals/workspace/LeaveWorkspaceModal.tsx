@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { DoorOpen, X } from 'lucide-react';
 
@@ -9,10 +11,8 @@ interface LeaveWorkspaceModalProps {
 }
 
 export const LeaveWorkspaceModal = ({
-    isOpen,
-    workspaceName,
-    onClose,
-    onConfirm,
+    isOpen, workspaceName,
+    onClose, onConfirm,
 }: LeaveWorkspaceModalProps) => {
     const [isLeaving, setIsLeaving] = useState(false);
 
@@ -25,7 +25,13 @@ export const LeaveWorkspaceModal = ({
         setIsLeaving(true);
         try {
             await onConfirm();
+            toast.success(`You left ${workspaceName} successfully`);
             onClose();
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to leave workspace'
+                : 'Failed to leave workspace';
+            toast.error(message);
         } finally {
             setIsLeaving(false);
         }

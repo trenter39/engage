@@ -1,9 +1,5 @@
-import {
-    Calendar,
-    CircleUserRound,
-    MoreHorizontal,
-} from 'lucide-react';
 import { useState } from 'react';
+import { Calendar, CircleUserRound, MoreHorizontal, } from 'lucide-react';
 import { type Task } from '../types/domain';
 import { DatePickerModal } from './modals/task/DatePickerModal';
 import { useTaskActions } from '../hooks/useTaskActions';

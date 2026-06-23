@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { X, UserRoundPen } from 'lucide-react';
 import { type EditPersonalInfoModalProps } from '../../types';
@@ -47,8 +48,11 @@ export const EditPersonalInfoModal = ({
 
             toast.success('Personal info updated successfully');
             onClose();
-        } catch (error: any) {
-            toast.error(error?.response?.data?.error || 'Failed to update personal info');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to update personal info'
+                : 'Failed to update personal info';
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }

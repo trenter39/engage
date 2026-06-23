@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { Trash, X } from 'lucide-react';
 
@@ -30,6 +32,11 @@ export const DeleteWorkspaceModal = ({ isOpen, workspaceName, onClose, onConfirm
             await onConfirm();
             setConfirmationText('');
             resetAndClose();
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Failed to delete workspace'
+                : 'Failed to delete workspace';
+            toast.error(message);
         } finally {
             setIsDeleting(false);
         }
@@ -47,7 +54,7 @@ export const DeleteWorkspaceModal = ({ isOpen, workspaceName, onClose, onConfirm
                 onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-start justify-between px-6 pt-6 pb-1.5">
                     <h1 className="text-base font-semibold text-black flex items-center gap-2">
-                        <Trash size={15}/>
+                        <Trash size={15} />
                         Delete workspace
                     </h1>
                     <button

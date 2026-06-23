@@ -1,7 +1,8 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { useState, useEffect } from 'react';
-import { type WorkspaceOption, type WorkspaceMemberRole } from '../types/domain';
+import { isAxiosError } from 'axios';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { type WorkspaceOption, type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
 import { clearStoredWorkspaceId, getStoredUserId, getStoredWorkspaceId, setStoredWorkspaceId } from '../utils/workspaceStorage';
 
 export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
@@ -12,29 +13,38 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
     const [activeWorkspaceMemberRole, setActiveWorkspaceMemberRole] = useState<WorkspaceMemberRole | null>(null);
     const [isActiveWorkspaceAdminOrOwner, setIsActiveWorkspaceAdminOrOwner] = useState(false);
 
-    // Fetch workspaces on mount
+    const activeWorkspaceIdRef = useRef(activeWorkspaceId);
     useEffect(() => {
-        fetchWorkspaces();
-    }, []);
+        activeWorkspaceIdRef.current = activeWorkspaceId;
+    }, [activeWorkspaceId]);
 
-    const fetchWorkspaces = async () => {
+    const fetchWorkspaces = useCallback(async () => {
         try {
             const response = await api.get('/workspaces');
             setWorkspaces(response.data);
 
+            const currentActiveId = activeWorkspaceIdRef.current;
+
             // Validate active workspace still exists
             if (
-                activeWorkspaceId &&
-                !response.data.some((workspace: WorkspaceOption) => workspace.id === activeWorkspaceId)
+                currentActiveId &&
+                !response.data.some((workspace: WorkspaceOption) => workspace.id === currentActiveId)
             ) {
                 setActiveWorkspaceId(null);
                 clearStoredWorkspaceId(getStoredUserId());
             }
-        } catch (error) {
-            console.error('Error fetching workspaces:', error);
-            toast.error("Couldn't fetch workspaces");
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load workspaces'
+                : 'Failed to load workspaces';
+            toast.error(message);
         }
-    };
+    }, []);
+
+    // Fetch workspaces on mount
+    useEffect(() => {
+        fetchWorkspaces();
+    }, [fetchWorkspaces]);
 
     const handleSelectWorkspace = (id: number) => {
         setActiveWorkspaceId(id);
@@ -57,11 +67,11 @@ export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
                 const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
                 const currentUserId = Number(storedUser?.id) || 0;
 
-                const current = (members as any[]).find((m) => Number(m.id) === currentUserId);
+                const current = (members as WorkspaceMember[]).find((m) => Number(m.id) === currentUserId);
                 const role = current?.role ?? null;
                 setActiveWorkspaceMemberRole(role);
                 setIsActiveWorkspaceAdminOrOwner(role === 'admin' || role === 'owner');
-            } catch (err) {
+            } catch {
                 setActiveWorkspaceMemberRole(null);
                 setIsActiveWorkspaceAdminOrOwner(false);
             }

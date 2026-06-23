@@ -1,6 +1,4 @@
-import {
-    ArrowDown, Circle, CircleAlert, CircleCheck, CircleDashed, CircleSlash, Equal,
-} from 'lucide-react';
+import { ArrowDown, Circle, CircleAlert, CircleCheck, CircleDashed, CircleSlash, Equal } from 'lucide-react';
 import { type TaskPriority, type TaskStatus, type WorkspaceMemberRole } from '../../../types/domain';
 import { getEndOfWeek, getInOneWeek, getTomorrow } from '../../../utils/dateHelpers';
 
@@ -8,7 +6,7 @@ export type WorkspaceAssigneeOption = {
     id: number;
     name: string;
     role: WorkspaceMemberRole;
-    isOwner: boolean;
+    isOwner?: boolean;
 };
 
 export const STATUS_OPTIONS: Array<{

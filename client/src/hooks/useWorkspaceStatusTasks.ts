@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import type { Task } from '../types/domain';
+import { isAxiosError } from 'axios';
+import { useCallback, useEffect, useState } from 'react';
+import { type Task } from '../types/domain';
 
 export type WorkspaceTaskStatus = 'open' | 'overdue';
 
@@ -21,10 +22,12 @@ export const useWorkspaceStatusTasks = (workspaceId: number | null, status: Work
             const response = await api.get(`/workspaces/${workspaceId}/tasks`, {
                 params: { status },
             });
-
             setTasks(response.data ?? []);
-        } catch {
-            toast.error('Error fetching tasks');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load tasks'
+                : 'Failed to load tasks';
+            toast.error(message);
             setTasks([]);
         } finally {
             setIsLoading(false);
@@ -35,19 +38,14 @@ export const useWorkspaceStatusTasks = (workspaceId: number | null, status: Work
         fetchTasks();
     }, [fetchTasks]);
 
-    const handleTaskUpdated = useCallback((updatedTask: Task) => {
+    const handleTaskUpdated = (updatedTask: Task) => {
         setTasks((prev) => prev.map((task) => (task.id === updatedTask.id ? updatedTask : task)));
-    }, []);
+    };
 
-    const handleTaskDeleted = useCallback(async (taskId: number) => {
-        try {
-            await api.delete(`/tasks/${taskId}`);
-            setTasks((prev) => prev.filter((task) => task.id !== taskId));
-            toast.success('Task deleted');
-        } catch {
-            toast.error("Couldn't delete task");
-        }
-    }, []);
+    const handleTaskDeleted = async (taskId: number) => {
+        await api.delete(`/tasks/${taskId}`);
+        setTasks((prev) => prev.filter((task) => task.id !== taskId));
+    };
 
     return {
         tasks,

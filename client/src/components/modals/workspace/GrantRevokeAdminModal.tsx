@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Shield, ShieldOff, X } from 'lucide-react';
 
@@ -28,11 +30,18 @@ export const GrantRevokeAdminModal = ({
     const handleConfirm = async () => {
         setIsProcessing(true);
         try {
-            const result = onConfirm();
-            if (result && typeof (result as any).then === 'function') {
-                await (result as unknown as Promise<void>);
-            }
+            await onConfirm();
+            const successMessage = isGrant
+                ? `Successfully granted administrator privileges to ${memberName}`
+                : `Successfully revoked administrator privileges from ${memberName}`;
+            toast.success(successMessage);
             onClose();
+        } catch (error: unknown) {
+            let message = `Failed to ${isGrant ? 'grant' : 'revoke'} admin rights. Please try again.`;
+            if(isAxiosError(error)) {
+                message = error?.response?.data?.error || message;
+            }
+            toast.error(message);
         } finally {
             setIsProcessing(false);
             setConfirmText('');

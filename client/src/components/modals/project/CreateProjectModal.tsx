@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { Hash, X } from 'lucide-react';
 import { type CreateProjectModalProps } from '../../types';
@@ -26,13 +27,16 @@ export const CreateProjectModal = ({ isOpen, onClose, workspaceId, onCreated }: 
             });
 
             onCreated(response.data.project);
-            toast.success('Project created');
+            toast.success(`Project ${trimmedName} created successfully`);
             resetAndClose();
-        } catch (error: any) {
-            if (error?.response?.status === 403) {
-                toast.error('Insufficient permissions to create project');
-            } else {
-                toast.error('Unable to create project');
+        } catch (error: unknown) {
+            if (isAxiosError(error)) {
+                if (error?.response?.status === 403) {
+                    toast.error('Insufficient permissions to create project');
+                } else {
+                    const serverError = error.response?.data?.error;
+                    toast.error(serverError || 'Unable to create project');
+                }
             }
         } finally {
             setIsSubmitting(false);

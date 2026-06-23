@@ -22,7 +22,6 @@ import {
 import type { Project } from '../types/domain';
 
 interface TaskDisplaySettingsProps {
-    workspaceId: number;
     showProjectFilter?: boolean;
     onChange: (settings: DisplaySettings) => void;
     initialValues?: Partial<DisplaySettings>;
@@ -32,7 +31,6 @@ interface TaskDisplaySettingsProps {
 }
 
 export const TaskDisplaySettings = ({
-    workspaceId: _workspaceId,
     showProjectFilter = false,
     onChange,
     initialValues,

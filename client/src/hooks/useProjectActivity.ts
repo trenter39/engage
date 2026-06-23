@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
 import api from '../api/axios';
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
+import { useEffect, useState } from 'react';
 import { type TaskEvent, type Comment } from '../types/domain';
 
 interface ProjectActivityData {
@@ -29,7 +31,10 @@ export const useProjectActivity = (projectId: number) => {
                     comments: response.data.comments || [],
                 });
             } catch (error) {
-                console.error('Failed to fetch project activity:', error);
+                const message = isAxiosError(error)
+                    ? error?.response?.data?.error || 'Failed to load project activity'
+                    : 'Failed to load project activity';
+                toast.error(message);
                 setData({
                     events: [],
                     comments: [],

@@ -38,8 +38,9 @@ type Bucket = {
 };
 
 type TooltipPayloadItem = {
-    value?: number | string | (number | string)[];
-    name?: string;
+    name: string;
+    value: number;
+    payload: Record<string, unknown>;
 };
 
 type TooltipProps = {
@@ -357,7 +358,7 @@ export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted,
             <div className="mb-6 space-y-3">
                 <div>
                     <div className='flex items-center gap-2'>
-                        <CircleDotDashed size={14}/>
+                        <CircleDotDashed size={14} />
                         <span className="font-semibold text-black">Task throughput</span>
                     </div>
                     <div className="text-xs text-gray-500 mt-1">Rate of task creation and completion over time</div>
@@ -400,7 +401,7 @@ export const TaskThroughput = ({ tasks, dateRange, tasksCreated, tasksCompleted,
                     colors={['indigo', 'sky']}
                     valueFormatter={(value) => new Intl.NumberFormat('en-US').format(value)}
                     showLegend={false}
-                    customTooltip={ThroughputTooltip as React.ComponentType<any>}
+                    customTooltip={(props: Record<string, unknown>) => (<ThroughputTooltip {...(props as unknown as TooltipProps)} />)}
                     showXAxis
                     showYAxis
                     showGridLines

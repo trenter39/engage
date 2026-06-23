@@ -1,5 +1,6 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type Task } from '../types/domain';
@@ -53,7 +54,7 @@ export const useTaskActions = ({
 
     const statusOption = STATUS_OPTIONS.find((option) => option.value === task.status) ?? STATUS_OPTIONS[0];
     const priorityOption = PRIORITY_OPTIONS.find((option) => option.value === task.priority) ?? PRIORITY_OPTIONS[0];
-    
+
     const StatusIcon = statusOption.icon;
     const PriorityIcon = priorityOption.icon;
 
@@ -119,8 +120,11 @@ export const useTaskActions = ({
             }
 
             onUpdated(updatedTask);
-        } catch (error) {
-            toast.error("Couldn't update task");
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to update task'
+                : 'Failed to update task'
+            toast.error(message);
         } finally {
             setIsUpdatingField(false);
             closeMenus();

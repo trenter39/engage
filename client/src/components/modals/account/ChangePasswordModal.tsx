@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { X, Lock, EyeClosed, Eye } from 'lucide-react';
 import { type ChangePasswordModalProps } from '../../types';
@@ -49,8 +50,11 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
 
             toast.success('Password updated successfully');
             resetAndClose();
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to update password');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to update password'
+                : 'Failed to update password'
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }

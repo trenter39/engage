@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { X, Briefcase } from 'lucide-react';
 import { type CreateWorkspaceModalProps } from '../../types';
@@ -29,8 +30,11 @@ export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorks
             });
             toast.success('Workspace created successfully');
             resetAndClose();
-        } catch (error) {
-            toast.error("Couldn't create workspace");
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Unable to create workspace'
+                : 'Unable to create workspace';
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }

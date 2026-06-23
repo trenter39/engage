@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { X, UserRoundX } from 'lucide-react';
 import { type DeleteAccountModalProps } from '../../types';
@@ -28,8 +29,11 @@ export const DeleteAccountModal = ({ isOpen, onClose, onDeleted }: DeleteAccount
             toast.success('Account deleted successfully');
             setPassword('');
             onDeleted();
-        } catch (error: any) {
-            toast.error(error?.response?.data?.error || 'Failed to delete account');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to delete account'
+                : 'Failed to delete account';
+            toast.error(message);
         } finally {
             setIsDeleting(false);
         }

@@ -31,7 +31,7 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
             toast.success('Workspace deleted');
             onRefresh();
             window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
-        } catch (error) {
+        } catch {
             toast.error('Failed to delete workspace');
         }
     };
@@ -42,27 +42,26 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
     };
 
     const handleLeaveConfirm = async () => {
-
         try {
             await api.post(`/workspaces/${workspace.id}/leave`);
             toast.success('You left the workspace');
             onRefresh();
             window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
-        } catch (error: any) {
-            if (error?.response?.status === 404 || error?.response?.status === 405) {
+        } catch (error: unknown) {
+            const err = error as { response?: { status?: number; data?: { message?: string } } };
+            if (err?.response?.status === 404 || err?.response?.status === 405) {
                 try {
                     await api.post(`/workspaces/leave/${workspace.id}`);
                     toast.success('You left the workspace');
                     onRefresh();
                     window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
                     return;
-                } catch (fallbackError) {
+                } catch {
                     toast.error('Failed to leave workspace');
                     return;
                 }
             }
-
-            toast.error(error?.response?.data?.message || 'Failed to leave workspace');
+            toast.error(err?.response?.data?.message || 'Failed to leave workspace');
         }
     };
 
@@ -117,10 +116,10 @@ export const WorkspaceCard = ({ workspace, isOwner, onRefresh, onEdit }: { works
                 </DropdownMenu.Root>
             </div>
 
-            
-                <p className="max-w-full text-sm text-gray-500 line-clamp-2 mb-2 leading-relaxed">
-                    {workspace.description ? workspace.description : 'No workspace description provided yet'}
-                </p>
+
+            <p className="max-w-full text-sm text-gray-500 line-clamp-2 mb-2 leading-relaxed">
+                {workspace.description ? workspace.description : 'No workspace description provided yet'}
+            </p>
 
             <div className="flex items-center gap-2.5 text-sm font-semibold text-black mb-2">
                 <div className="flex items-center gap-1.5">

@@ -1,21 +1,17 @@
-import api from '../api/axios';
-import {
-    Briefcase, LineChart, ChevronRight, Check, ChevronDown, BadgeAlert
-} from 'lucide-react';
-import { useLoaderData, useNavigate, useParams } from 'react-router-dom';
 import { useMemo, useState, useEffect } from 'react';
-import type { LoaderFunctionArgs } from 'react-router-dom';
+import { useLoaderData, useNavigate, useParams } from 'react-router-dom';
+import { Briefcase, LineChart, ChevronRight, Check, ChevronDown, BadgeAlert } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { formatDateShort, getDateString } from '../utils/dateHelpers';
 import { DatePickerModal } from '../components/modals/task/DatePickerModal';
 import useWorkspaceMetrics from '../hooks/useWorkspaceMetrics';
-import type { WorkspaceMetrics } from '../hooks/useWorkspaceMetrics';
 import useWorkspaceThroughputTasks from '../hooks/useWorkspaceThroughputTasks';
 import OverviewCards from '../components/dashboard/OverviewCards';
 import TaskThroughput from '../components/dashboard/TaskThroughput';
 import ProjectBreakdown from '../components/dashboard/ProjectBreakdown';
 import PerformanceOverview from '../components/dashboard/PerformanceOverview';
+import { dashboardLoader } from './loaders/DashboardPage.loader';
 
 type TimeframeValue = 'current' | 'last' | 'custom';
 type UnitValue = 'day' | 'week' | 'month' | 'year';
@@ -187,45 +183,7 @@ const hasCustomDateRange = (timeframe: TimeframeValue, unit: UnitValue, customSt
     customStart !== '' ||
     customEnd !== '';
 
-export const dashboardLoader = async ({ params }: LoaderFunctionArgs): Promise<{
-    workspaceId: string;
-    workspaceName: string;
-    metrics: WorkspaceMetrics | null;
-    workspaceLoaded: boolean;
-}> => {
-    const workspaceId = params.workspaceId ?? '';
 
-    if (!workspaceId) {
-        return {
-            workspaceId: '',
-            workspaceName: 'Workspace',
-            metrics: null,
-            workspaceLoaded: false,
-        };
-    }
-
-    try {
-        const [workspaceRes, metricsRes] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/workspaces/${workspaceId}/metrics`),
-        ]);
-
-        return {
-            workspaceId,
-            workspaceName: workspaceRes.data?.workspace?.name ?? 'Workspace',
-            metrics: metricsRes.data ?? null,
-            workspaceLoaded: true,
-        };
-    } catch (err) {
-        console.error('Failed to load dashboard metrics:', err);
-        return {
-            workspaceId,
-            workspaceName: 'Workspace',
-            metrics: null,
-            workspaceLoaded: false,
-        };
-    }
-};
 
 const calculateGroupByFromDateRange = (startStr: string, endStr: string): 'day' | 'week' | 'month' => {
     if (!startStr || !endStr) return 'day';

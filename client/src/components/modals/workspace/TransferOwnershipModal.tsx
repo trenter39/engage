@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { ArrowRightLeft, X } from 'lucide-react';
 
@@ -10,11 +12,8 @@ interface TransferOwnershipModalProps {
 }
 
 export const TransferOwnershipModal = ({
-    isOpen,
-    memberName,
-    workspaceName,
-    onClose,
-    onConfirm,
+    isOpen, memberName, workspaceName,
+    onClose, onConfirm,
 }: TransferOwnershipModalProps) => {
     const [isProcessing, setIsProcessing] = useState(false);
     const [confirmText, setConfirmText] = useState('');
@@ -27,11 +26,14 @@ export const TransferOwnershipModal = ({
     const handleConfirm = async () => {
         setIsProcessing(true);
         try {
-            const result = onConfirm();
-            if (result && typeof (result as any).then === 'function') {
-                await (result as unknown as Promise<void>);
-            }
+            await onConfirm();
+            toast.success(`Transfered ownership of ${workspaceName} to ${memberName} successfully`);
             onClose();
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Unable to transfer ownership'
+                : 'Unable to transfer ownership';
+            toast.error(message);
         } finally {
             setIsProcessing(false);
             setConfirmText('');

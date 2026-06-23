@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate, redirect } from 'react-router-dom';
-import { Briefcase, ChevronRight, Hash, Loader2, CircleDotDashed, Activity, ChevronDown, Check } from 'lucide-react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import api from '../api/axios';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLoaderData, useNavigate } from 'react-router-dom';
+import { Briefcase, ChevronRight, Hash, Loader2, CircleDotDashed, Activity, ChevronDown, Check } from 'lucide-react';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskList } from '../components/TaskList';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
@@ -13,17 +13,11 @@ import { useProjectTasks } from '../hooks/useProjectTasks';
 import { useProjectActivity } from '../hooks/useProjectActivity';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import {
-    type TaskGroupBy,
-    type TaskSortBy,
-    type CompletedTasksFilter,
-    type ProjectViewSettings,
-    type DisplaySettings,
-    DEFAULT_SETTINGS,
-    GROUP_BY_OPTIONS,
-    SORT_BY_OPTIONS,
-    COMPLETED_TASK_OPTIONS,
-    filterTasksByCompletion,
+    type TaskGroupBy, type TaskSortBy, type CompletedTasksFilter, type ProjectViewSettings, type DisplaySettings,
+    DEFAULT_SETTINGS, GROUP_BY_OPTIONS, SORT_BY_OPTIONS, COMPLETED_TASK_OPTIONS, filterTasksByCompletion,
 } from '../types/taskDisplay';
+import { type ProjectLoaderData } from './loaders/ProjectPage.loader';
+import { isAxiosError } from 'axios';
 
 type PageType = 'tasks' | 'activity';
 
@@ -46,56 +40,13 @@ const readStoredSettings = (projectId: string): ProjectViewSettings => {
     }
 };
 
-type ProjectLoaderData = {
-    workspaceId: string;
-    projectId: string;
-    workspaceName: string;
-    projectName: string;
-};
-
-export const projectLoader = async ({ params }: LoaderFunctionArgs): Promise<ProjectLoaderData> => {
-    const workspaceId = params.workspaceId ?? '';
-    const projectId = params.projectId ?? '';
-
-    if (!workspaceId || !projectId) {
-        return {
-            workspaceId,
-            projectId,
-            workspaceName: 'Workspace',
-            projectName: 'Project',
-        };
-    }
-
-    try {
-        const [wsRes, projRes] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/projects/${projectId}`),
-        ]);
-
-        return {
-            workspaceId,
-            projectId,
-            workspaceName: wsRes.data?.workspace?.name ?? 'Workspace',
-            projectName: projRes.data?.project?.name ?? 'Project',
-        };
-    } catch (error: any) {
-        const status = error?.response?.status;
-
-        if (status === 404 || status === 403) {
-            throw redirect(`/workspace/${workspaceId}/dashboard`);
-        }
-
-        throw error;
-    }
-};
-
 export const ProjectPage = () => {
     const loaderData = useLoaderData() as ProjectLoaderData;
     const { workspaceId, projectId, workspaceName } = loaderData;
     const navigate = useNavigate();
     const projectIdNumber = Number(projectId);
     const workspaceIdNumber = workspaceId ? Number(workspaceId) : null;
-    
+
     const [displaySettings, setDisplaySettings] = useState<ProjectViewSettings>(() => readStoredSettings(projectId));
     const [displayPopoverOpen, setDisplayPopoverOpen] = useState(false);
     const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false);
@@ -158,10 +109,11 @@ export const ProjectPage = () => {
             try {
                 const response = await api.get(`/projects/${projectId}`);
                 setProjectName(response.data.project.name);
-            } catch (error: any) {
-                if (error?.response?.status === 404 && workspaceId) {
-                    navigate(`/workspace/${workspaceId}/dashboard`, { replace: true });
-                    return;
+            } catch (error: unknown) {
+                if (isAxiosError(error)) {
+                    if (error?.response?.status === 404 && workspaceId) {
+                        navigate(`/workspace/${workspaceId}/dashboard`, { replace: true });
+                    }
                 }
             }
         };
@@ -222,7 +174,6 @@ export const ProjectPage = () => {
                         <div className="flex items-center gap-3">
                             {currentPage === 'tasks' && (
                                 <TaskDisplaySettings
-                                    workspaceId={workspaceIdNumber || 0}
                                     showProjectFilter={false}
                                     onChange={handleDisplaySettingsChange}
                                     initialValues={displaySettings}

@@ -44,7 +44,7 @@ export const Sidebar = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
 
     // Project state management
-    const [activeProjectId, setActiveProjectId] = useState<number | null>(projectId ? Number(projectId) : null);
+    const activeProjectId = projectId ? Number(projectId) : null;
 
     // Modal states
     const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
@@ -85,25 +85,9 @@ export const Sidebar = () => {
     // Load projects when workspace changes
     useEffect(() => {
         if (activeWorkspaceId) {
-            setActiveProjectId(null);
-            setIsEditProjectModalOpen(false);
-            setEditingProject(null);
             fetchProjects(activeWorkspaceId);
-        } else {
-            setActiveProjectId(null);
-            setIsEditProjectModalOpen(false);
-            setEditingProject(null);
         }
     }, [activeWorkspaceId, fetchProjects]);
-
-    // Keep route param in sync
-    useEffect(() => {
-        if (projectId) {
-            setActiveProjectId(Number(projectId));
-        } else {
-            setActiveProjectId(null);
-        }
-    }, [projectId]);
 
     useEffect(() => {
         if (workspaceId) {
@@ -113,7 +97,10 @@ export const Sidebar = () => {
 
     const handleSelectWorkspace = (id: number) => {
         setActiveWorkspaceId(id);
-        setActiveProjectId(null);
+
+        setIsEditProjectModalOpen(false);
+        setEditingProject(null);
+
         setIsWorkspaceSectionOpen(true);
         setIsProjectsSectionOpen(true);
         setIsWorkspaceDropdownOpen(false);
@@ -151,7 +138,6 @@ export const Sidebar = () => {
         await deleteProjectHandler(deletingProject);
 
         if (activeProjectId === deletingProject.id && activeWorkspaceId) {
-            setActiveProjectId(null);
             navigate(`/workspace/${activeWorkspaceId}/dashboard`);
         }
 
@@ -187,7 +173,6 @@ export const Sidebar = () => {
     };
 
     const handleProjectSelect = (projectId: number) => {
-        setActiveProjectId(projectId);
         navigate(`/workspace/${activeWorkspaceId}/project/${projectId}`);
     };
 

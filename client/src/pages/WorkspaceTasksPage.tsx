@@ -1,54 +1,18 @@
+import api from '../api/axios';
+import toast from 'react-hot-toast';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate, useParams } from 'react-router-dom';
+import { useLoaderData, useNavigate, useParams } from 'react-router-dom';
 import { BadgeAlert, Briefcase, ChevronRight, CircleDotDashed, Loader2, CircleDot } from 'lucide-react';
 import type { DropResult } from '@hello-pangea/dnd';
-import toast from 'react-hot-toast';
-import api from '../api/axios';
 import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskList } from '../components/TaskList';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import useWorkspaceStatusTasks, { type WorkspaceTaskStatus } from '../hooks/useWorkspaceStatusTasks';
-import type { Project, Task, TaskPriority, TaskStatus } from '../types/domain';
+import type { Task, TaskPriority, TaskStatus } from '../types/domain';
 import { type DisplaySettings, DEFAULT_SETTINGS, filterTasksByCompletion } from '../types/taskDisplay';
-
-type WorkspaceTasksLoaderData = {
-    workspaceId: string;
-    workspaceName: string;
-    projects: Project[];
-};
-
-export const workspaceTasksLoader = async ({ params }: LoaderFunctionArgs): Promise<WorkspaceTasksLoaderData> => {
-    const workspaceId = params.workspaceId ?? '';
-
-    if (!workspaceId) {
-        return {
-            workspaceId,
-            workspaceName: 'Workspace',
-            projects: [],
-        };
-    }
-
-    try {
-        const [workspaceRes, projectsRes] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/workspaces/${workspaceId}/projects`),
-        ]);
-
-        return {
-            workspaceId,
-            workspaceName: workspaceRes.data?.workspace?.name ?? 'Workspace',
-            projects: projectsRes.data ?? [],
-        };
-    } catch {
-        return {
-            workspaceId,
-            workspaceName: 'Workspace',
-            projects: [],
-        };
-    }
-};
+import { type WorkspaceTasksLoaderData } from './loaders/WorkspaceTasksPage.loader';
 
 const readStoredSettings = (workspaceId: string): DisplaySettings => {
     try {

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import api from '../api/axios';
-import type { Task } from '../types/domain';
+import { useEffect, useState, useMemo } from 'react';
+import { type Task } from '../types/domain';
 
 type UseWorkspaceThroughputTasksResult = {
     tasks: Task[];
@@ -8,16 +8,21 @@ type UseWorkspaceThroughputTasksResult = {
     error: string | null;
 };
 
-const normalizeProjectIds = (projectIds: number[]): number[] =>
-    Array.from(new Set(projectIds.filter((projectId) => Number.isFinite(projectId)))).sort((a, b) => a - b);
-
 export const useWorkspaceThroughputTasks = (projectIds: number[]): UseWorkspaceThroughputTasksResult => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const normalizedProjectIds = normalizeProjectIds(projectIds);
-    const projectIdsKey = normalizedProjectIds.join(',');
+    const projectIdsKey = useMemo(() => {
+        return Array.from(new Set(projectIds.filter((projectId) => Number.isFinite(projectId))))
+            .sort((a, b) => a - b)
+            .join(',');
+    }, [projectIds]);
+
+    const normalizedProjectIds = useMemo(() => {
+        if (!projectIdsKey) return [];
+        return projectIdsKey.split(',').map(Number);
+    }, [projectIdsKey]);
 
     useEffect(() => {
         let cancelled = false;
@@ -67,7 +72,7 @@ export const useWorkspaceThroughputTasks = (projectIds: number[]): UseWorkspaceT
         return () => {
             cancelled = true;
         };
-    }, [projectIdsKey]);
+    }, [normalizedProjectIds]);
 
     return { tasks, isLoading, error };
 };

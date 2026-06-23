@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, Hash } from 'lucide-react';
 import { DonutChart, List, ListItem } from '@tremor/react';
-import { useNavigate } from 'react-router-dom';
 
 type ProjectMetrics = {
     projectId: number;

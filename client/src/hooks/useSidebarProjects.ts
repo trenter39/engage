@@ -1,5 +1,6 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState, useCallback } from 'react';
 import { type Project } from '../types/domain';
 import { PROJECTS_UPDATED_EVENT } from '../constants/events';
@@ -13,33 +14,24 @@ export const useSidebarProjects = () => {
         try {
             const response = await api.get(`workspaces/${id}/projects`);
             setProjects(response.data);
-        } catch (error) {
-            toast.error('Unable to fetch projects');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load projects'
+                : 'Failed to load projects';
+            toast.error(message);
         } finally {
             setIsLoadingProjects(false);
         }
     }, []);
 
     const handleDeleteProject = async (project: Project) => {
-        try {
-            await api.delete(`/projects/${project.id}`);
-            setProjects((prev) => prev.filter((p) => p.id !== project.id));
-
-            window.dispatchEvent(
-                new CustomEvent(PROJECTS_UPDATED_EVENT, {
-                    detail: { workspaceId: project.workspaceId },
-                })
-            );
-
-            toast.success('Project deleted');
-        } catch (error) {
-            const err = error as any;
-            if (err?.response?.status === 403) {
-                toast.error('Insufficient permissions to delete project');
-            } else {
-                toast.error('Unable to delete project');
-            }
-        }
+        await api.delete(`/projects/${project.id}`);
+        setProjects((prev) => prev.filter((p) => p.id !== project.id));
+        window.dispatchEvent(
+            new CustomEvent(PROJECTS_UPDATED_EVENT, {
+                detail: { workspaceId: project.workspaceId },
+            })
+        );
     };
 
     return {

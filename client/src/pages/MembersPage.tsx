@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-    ArrowDown, ArrowUp, Briefcase, ChevronRight, MoreHorizontal, Search, UserRoundPlus, UserRoundX, UsersRound, ShieldCheck, ShieldOff, ArrowRightLeft, DoorOpen, CircleDotDashed
-} from 'lucide-react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import api from '../api/axios';
+import toast from 'react-hot-toast';
+import { useEffect, useMemo, useState } from 'react';
+import { useLoaderData, useNavigate } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Briefcase, ChevronRight, MoreHorizontal, Search, UserRoundPlus, UserRoundX, UsersRound, ShieldCheck, ShieldOff, ArrowRightLeft, DoorOpen, CircleDotDashed } from 'lucide-react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { InviteMemberModal, RemoveMemberModal, GrantRevokeAdminModal, TransferOwnershipModal, LeaveWorkspaceModal } from '../components/modals/workspace';
 import { type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
 import { formatMonthDay } from '../utils/dateHelpers';
@@ -13,50 +11,13 @@ import { formatMonthDay } from '../utils/dateHelpers';
 type SortKey = 'name' | 'email' | 'role' | 'joined';
 type SortDirection = 'asc' | 'desc';
 
-type MembersLoaderData = {
-    workspaceId: string;
-    workspaceName: string;
-    members: WorkspaceMember[];
-};
-
-export const membersLoader = async ({ params }: LoaderFunctionArgs): Promise<MembersLoaderData> => {
-    const workspaceId = params.workspaceId ?? '';
-
-    if (!workspaceId) {
-        return {
-            workspaceId: '',
-            workspaceName: 'Workspace',
-            members: [],
-        };
-    }
-
-    try {
-        const [workspaceResponse, membersResponse] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/workspaces/${workspaceId}/members`),
-        ]);
-
-        return {
-            workspaceId,
-            workspaceName: workspaceResponse.data?.workspace?.name ?? 'Workspace',
-            members: membersResponse.data?.users ?? [],
-        };
-    } catch {
-        return {
-            workspaceId,
-            workspaceName: 'Workspace',
-            members: [],
-        };
-    }
-};
-
 const roleLabelMap: Record<WorkspaceMemberRole, string> = {
     owner: 'Owner',
     admin: 'Admin',
     member: 'Member',
 };
 
-const sortValue = (member: WorkspaceMember, key: SortKey) => {
+const sortValue = (member: WorkspaceMember, key: SortKey): string => {
     if (key === 'role') {
         return roleLabelMap[member.role];
     }
@@ -65,7 +26,12 @@ const sortValue = (member: WorkspaceMember, key: SortKey) => {
         return member.joinedAt || '';
     }
 
-    return (member as any)[key] || '';
+    if (key in member) {
+        const val = member[key as keyof WorkspaceMember]
+        return val !== undefined && val !== null ? String(val) : '';
+    }
+
+    return '';
 };
 
 const getMemberInitials = (name: string | null | undefined): string => {
@@ -77,6 +43,43 @@ const getMemberInitials = (name: string | null | undefined): string => {
         .slice(0, 2)
         .map((part: string) => part[0]?.toUpperCase())
         .join('') || 'U';
+};
+
+type SortHeaderProps = {
+    label: string;
+    columnKey: SortKey;
+    alignRight?: boolean;
+    sortKey: SortKey;
+    sortDirection: SortDirection;
+    hoveredHeaderKey: SortKey | null;
+    onHover: (key: SortKey | null) => void;
+    onClick: (key: SortKey) => void;
+};
+
+const SortHeader = ({ label, columnKey, alignRight = false, sortKey, sortDirection, hoveredHeaderKey, onHover, onClick }: SortHeaderProps) => {
+    const renderSortIcon = () => {
+        if (sortKey !== columnKey) {
+            return <ArrowDown size={14} className="text-gray-400" />;
+        }
+
+        return sortDirection === 'asc' ? (
+            <ArrowDown size={14} className="text-black" />
+        ) : (
+            <ArrowUp size={14} className="text-black" />
+        );
+    };
+
+    return (
+        <button
+            type="button"
+            onMouseEnter={() => onHover(columnKey)}
+            onMouseLeave={() => onHover(null)}
+            onClick={() => onClick(columnKey)}
+            className={`inline-flex items-center gap-1.5 font-medium text-left hover:text-black hover:cursor-pointer ${alignRight ? 'justify-end' : ''}`}>
+            <span>{label}</span>
+            {(hoveredHeaderKey === columnKey || sortKey === columnKey) && renderSortIcon()}
+        </button>
+    );
 };
 
 export const MembersPage = () => {
@@ -178,48 +181,30 @@ export const MembersPage = () => {
 
     const handleRemoveMemberConfirm = async () => {
         if (!workspaceId || !removingMember) return;
-
-        try {
-            await api.delete(`/workspaces/${workspaceId}/members/${removingMember.id}`);
-            setMembers((current) => current.filter((existing) => existing.id !== removingMember.id));
-            toast.success('Member removed');
-            setOpenMemberMenuId(null);
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to remove member');
-        } finally {
-            handleCloseRemoveMemberModal();
-        }
+        await api.delete(`/workspaces/${workspaceId}/members/${removingMember.id}`);
+        setMembers((current) => current.filter((existing) => existing.id !== removingMember.id));
+        setOpenMemberMenuId(null);
+        handleCloseRemoveMemberModal();
     };
 
     const handleAdminChangeConfirm = async () => {
         if (!workspaceId || !adminTargetMember || !adminAction) return;
-        try {
-            const nextRole = adminAction === 'grant' ? 'admin' : 'member';
-            await api.patch(`/workspaces/${workspaceId}/members/${adminTargetMember.id}/role`, { role: nextRole });
-            setMembers((current) => current.map((m) => (m.id === adminTargetMember.id ? { ...m, role: nextRole as any } : m)));
-            toast.success(`Member role updated`);
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to update role');
-        } finally {
-            setIsAdminModalOpen(false);
-            setAdminTargetMember(null);
-            setAdminAction(null);
-        }
+        const nextRole: WorkspaceMemberRole = adminAction === 'grant' ? 'admin' : 'member';
+        await api.patch(`/workspaces/${workspaceId}/members/${adminTargetMember.id}/role`, {
+            role: nextRole
+        });
+        setMembers((current) =>
+            current.map((m) => (m.id === adminTargetMember.id ? { ...m, role: nextRole } : m))
+        );
     };
 
     const handleTransferConfirm = async () => {
         if (!workspaceId || !transferTargetMember) return;
-        try {
-            await api.post(`/workspaces/${workspaceId}/transfer-ownership`, { newOwnerUserId: transferTargetMember.id });
-            const response = await api.get(`/workspaces/${workspaceId}/members`);
-            setMembers(response.data?.users ?? []);
-            toast.success('Workspace ownership transferred');
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to transfer ownership');
-        } finally {
-            setIsTransferModalOpen(false);
-            setTransferTargetMember(null);
-        }
+        await api.post(`/workspaces/${workspaceId}/transfer-ownership`, {
+            newOwnerUserId: transferTargetMember.id
+        });
+        const response = await api.get(`/workspaces/${workspaceId}/members`);
+        setMembers(response.data?.users ?? []);
     };
 
     const navigate = useNavigate();
@@ -239,39 +224,9 @@ export const MembersPage = () => {
 
     const handleLeaveWorkspaceConfirm = async () => {
         if (!workspaceId) return;
-
-        try {
-            await api.post(`/workspaces/${workspaceId}/leave`);
-            toast.success('You left the workspace');
-            navigate('/');
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to leave workspace');
-        }
+        await api.post(`/workspaces/${workspaceId}/leave`);
+        navigate('/');
     };
-
-    const renderSortIcon = (columnKey: SortKey) => {
-        if (sortKey !== columnKey) {
-            return <ArrowDown size={14} className="text-gray-400" />;
-        }
-
-        return sortDirection === 'asc' ? (
-            <ArrowDown size={14} className="text-black" />
-        ) : (
-            <ArrowUp size={14} className="text-black" />
-        );
-    };
-
-    const SortHeader = ({ label, columnKey, alignRight = false }: { label: string; columnKey: SortKey; alignRight?: boolean }) => (
-        <button
-            type="button"
-            onMouseEnter={() => setHoveredHeaderKey(columnKey)}
-            onMouseLeave={() => setHoveredHeaderKey(null)}
-            onClick={() => toggleSort(columnKey)}
-            className={`inline-flex items-center gap-1.5 font-medium text-left hover:text-black hover:cursor-pointer ${alignRight ? 'justify-end' : ''}`}>
-            <span>{label}</span>
-            {(hoveredHeaderKey === columnKey || sortKey === columnKey) && renderSortIcon(columnKey)}
-        </button>
-    );
 
     const membersGridColumns = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_30px] md:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1fr)_30px] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.9fr)_30px]';
 
@@ -319,16 +274,48 @@ export const MembersPage = () => {
                             <div className="min-w-full text-sm">
                                 <div className={`grid items-center gap-0 border border-gray-200 rounded-lg px-3 py-2 lg:px-6 lg:py-3 text-[#5B5B5B] ${membersGridColumns}`}>
                                     <div>
-                                        <SortHeader label="Name" columnKey="name" />
+                                        <SortHeader
+                                            label="Name"
+                                            columnKey="name"
+                                            sortKey={sortKey}
+                                            sortDirection={sortDirection}
+                                            hoveredHeaderKey={hoveredHeaderKey}
+                                            onHover={setHoveredHeaderKey}
+                                            onClick={toggleSort}
+                                        />
                                     </div>
                                     <div className="hidden md:block">
-                                        <SortHeader label="Email" columnKey="email" />
+                                        <SortHeader
+                                            label="Email"
+                                            columnKey="email"
+                                            sortKey={sortKey}
+                                            sortDirection={sortDirection}
+                                            hoveredHeaderKey={hoveredHeaderKey}
+                                            onHover={setHoveredHeaderKey}
+                                            onClick={toggleSort}
+                                        />
                                     </div>
                                     <div>
-                                        <SortHeader label="Role" columnKey="role" />
+                                        <SortHeader
+                                            label="Role"
+                                            columnKey="role"
+                                            sortKey={sortKey}
+                                            sortDirection={sortDirection}
+                                            hoveredHeaderKey={hoveredHeaderKey}
+                                            onHover={setHoveredHeaderKey}
+                                            onClick={toggleSort}
+                                        />
                                     </div>
                                     <div className="hidden lg:block">
-                                        <SortHeader label="Joined" columnKey="joined" />
+                                        <SortHeader
+                                            label="Joined"
+                                            columnKey="joined"
+                                            sortKey={sortKey}
+                                            sortDirection={sortDirection}
+                                            hoveredHeaderKey={hoveredHeaderKey}
+                                            onHover={setHoveredHeaderKey}
+                                            onClick={toggleSort} 
+                                        />
                                     </div>
                                 </div>
 
@@ -383,7 +370,7 @@ export const MembersPage = () => {
                                                                     sideOffset={6}
                                                                     className="z-20 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
                                                                     <DropdownMenu.Item
-                                                                            onSelect={() => navigate(`/workspace/${workspaceId}/members/${member.id}/tasks`)}
+                                                                        onSelect={() => navigate(`/workspace/${workspaceId}/members/${member.id}/tasks`)}
                                                                         className="inline-flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:cursor-pointer focus:bg-gray-50">
                                                                         <CircleDotDashed size={14} />
                                                                         View tasks

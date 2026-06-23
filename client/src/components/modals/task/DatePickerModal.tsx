@@ -17,10 +17,8 @@ export const DatePickerModal = ({
     onSelect,
     initialDate,
 }: DatePickerModalProps) => {
-    const [currentDate, setCurrentDate] = useState<Date>(new Date());
-    const [selectedDate, setSelectedDate] = useState<string | null>(
-        initialDate || null
-    );
+    const [currentDate, setCurrentDate] = useState(new Date());
+    const [selectedDate, setSelectedDate] = useState(initialDate || null);
 
     useEffect(() => {
         if (isOpen) {
@@ -172,18 +170,13 @@ export const DatePickerModal = ({
                                     key={`${dateString}-${index}`}
                                     type="button"
                                     onClick={() => handleDateSelect(dateString)}
-                                    className={`
-                    aspect-square flex items-center justify-center text-sm font-medium
-                    rounded-xl transition-colors hover:cursor-pointer
-                    ${isSelected
-                                            ? 'bg-black text-white'
-                                            : isToday
-                                                ? 'bg-gray-200 text-gray-900'
-                                                : isCurrentMonth
-                                                    ? 'text-gray-900 hover:bg-gray-100'
-                                                    : 'text-gray-400 hover:bg-gray-100'
-                                        }
-                  `}>
+                                    className={`aspect-square flex items-center justify-center text-sm font-medium
+                                                rounded-xl transition-colors hover:cursor-pointer
+                                                ${isSelected ? 'bg-black text-white' : isToday ?
+                                            'bg-gray-200 text-gray-900' : isCurrentMonth ?
+                                                'text-gray-900 hover:bg-gray-100' :
+                                                'text-gray-400 hover:bg-gray-100'
+                                        }`}>
                                     {day}
                                 </button>
                             );

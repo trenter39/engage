@@ -1,19 +1,17 @@
-import axios from 'axios';
+import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
-import {
-    Briefcase, ChevronRight, Hash, CircleDashed, SendHorizontal
-} from 'lucide-react';
+import { Briefcase, ChevronRight, Hash, CircleDashed, SendHorizontal } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
-import api from '../api/axios';
 import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { type Project, type Task, type TaskEvent, type Comment } from '../types/domain';
 import { formatDateShort } from '../utils/dateHelpers';
 import { TaskPropertiesPanel } from '../components/TaskPropertiesPanel';
 import { CommentCard } from '../components/CommentCard';
 import { DeleteCommentModal } from '../components/modals/comments';
-import { type TaskLoaderData } from './taskLoader';
+import { type TaskLoaderData } from './loaders/taskPage.loader';
 
 const STATUS_LABELS: Record<string, string> = {
     todo: 'Todo',
@@ -455,7 +453,7 @@ export const TaskPage = () => {
             toast.success('Task deleted');
             navigate(`/workspace/${workspaceId}/project/${projectId}`);
         } catch (error: unknown) {
-            const message = axios.isAxiosError(error)
+            const message = isAxiosError(error)
                 ? error.response?.data?.message || 'Unable to delete task'
                 : 'Unable to delete task';
             toast.error(message);

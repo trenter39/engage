@@ -1,7 +1,8 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
-import { type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router-dom';
+import { useLoaderData, useNavigate } from 'react-router-dom';
 import { Plus, UserRound, Pencil, LogOut, Lock, UserRoundX } from 'lucide-react';
 import { CreateWorkspaceModal, EditWorkspaceModal } from '../components/modals/workspace';
 import { ChangePasswordModal, EditPersonalInfoModal, DeleteAccountModal } from '../components/modals/account';
@@ -9,19 +10,7 @@ import { WorkspaceCard } from '../components/WorkspaceCard';
 import { type Workspace } from '../types/domain';
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
 import { clearStoredWorkspaceId, getStoredUserId } from '../utils/workspaceStorage';
-
-type AccountLoaderData = {
-    workspaces: Workspace[];
-};
-
-export const accountLoader = async (_args: LoaderFunctionArgs): Promise<AccountLoaderData> => {
-    try {
-        const response = await api.get('/workspaces');
-        return { workspaces: response.data ?? [] };
-    } catch {
-        return { workspaces: [] };
-    }
-};
+import { type AccountLoaderData } from './loaders/AccountPage.loader';
 
 export const AccountPage = () => {
     const loaderData = useLoaderData() as AccountLoaderData;
@@ -45,8 +34,11 @@ export const AccountPage = () => {
         try {
             const response = await api.get('/workspaces');
             setWorkspaces(response.data);
-        } catch (error) {
-            toast.error('Failed to load workspaces');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load workspaces'
+                : 'Failed to load workspaces';
+            toast.error(message);
         }
     };
     const navigate = useNavigate();

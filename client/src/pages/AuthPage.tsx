@@ -1,5 +1,6 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -23,7 +24,7 @@ export const AuthPage = () => {
             const response = await api.get('/workspaces');
             const hasWorkspaces = Array.isArray(response.data) && response.data.length > 0;
             navigate(hasWorkspaces ? '/account' : '/onboarding/workspace', { replace: true });
-        } catch (error) {
+        } catch {
             navigate('/account', { replace: true });
         }
     }, [navigate]);
@@ -57,8 +58,11 @@ export const AuthPage = () => {
             }
 
             await navigateToInitialPage();
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Login failed');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Login failed'
+                : 'Login failed';
+            toast.error(message);
         }
     };
 

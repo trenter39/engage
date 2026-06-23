@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { UserRoundX, X } from 'lucide-react';
 
@@ -10,11 +12,8 @@ interface RemoveMemberModalProps {
 }
 
 export const RemoveMemberModal = ({
-    isOpen,
-    memberName,
-    workspaceName,
-    onClose,
-    onConfirm,
+    isOpen, memberName, workspaceName,
+    onClose, onConfirm,
 }: RemoveMemberModalProps) => {
     const [isRemoving, setIsRemoving] = useState(false);
 
@@ -26,11 +25,14 @@ export const RemoveMemberModal = ({
     const handleRemove = async () => {
         setIsRemoving(true);
         try {
-            const result = onConfirm();
-            if (result && typeof (result as any).then === 'function') {
-                await (result as unknown as Promise<void>);
-            }
+            await onConfirm();
+            toast.success(`Successfully removed ${memberName} from ${workspaceName}`);
             onClose();
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Unable to remove member'
+                : 'Unable to remove member';
+            toast.error(message);
         } finally {
             setIsRemoving(false);
         }

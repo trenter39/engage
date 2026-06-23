@@ -1,60 +1,16 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
-import {
-    Briefcase, Pencil, Settings, ChevronRight, SquareArrowOutUpRight, Trash, DoorOpen, Hash, UsersRound
-} from 'lucide-react';
-import { type LoaderFunctionArgs, Link, useLoaderData, useNavigate } from 'react-router-dom';
-import { type Workspace, type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
+import { Link, useLoaderData, useNavigate } from 'react-router-dom';
+import { Briefcase, Pencil, Settings, ChevronRight, SquareArrowOutUpRight, Trash, DoorOpen, Hash, UsersRound } from 'lucide-react';
 import { formatDateShort } from '../utils/dateHelpers';
 import { DeleteWorkspaceModal } from '../components/modals/workspace/DeleteWorkspaceModal';
 import { EditWorkspaceModal } from '../components/modals/workspace/EditWorkspaceModal';
 import { LeaveWorkspaceModal } from '../components/modals/workspace/LeaveWorkspaceModal';
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
-
-type SettingsLoaderData = {
-    workspaceId: string;
-    workspace: Workspace | null;
-    currentUserRole: WorkspaceMemberRole | null;
-};
-
-export const settingsLoader = async ({ params }: LoaderFunctionArgs): Promise<SettingsLoaderData> => {
-    const workspaceId = params.workspaceId ?? '';
-
-    if (!workspaceId) {
-        return {
-            workspaceId: '',
-            workspace: null,
-            currentUserRole: null,
-        };
-    }
-
-    try {
-        const [workspaceResponse, membersResponse] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/workspaces/${workspaceId}/members`),
-        ]);
-
-        const storedUserRaw = localStorage.getItem('user');
-        const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
-        const currentUserId = Number(storedUser?.id) || 0;
-
-        const members = membersResponse.data?.users ?? [];
-        const currentMember = (members as WorkspaceMember[]).find((member) => Number(member.id) === currentUserId) ?? null;
-
-        return {
-            workspaceId,
-            workspace: workspaceResponse.data?.workspace ?? null,
-            currentUserRole: currentMember?.role ?? null,
-        };
-    } catch {
-        return {
-            workspaceId,
-            workspace: null,
-            currentUserRole: null,
-        };
-    }
-};
+import { type Workspace } from '../types/domain';
+import { type SettingsLoaderData } from './loaders/WorkspaceSettingsPage.loader';
 
 export const WorkspaceSettingsPage = () => {
     const loaderData = useLoaderData() as SettingsLoaderData;
@@ -96,11 +52,14 @@ export const WorkspaceSettingsPage = () => {
 
         try {
             await api.delete(`/workspaces/${workspace.id}`);
-            toast.success('Workspace deleted');
+            toast.success('Workspace deleted successfully');
             window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
             navigate('/');
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to delete workspace');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Failed to delete workspace'
+                : 'Failed to delete workspace';
+            toast.error(message);
         }
     };
 
@@ -112,8 +71,11 @@ export const WorkspaceSettingsPage = () => {
             toast.success('You left the workspace');
             window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
             navigate('/');
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to leave workspace');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to leave workspace'
+                : 'Failed to leave workspace';
+            toast.error(message);
         }
     };
 

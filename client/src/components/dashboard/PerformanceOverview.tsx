@@ -55,8 +55,8 @@ interface TooltipProps {
     measure: 'cycle' | 'lead';
 }
 
-const getMetricValue = (obj: any, key: string): number => {
-    const val = obj?.[key];
+const getMetricValue = (obj: Record<string, unknown> | UserMetric | ProjectMetric, key: string): number => {
+    const val = (obj as Record<string, unknown>)?.[key];
     return typeof val === 'number' && isFinite(val) ? val : 0;
 };
 
@@ -285,7 +285,7 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Props) => 
                             yAxisWidth={36}
                             showXAxis
                             showLegend={false}
-                            customTooltip={(props: any) => <CustomTooltip {...props} dimension={dimension} measure={measure} />}
+                            customTooltip={(props: Record<string, unknown>) => <CustomTooltip {...props} dimension={dimension} measure={measure} />}
                         />
                     )}
                 </div>

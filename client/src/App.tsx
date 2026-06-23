@@ -1,20 +1,33 @@
+import api from './api/axios';
+
 import { Navigate, Outlet, RouterProvider, createBrowserRouter, redirect, type LoaderFunctionArgs } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import api from './api/axios';
-import { AuthPage } from './pages/AuthPage';
+
 import { MainLayout } from './components/MainLayout';
-import { AccountPage, accountLoader } from './pages/AccountPage';
+
+import { AuthPage } from './pages/AuthPage';
+import { AccountPage } from './pages/AccountPage';
 import { FirstWorkspacePage } from './pages/FirstWorkspacePage';
 import { JoinWorkspacePage } from './pages/JoinWorkspacePage';
-import { DashboardPage, dashboardLoader } from './pages/DashboardPage';
-import { ProjectPage, projectLoader } from './pages/ProjectPage';
-import { WorkspaceTasksPage, workspaceTasksLoader } from './pages/WorkspaceTasksPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { ProjectPage } from './pages/ProjectPage';
+import { WorkspaceTasksPage } from './pages/WorkspaceTasksPage';
 import { TaskPage } from './pages/TaskPage';
-import { taskLoader } from './pages/taskLoader';
-import { MembersPage, membersLoader } from './pages/MembersPage';
-import { WorkspaceSettingsPage, settingsLoader } from './pages/WorkspaceSettingsPage';
-import { MyTasksPage, myTasksLoader } from './pages/MyTasksPage';
-import { UserTasksPage, userTasksLoader } from './pages/UserTasksPage';
+import { MembersPage } from './pages/MembersPage';
+import { WorkspaceSettingsPage } from './pages/WorkspaceSettingsPage';
+import { MyTasksPage } from './pages/MyTasksPage';
+import { UserTasksPage } from './pages/UserTasksPage';
+
+import { accountLoader } from './pages/loaders/AccountPage.loader';
+import { dashboardLoader } from './pages/loaders/DashboardPage.loader';
+import { membersLoader } from './pages/loaders/MembersPage.loader';
+import { myTasksLoader } from './pages/loaders/MyTasksPage.loader';
+import { projectLoader } from './pages/loaders/ProjectPage.loader';
+import { taskLoader } from './pages/loaders/taskPage.loader';
+import { settingsLoader } from './pages/loaders/WorkspaceSettingsPage.loader';
+import { userTasksLoader } from './pages/loaders/UserTasksPage.loader';
+import { workspaceTasksLoader } from './pages/loaders/WorkspaceTasksPage.loader';
+
 import { getStoredUserId, getStoredWorkspaceId, setStoredWorkspaceId } from './utils/workspaceStorage';
 
 const isAccessDeniedWorkspaceError = (error: unknown) => {

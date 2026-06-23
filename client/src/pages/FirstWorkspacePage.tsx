@@ -1,6 +1,7 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { useState } from 'react';
+import { isAxiosError } from 'axios';
+import { useState, type SubmitEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { clearStoredWorkspaceId, getStoredUserId } from '../utils/workspaceStorage';
 
@@ -14,7 +15,7 @@ export const FirstWorkspacePage = () => {
         return <Navigate to="/login" replace />;
     }
 
-    const handleCreateWorkspace = async (e: React.FormEvent) => {
+    const handleCreateWorkspace = async (e: SubmitEvent) => {
         e.preventDefault();
         if (!workspaceName.trim() || isSubmitting) return;
 
@@ -28,8 +29,11 @@ export const FirstWorkspacePage = () => {
             const createdWorkspace = response.data.workspace ?? response.data;
             toast.success('Workspace created successfully');
             navigate(`/workspace/${createdWorkspace.id}/dashboard`, { replace: true });
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Failed to create workspace');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Unable to create workspace'
+                : 'Unable to create workspace';
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }

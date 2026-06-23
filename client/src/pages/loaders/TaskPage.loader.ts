@@ -1,7 +1,8 @@
+import api from '../../api/axios';
+import { isAxiosError } from 'axios';
 import { type LoaderFunctionArgs, redirect } from 'react-router-dom';
-import api from '../api/axios';
-import { type Project, type Task, type TaskEvent, type Comment } from '../types/domain';
-import { type WorkspaceAssigneeOption } from '../components/modals/task/taskModalOptions';
+import { type Project, type Task, type TaskEvent, type Comment } from '../../types/domain';
+import { type WorkspaceAssigneeOption } from '../../components/modals/task/taskModalOptions';
 
 export type TaskLoaderData = {
     workspaceId: string;
@@ -55,13 +56,13 @@ export const taskLoader = async ({ params }: LoaderFunctionArgs): Promise<TaskLo
             comments: commentsResponse.data?.comments ?? [],
             assignees: assigneesResponse.data?.users ?? [],
         };
-    } catch (error: any) {
-        const status = error?.response?.status;
-
-        if (status === 404 || status === 403) {
-            throw redirect(`/workspace/${workspaceId}/dashboard`);
+    } catch (error: unknown) {
+        if (isAxiosError(error)) {
+            const status = error?.response?.status;
+            if (status === 404 || status === 403) {
+                throw redirect(`/workspace/${workspaceId}/dashboard`);
+            }
         }
-
         throw error;
     }
 };

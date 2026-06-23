@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+import toast from 'react-hot-toast';
 import { useState } from 'react';
 import { Hash, Trash, X } from 'lucide-react';
 
@@ -19,11 +21,21 @@ export const DeleteProjectModal = ({ isOpen, projectName, onClose, onDelete }: D
     const handleDelete = async () => {
         setIsDeleting(true);
         try {
-            const result = onDelete();
-            if (result && typeof (result as any).then === 'function') {
-                await (result as unknown as Promise<void>);
-            }
+            await onDelete();
+            toast.success('Project deleted successfully');
             onClose();
+        } catch (error: unknown) {
+            let message = 'Unable to delete project';
+
+            if (isAxiosError(error)) {
+                if (error.response?.status === 403) {
+                    message = 'Insufficient permissions to delete project';
+                } else {
+                    message = error.response?.data?.error || message;
+                }
+            }
+
+            toast.error(message);
         } finally {
             setIsDeleting(false);
         }
@@ -66,7 +78,7 @@ export const DeleteProjectModal = ({ isOpen, projectName, onClose, onDelete }: D
                     </div>
 
                     <div className="mt-4 flex justify-end gap-2">
-                            <button
+                        <button
                             type="button"
                             onClick={handleClose}
                             disabled={isDeleting}

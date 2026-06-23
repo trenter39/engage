@@ -1,5 +1,6 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { type DropResult } from '@hello-pangea/dnd';
 import { type Project, type Task, type TaskStatus, type TaskPriority } from '../types/domain';
@@ -15,8 +16,12 @@ export const useProjectTasks = (projectId: number) => {
         try {
             const response = await api.get(`/projects/${projectId}`);
             setProject(response.data.project ?? null);
-        } catch (error) {
-            console.error('Error fetching project');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load project'
+                : 'Failed to load project';
+            toast.error(message);
+            // console.error(message);
         }
     }, [projectId]);
 
@@ -25,8 +30,11 @@ export const useProjectTasks = (projectId: number) => {
         try {
             const response = await api.get(`/projects/${projectId}/tasks`);
             setTasks(response.data);
-        } catch (error) {
-            toast.error('Error fetching tasks');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load tasks'
+                : 'Failed to load tasks';
+            toast.error(message);
         } finally {
             setIsLoading(false);
         }
@@ -64,13 +72,8 @@ export const useProjectTasks = (projectId: number) => {
     );
 
     const handleTaskDeleted = useCallback(async (taskId: number) => {
-        try {
-            await api.delete(`/tasks/${taskId}`);
-            setTasks((prev) => prev.filter((task) => task.id !== taskId));
-            toast.success('Task deleted');
-        } catch (error) {
-            toast.error("Couldn't delete task");
-        }
+        await api.delete(`/tasks/${taskId}`);
+        setTasks((prev) => prev.filter((task) => task.id !== taskId));
     }, []);
 
     const createDragEndHandler = useCallback(
@@ -112,8 +115,11 @@ export const useProjectTasks = (projectId: number) => {
 
             try {
                 await api.patch(`/tasks/${taskId}`, updatePayload);
-            } catch (error) {
-                toast.error("Couldn't save any changes");
+            } catch (error: unknown) {
+                const message = isAxiosError(error)
+                    ? error?.response?.data?.error || 'Failed to save any changes'
+                    : 'Failed to save any changes';
+                toast.error(message);
                 fetchTasks();
             }
         },

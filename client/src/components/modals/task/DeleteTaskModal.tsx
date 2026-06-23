@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Trash, X } from 'lucide-react';
 
@@ -20,11 +22,14 @@ export const DeleteTaskModal = ({ isOpen, taskTitle, taskKey, onClose, onDelete 
     const handleDelete = async () => {
         setIsDeleting(true);
         try {
-            const result = onDelete();
-            if (result && typeof (result as any).then === 'function') {
-                await (result as unknown as Promise<void>);
-            }
+            await onDelete();
+            toast.success('Task deleted successfully');
             onClose();
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Unable to delete task'
+                : 'Unable to delete task';
+            toast.error(message);
         } finally {
             setIsDeleting(false);
         }

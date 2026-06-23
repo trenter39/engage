@@ -1,11 +1,10 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { TASKS_UPDATED_EVENT } from '../../../constants/events';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import {
-    Calendar, Check, CircleDashed, CircleUserRound, Loader2, X, CalendarX2,
-} from 'lucide-react';
+import { Calendar, Check, CircleDashed, CircleUserRound, Loader2, X, CalendarX2 } from 'lucide-react';
 import { type TaskPriority, type TaskStatus } from '../../../types/domain';
 import { type CreateTaskModalProps } from '../../types';
 import { DatePickerModal } from './DatePickerModal';
@@ -61,7 +60,7 @@ export const CreateTaskModal = ({
                 const response = await api.get<{ users?: WorkspaceAssigneeOption[] }>(`/workspaces/${workspaceId}/members?view=assignee`);
                 if (!isActive) return;
                 setAssignees(response.data.users ?? []);
-            } catch (error) {
+            } catch {
                 if (!isActive) return;
                 setAssignees([]);
                 toast.error('Failed to load assignees');
@@ -108,15 +107,18 @@ export const CreateTaskModal = ({
             };
 
             onCreated(createdTask);
-            toast.success('Task successfully created');
+            toast.success('Task created successfully');
             window.dispatchEvent(
                 new CustomEvent(TASKS_UPDATED_EVENT, {
                     detail: { workspaceId, projectId },
                 })
             );
             resetAndClose();
-        } catch (error) {
-            toast.error("Couldn't create task");
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error.response?.data?.error || 'Unable to create task'
+                : 'Unable to create task';
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }

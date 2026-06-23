@@ -1,8 +1,8 @@
-import { Edit2, Trash2, MoreHorizontal } from 'lucide-react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useEffect, useRef } from 'react';
-import TextareaAutosize from 'react-textarea-autosize';
+import { Edit2, Trash2, MoreHorizontal } from 'lucide-react';
 import { type Comment } from '../types/domain';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import TextareaAutosize from 'react-textarea-autosize';
 
 interface CommentCardProps {
     comment: Comment;

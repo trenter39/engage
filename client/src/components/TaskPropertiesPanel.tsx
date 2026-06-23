@@ -1,9 +1,5 @@
-import {
-    Calendar, CircleUserRound, MoreHorizontal
-} from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { type Task } from '../types/domain';
-import { type WorkspaceAssigneeOption, STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
+import { Calendar, CircleUserRound, MoreHorizontal } from 'lucide-react';
 import { DatePickerModal } from './modals/task/DatePickerModal';
 import { StatusDropdown } from './dropdowns/StatusDropdown';
 import { PriorityDropdown } from './dropdowns/PriorityDropdown';
@@ -13,6 +9,8 @@ import { TaskContextMenu } from './dropdowns/TaskContextMenu';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
 import { getNameInitials } from '../utils/nameUtils';
 import { PRIORITY_STYLES } from '../constants/styles';
+import { type Task } from '../types/domain';
+import { type WorkspaceAssigneeOption, STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
 
 interface TaskPropertiesPanelProps {
     task: Task;

@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { type EditProjectModalProps } from '../../types';
@@ -35,11 +36,14 @@ export const RenameProjectModal = ({ isOpen, onClose, project, onUpdated }: Edit
             onUpdated({ ...project, ...updatedProject, name: updatedProject.name ?? trimmedName });
             toast.success('Project updated');
             onClose();
-        } catch (error: any) {
-            if (error?.response?.status === 403) {
-                toast.error('Insufficient permissions to update project');
-            } else {
-                toast.error('Unable to update project');
+        } catch (error: unknown) {
+            if (isAxiosError(error)) {
+                if (error?.response?.status === 403) {
+                    toast.error('Insufficient permissions to update project');
+                } else {
+                    const serverError = error.response?.data?.error;
+                    toast.error(serverError || 'Unable to update project');
+                }
             }
         } finally {
             setIsSubmitting(false);

@@ -1,59 +1,19 @@
+import api from '../api/axios';
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoaderData } from 'react-router-dom';
-import type { LoaderFunctionArgs } from 'react-router-dom';
 import { Briefcase, Loader2, CircleDotDashed, ChevronRight } from 'lucide-react';
 import { type DropResult } from '@hello-pangea/dnd';
-import toast from 'react-hot-toast';
-import api from '../api/axios';
 import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { TaskList } from '../components/TaskList';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
 import { useUserTasks, type TaskType } from '../hooks/useUserTasks';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
-import type { Project, Task, TaskPriority, TaskStatus } from '../types/domain';
-import {
-    type DisplaySettings,
-    DEFAULT_SETTINGS,
-    filterTasksByCompletion,
-} from '../types/taskDisplay';
-
-type MyTasksLoaderData = {
-    workspaceId: string;
-    workspaceName: string;
-    projects: Project[];
-};
-
-export const myTasksLoader = async ({ params }: LoaderFunctionArgs): Promise<MyTasksLoaderData> => {
-    const workspaceId = params.workspaceId ?? '';
-
-    if (!workspaceId) {
-        return {
-            workspaceId,
-            workspaceName: 'Workspace',
-            projects: [],
-        };
-    }
-
-    try {
-        const [wsRes, projRes] = await Promise.all([
-            api.get(`/workspaces/${workspaceId}`),
-            api.get(`/workspaces/${workspaceId}/projects`),
-        ]);
-
-        return {
-            workspaceId,
-            workspaceName: wsRes.data?.workspace?.name ?? 'Workspace',
-            projects: projRes.data ?? [],
-        };
-    } catch {
-        return {
-            workspaceId,
-            workspaceName: 'Workspace',
-            projects: [],
-        };
-    }
-};
+import type { Task, TaskPriority, TaskStatus } from '../types/domain';
+import { type DisplaySettings, filterTasksByCompletion, DEFAULT_SETTINGS, } from '../types/taskDisplay';
+import { type MyTasksLoaderData } from './loaders/MyTasksPage.loader';
 
 const readStoredSettings = (workspaceId: string): DisplaySettings => {
     try {
@@ -164,7 +124,7 @@ export const MyTasksPage = () => {
                     : Number(destination.droppableId.split(':')[1]);
                 payload = { assigneeId: newAssigneeId };
                 optimisticUpdate = { assigneeId: newAssigneeId };
-                
+
                 // Look up assignee name for optimistic update
                 if (newAssigneeId && members) {
                     const assignee = members.find((m) => m.id === newAssigneeId);
@@ -192,8 +152,11 @@ export const MyTasksPage = () => {
                         detail: { workspaceId: workspaceIdNumber, projectId: draggedTask.projectId },
                     })
                 );
-            } catch (error) {
-                toast.error("Couldn't save changes");
+            } catch (error: unknown) {
+                const message = isAxiosError(error)
+                    ? error?.response?.data?.error || "Couldn't save any changes"
+                    : "Couldn't save any changes";
+                toast.error(message);
                 refetchTasks();
             }
         },
@@ -244,7 +207,6 @@ export const MyTasksPage = () => {
 
                         <div className="flex items-center gap-3">
                             <TaskDisplaySettings
-                                workspaceId={workspaceIdNumber}
                                 showProjectFilter={true}
                                 onChange={handleDisplaySettingsChange}
                                 initialValues={displaySettings}

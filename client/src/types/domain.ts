@@ -78,7 +78,7 @@ export interface WorkspaceMember {
     name: string;
     email: string;
     role: WorkspaceMemberRole;
-    isOwner: boolean;
+    isOwner?: boolean;
     joinedAt?: string;
 }
 

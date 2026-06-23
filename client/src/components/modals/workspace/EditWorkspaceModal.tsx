@@ -1,5 +1,6 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { X, Pencil } from 'lucide-react';
 import { type EditWorkspaceModalProps } from '../../types';
@@ -32,8 +33,11 @@ export const EditWorkspaceModal = ({ isOpen, workspace, onClose, onUpdated }: Ed
             onUpdated(response.data.workspace);
             toast.success('Workspace updated successfully');
             onClose();
-        } catch (error) {
-            toast.error('Failed to update workspace');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to update workspace'
+                : 'Failed to update workspace'
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }

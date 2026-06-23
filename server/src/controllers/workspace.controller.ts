@@ -361,7 +361,6 @@ export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Prom
                 name: users.name,
                 email: users.email,
                 role: workspaceMembers.role,
-                memberUserId: workspaceMembers.userId,
                 joinedAt: workspaceMembers.joinedAt,
             })
             .from(workspaceMembers)

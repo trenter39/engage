@@ -1,5 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
 import api from '../api/axios';
+import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
+import { useEffect, useState, useCallback } from 'react';
 
 export type MetricsWindow = {
     start: string;
@@ -73,9 +75,12 @@ export const useWorkspaceMetrics = (workspaceId: number | null, opts?: { groupBy
 
             const res = await api.get(`/workspaces/${workspaceId}/metrics`, { params });
             setData(res.data);
-        } catch (err: any) {
-            console.error('Failed to fetch workspace metrics', err);
-            setError(err?.response?.data?.message || err?.message || 'Failed to fetch metrics');
+        } catch (error: unknown) {
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load metrics'
+                : 'Failed to load metrics';
+            toast.error(message);
+            setError(message);
             setData(null);
         } finally {
             setIsLoading(false);

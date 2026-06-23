@@ -1,5 +1,6 @@
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -11,24 +12,17 @@ type JoinWorkspacePreview = {
     };
 };
 
-const getWorkspaceIdFromPayload = (payload: any): number | null => {
-    const directWorkspaceId = Number(payload?.workspaceId);
-    if (!Number.isNaN(directWorkspaceId) && directWorkspaceId > 0) {
-        return directWorkspaceId;
-    }
+type JoinWorkspaceResponse = {
+    message: string;
+    workspaceId: number;
+    workspaceName: string;
+}
 
-    const nestedWorkspaceId = Number(payload?.workspace?.id);
-    if (!Number.isNaN(nestedWorkspaceId) && nestedWorkspaceId > 0) {
-        return nestedWorkspaceId;
-    }
-
-    const directId = Number(payload?.id);
-    if (!Number.isNaN(directId) && directId > 0) {
-        return directId;
-    }
-
-    return null;
-};
+type JoinWorkspaceError = {
+    error: string;
+    workspaceId?: number;
+    workspaceName?: string;
+}
 
 export const JoinWorkspacePage = () => {
     const [searchParams] = useSearchParams();
@@ -57,8 +51,10 @@ export const JoinWorkspacePage = () => {
             try {
                 const response = await api.get<JoinWorkspacePreview>(`/workspaces/invite/${inviteToken}`);
                 setInvitePreview(response.data?.workspace ?? null);
-            } catch (error: any) {
-                const message = error?.response?.data?.message || 'Unable to load workspace invitation details';
+            } catch (error: unknown) {
+                const message = isAxiosError(error)
+                    ? error.response?.data?.error || 'Unable to load workspace invitation details'
+                    : 'Unable to load workspace invitation details';
                 setInvitePreview(null);
                 setPreviewErrorMessage(message);
             } finally {
@@ -83,10 +79,10 @@ export const JoinWorkspacePage = () => {
         setJoinErrorMessage('');
         setIsJoining(true);
         try {
-            const response = await api.post(`/workspaces/join/${inviteToken}`);
-            const workspaceId = getWorkspaceIdFromPayload(response.data);
+            const response = await api.post<JoinWorkspaceResponse>(`/workspaces/join/${inviteToken}`);
+            const workspaceId = response.data.workspaceId;
 
-            toast.success('You joined the workspace');
+            toast.success('You joined the workspace successfully');
 
             if (workspaceId) {
                 navigate(`/workspace/${workspaceId}/dashboard`, { replace: true });
@@ -94,22 +90,31 @@ export const JoinWorkspacePage = () => {
             }
 
             navigate('/account', { replace: true });
-        } catch (error: any) {
-            const message = error?.response?.data?.message || error?.response?.data?.error || 'Unable to join workspace';
-            const workspaceId = getWorkspaceIdFromPayload(error?.response?.data);
+        } catch (error: unknown) {
+            if (isAxiosError<JoinWorkspaceError>(error)) {
+                const data = error.response?.data;
 
-            if (/already\s+a\s+member|already\s+member/i.test(message)) {
-                toast.error(message);
-                if (workspaceId) {
-                    navigate(`/workspace/${workspaceId}/dashboard`, { replace: true });
-                } else {
-                    navigate('/account', { replace: true });
+                const message = data?.error || 'Unable to join workspace';
+
+                if (/already\s+a\s+member/i.test(message)) {
+                    toast.error(message);
+
+                    if (data?.workspaceId) {
+                        navigate(`/workspace/${data.workspaceId}/dashboard`, { replace: true });
+                    } else {
+                        navigate('/account', { replace: true });
+                    }
+
+                    return;
                 }
-                return;
-            }
 
-            setJoinErrorMessage(message);
-            toast.error(message);
+                setJoinErrorMessage(message);
+                toast.error(message);
+            } else {
+                const message = 'Unable to join workspace';
+                setJoinErrorMessage(message);
+                toast.error(message);
+            }
         } finally {
             setIsJoining(false);
         }
@@ -119,13 +124,13 @@ export const JoinWorkspacePage = () => {
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] font-sans px-4">
                 <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125">
-                    <h1 className="text-[24px] font-semibold text-black mb-3 text-center">Invitation link is invalid</h1>
-                    <p className="text-[#5B5B5B] text-[16px] leading-relaxed text-center mb-6">
+                    <h1 className="text-2xl font-semibold text-black mb-3 text-center">Invitation link is invalid</h1>
+                    <p className="text-[#5B5B5B] text-base leading-relaxed text-center mb-6">
                         This invitation is missing a token. Please ask workspace owner for a fresh invite link.
                     </p>
                     <button
                         onClick={() => navigate('/login', { replace: true })}
-                        className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer transition-colors">
+                        className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-80 hover:cursor-pointer transition-colors">
                         Go to sign in
                     </button>
                 </div>
@@ -137,8 +142,8 @@ export const JoinWorkspacePage = () => {
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] font-sans px-4">
                 <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125">
-                    <h1 className="text-[24px] font-semibold text-black mb-3 text-center">Sign in to continue invitation</h1>
-                    <p className="text-[#5B5B5B] text-[16px] leading-relaxed text-center mb-6">
+                    <h1 className="text-2xl font-semibold text-black mb-3 text-center">Sign in to accept invitation</h1>
+                    <p className="text-[#5B5B5B] text-base leading-relaxed text-center mb-6">
                         You were invited to a workspace. Please sign in or create an account to review and confirm joining.
                     </p>
 
@@ -159,8 +164,8 @@ export const JoinWorkspacePage = () => {
 
                     <button
                         onClick={handleGoToLogin}
-                        className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-90 hover:cursor-pointer transition-colors">
-                        Continue to sign in
+                        className="w-full bg-black text-white py-3.5 rounded-lg font-medium hover:opacity-80 hover:cursor-pointer transition-colors">
+                        Sign in to continue
                     </button>
                 </div>
             </div>
@@ -170,8 +175,8 @@ export const JoinWorkspacePage = () => {
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] font-sans px-4">
             <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125">
-                <h1 className="text-[24px] font-semibold text-black mb-3 text-center">Join workspace</h1>
-                <p className="text-[#5B5B5B] text-[16px] leading-relaxed text-center mb-6">
+                <h1 className="text-2xl font-semibold text-black mb-3 text-center">Join workspace</h1>
+                <p className="text-[#5B5B5B] text-base leading-relaxed text-center mb-6">
                     Confirm to join this workspace using your invitation link.
                 </p>
                 {joinErrorMessage && (

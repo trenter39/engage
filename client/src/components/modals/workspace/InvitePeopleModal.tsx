@@ -1,6 +1,7 @@
 import api from '../../../api/axios';
 import toast from 'react-hot-toast';
-import { useEffect, useMemo, useState } from 'react';
+import { isAxiosError } from 'axios';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as LinkIcon, X } from 'lucide-react';
 import { type InviteMemberModalProps } from '../../types';
 
@@ -12,9 +13,9 @@ export const InviteMemberModal = ({ isOpen, onClose, workspaceId, workspaceName 
         if (!inviteToken) return '';
         const appOrigin = window.location.origin;
         return `${appOrigin}/join?invite=${inviteToken}`;
-    }, [inviteToken, workspaceId]);
+    }, [inviteToken]);
 
-    const fetchInviteToken = async () => {
+    const fetchInviteToken = useCallback(async () => {
         if (!workspaceId) return;
         setIsLoading(true);
         try {
@@ -28,18 +29,21 @@ export const InviteMemberModal = ({ isOpen, onClose, workspaceId, workspaceName 
             }
 
             setInviteToken(token);
-        } catch (error) {
+        } catch (error: unknown) {
             setInviteToken('');
-            toast.error('Failed to load invite link');
+            const message = isAxiosError(error)
+                ? error?.response?.data?.error || 'Failed to load invite link'
+                : 'Failed to load invite link';
+            toast.error(message);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [workspaceId]);
 
     useEffect(() => {
         if (!isOpen || !workspaceId) return;
         fetchInviteToken();
-    }, [isOpen, workspaceId]);
+    }, [isOpen, workspaceId, fetchInviteToken]);
 
     const handleClose = () => {
         setInviteToken('');
@@ -51,7 +55,7 @@ export const InviteMemberModal = ({ isOpen, onClose, workspaceId, workspaceName 
         try {
             await navigator.clipboard.writeText(inviteLink);
             toast.success('Invitation link copied');
-        } catch (error) {
+        } catch {
             toast.error('Failed to copy invitation link');
         }
     };

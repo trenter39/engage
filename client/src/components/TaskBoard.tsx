@@ -1,13 +1,12 @@
-import { Plus } from 'lucide-react';
-import { TaskCard } from './TaskCard';
 import { useMemo, useState } from 'react';
-import { type TaskBoardProps } from './types';
-import { CreateTaskModal } from './modals/task';
-import { type TaskPriority, type TaskStatus } from '../types/domain';
+import { Plus, CircleUserRound } from 'lucide-react';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
+import { TaskCard } from './TaskCard';
+import { CreateTaskModal } from './modals/task';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './modals/task/taskModalOptions';
 import { buildTaskGroups } from '../utils/taskView';
-import { CircleUserRound } from 'lucide-react';
+import { type TaskBoardProps } from './types';
+import { type TaskPriority, type TaskStatus } from '../types/domain';
 
 const STATUS_ICON_BY_VALUE = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, option.icon]));
 const PRIORITY_ICON_BY_VALUE = Object.fromEntries(PRIORITY_OPTIONS.map((option) => [option.value, option.icon]));
