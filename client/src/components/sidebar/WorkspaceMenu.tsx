@@ -1,4 +1,5 @@
 import { LineChart, UsersRound, LinkIcon, Settings } from 'lucide-react';
+
 import { NavItem } from './NavItem';
 
 interface WorkspaceMenuProps {

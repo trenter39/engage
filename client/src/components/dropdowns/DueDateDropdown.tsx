@@ -1,12 +1,13 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check, Calendar, CalendarX } from 'lucide-react';
 import { type ReactNode } from 'react';
-import { type Task } from '../../types/domain';
+
 import { DUE_DATE_OPTIONS } from '../modals/task/taskModalOptions';
+
+import { type Task } from '../../types/domain';
 
 interface DueDateDropdownProps {
     task: Task;
-    isUpdatingField: boolean;
     formatDueDateOption: (dateString: string) => string;
     onSelectDate: (dateString: string) => void;
     onOpenDatePicker: () => void;
@@ -15,14 +16,11 @@ interface DueDateDropdownProps {
 
 export const DueDateDropdown = ({
     task,
-    isUpdatingField,
     formatDueDateOption,
     onSelectDate,
     onOpenDatePicker,
     trigger,
 }: DueDateDropdownProps) => {
-    void isUpdatingField;
-
     return (
         <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>

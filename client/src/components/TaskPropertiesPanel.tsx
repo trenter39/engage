@@ -1,20 +1,25 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Calendar, CircleUserRound, MoreHorizontal } from 'lucide-react';
-import { DatePickerModal } from './modals/task/DatePickerModal';
+
 import { StatusDropdown } from './dropdowns/StatusDropdown';
 import { PriorityDropdown } from './dropdowns/PriorityDropdown';
 import { AssigneeDropdown } from './dropdowns/AssigneeDropdown';
 import { DueDateDropdown } from './dropdowns/DueDateDropdown';
 import { TaskContextMenu } from './dropdowns/TaskContextMenu';
+
+import { DatePickerModal } from './modals/task/DatePickerModal';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
-import { getNameInitials } from '../utils/nameUtils';
-import { PRIORITY_STYLES } from '../constants/styles';
-import { type Task } from '../types/domain';
+
+import UserInitials from './UserInitials';
+
 import {
-    type WorkspaceAssigneeOption,
     STATUS_OPTIONS,
     PRIORITY_OPTIONS,
+    type WorkspaceAssigneeOption,
 } from './modals/task/taskModalOptions';
+import { getInitials } from '../utils/nameUtils';
+
+import { type Task } from '../types/domain';
 
 interface TaskPropertiesPanelProps {
     task: Task;
@@ -48,12 +53,6 @@ export const TaskPropertiesPanel = ({
     const assignee = assignees.find((a) => a.id === task.assigneeId) ?? null;
     const StatusIcon = statusOption.icon;
     const PriorityIcon = priorityOption.icon;
-
-    const getAssigneeInitials = useCallback((name: string | null | undefined): string => {
-        return getNameInitials(name);
-    }, []);
-
-    const priorityStyles = PRIORITY_STYLES as Record<Task['priority'], string>;
 
     const handleUpdateField = useCallback(
         async (field: string, value: unknown) => {
@@ -133,9 +132,7 @@ export const TaskPropertiesPanel = ({
             className="flex items-center gap-1.5 rounded-lg bg-white border border-gray-200 px-3 py-2 text-sm font-medium text-gray-900 hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 md:border-0"
         >
             {assignee ? (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-300 text-[9px] font-semibold text-gray-800">
-                    {getAssigneeInitials(assignee.name)}
-                </span>
+                <UserInitials initials={getInitials(assignee.name)} size="sm" />
             ) : (
                 <CircleUserRound size={14} />
             )}
@@ -169,9 +166,7 @@ export const TaskPropertiesPanel = ({
                         isAssigneesLoading={false}
                         statusOption={statusOption}
                         priorityOption={priorityOption}
-                        priorityStyles={priorityStyles}
                         formatDueDateOption={formatDueDateOption}
-                        getAssigneeInitials={getAssigneeInitials}
                         trigger={actionTrigger}
                         onStatusSelect={(status) => handleUpdateField('status', status)}
                         onPrioritySelect={(priority) => handleUpdateField('priority', priority)}
@@ -190,31 +185,26 @@ export const TaskPropertiesPanel = ({
                     <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                         <StatusDropdown
                             task={task}
-                            isUpdatingField={isUpdating}
                             trigger={statusTrigger}
                             onSelect={(status) => handleUpdateField('status', status)}
                         />
 
                         <PriorityDropdown
                             task={task}
-                            isUpdatingField={isUpdating}
                             trigger={priorityTrigger}
                             onSelect={(priority) => handleUpdateField('priority', priority)}
-                            priorityStyles={priorityStyles}
                         />
 
                         <AssigneeDropdown
                             task={task}
                             assignees={assignees}
                             isAssigneesLoading={false}
-                            isUpdatingField={isUpdating}
                             trigger={assigneeTrigger}
                             onSelect={(assigneeId) => handleUpdateField('assigneeId', assigneeId)}
                         />
 
                         <DueDateDropdown
                             task={task}
-                            isUpdatingField={isUpdating}
                             formatDueDateOption={formatDueDateOption}
                             trigger={dueDateTrigger}
                             onSelectDate={(dateString) => handleDateSelect(dateString)}
@@ -227,9 +217,7 @@ export const TaskPropertiesPanel = ({
                             isAssigneesLoading={false}
                             statusOption={statusOption}
                             priorityOption={priorityOption}
-                            priorityStyles={priorityStyles}
                             formatDueDateOption={formatDueDateOption}
-                            getAssigneeInitials={getAssigneeInitials}
                             trigger={actionTrigger}
                             onStatusSelect={(status) => handleUpdateField('status', status)}
                             onPrioritySelect={(priority) => handleUpdateField('priority', priority)}
@@ -250,7 +238,6 @@ export const TaskPropertiesPanel = ({
                         <span className="text-sm font-medium">Status</span>
                         <StatusDropdown
                             task={task}
-                            isUpdatingField={isUpdating}
                             trigger={statusTrigger}
                             onSelect={(status) => handleUpdateField('status', status)}
                         />
@@ -260,10 +247,8 @@ export const TaskPropertiesPanel = ({
                         <span className="text-sm font-medium">Priority</span>
                         <PriorityDropdown
                             task={task}
-                            isUpdatingField={isUpdating}
                             trigger={priorityTrigger}
                             onSelect={(priority) => handleUpdateField('priority', priority)}
-                            priorityStyles={priorityStyles}
                         />
                     </div>
 
@@ -273,7 +258,6 @@ export const TaskPropertiesPanel = ({
                             task={task}
                             assignees={assignees}
                             isAssigneesLoading={false}
-                            isUpdatingField={isUpdating}
                             trigger={assigneeTrigger}
                             onSelect={(assigneeId) => handleUpdateField('assigneeId', assigneeId)}
                         />
@@ -283,7 +267,6 @@ export const TaskPropertiesPanel = ({
                         <span className="text-sm font-medium">Due date</span>
                         <DueDateDropdown
                             task={task}
-                            isUpdatingField={isUpdating}
                             formatDueDateOption={formatDueDateOption}
                             trigger={dueDateTrigger}
                             onSelectDate={(dateString) => handleDateSelect(dateString)}

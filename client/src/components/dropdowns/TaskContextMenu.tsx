@@ -9,13 +9,18 @@ import {
     Trash,
 } from 'lucide-react';
 import { type ReactNode } from 'react';
-import { type Task } from '../../types/domain';
+
+import UserInitials from '../UserInitials';
+
 import {
     STATUS_OPTIONS,
     PRIORITY_OPTIONS,
     DUE_DATE_OPTIONS,
     type WorkspaceAssigneeOption,
 } from '../modals/task/taskModalOptions';
+import { getInitials } from '../../utils/nameUtils';
+
+import { type Task } from '../../types/domain';
 
 interface TaskContextMenuProps {
     task: Task;
@@ -25,9 +30,7 @@ interface TaskContextMenuProps {
     isAssigneesLoading: boolean;
     statusOption: (typeof STATUS_OPTIONS)[number];
     priorityOption: (typeof PRIORITY_OPTIONS)[number];
-    priorityStyles: Record<Task['priority'], string>;
     formatDueDateOption: (dateString: string) => string;
-    getAssigneeInitials: (name: string | null | undefined) => string;
     onStatusSelect: (status: Task['status']) => void;
     onPrioritySelect: (priority: Task['priority']) => void;
     onAssigneeSelect: (assigneeId: number | null) => void;
@@ -50,9 +53,7 @@ export const TaskContextMenu = ({
     isAssigneesLoading,
     statusOption,
     priorityOption,
-    priorityStyles,
     formatDueDateOption,
-    getAssigneeInitials,
     onStatusSelect,
     onPrioritySelect,
     onAssigneeSelect,
@@ -64,8 +65,6 @@ export const TaskContextMenu = ({
     showDeleteButton = true,
     trigger,
 }: TaskContextMenuProps) => {
-    void priorityStyles;
-
     const PriorityIcon = priorityOption.icon;
     const StatusIcon = statusOption.icon;
     const isControlled = typeof isMenuOpen === 'boolean' && typeof onMenuOpenChange === 'function';
@@ -186,9 +185,10 @@ export const TaskContextMenu = ({
                                         className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
                                     >
                                         <span className="flex items-center gap-2 text-gray-800">
-                                            <div className="w-4.75 h-4.75 rounded-full bg-gray-300 text-gray-800 flex items-center justify-center text-[8px] font-semibold shrink-0">
-                                                {getAssigneeInitials(assignee.name)}
-                                            </div>
+                                            <UserInitials
+                                                initials={getInitials(assignee.name)}
+                                                size="sm"
+                                            />
                                             <span className="text-gray-800">{assignee.name}</span>
                                         </span>
                                         {assignee.id === task.assigneeId ? (

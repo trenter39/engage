@@ -11,21 +11,24 @@ import {
     CircleDot,
 } from 'lucide-react';
 import type { DropResult } from '@hello-pangea/dnd';
+
 import { TASKS_UPDATED_EVENT } from '../constants/events';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskList } from '../components/TaskList';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
+
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import useWorkspaceStatusTasks, {
     type WorkspaceTaskStatus,
 } from '../hooks/useWorkspaceStatusTasks';
-import type { Task, TaskPriority, TaskStatus } from '../types/domain';
+
 import {
     type DisplaySettings,
     DEFAULT_SETTINGS,
     filterTasksByCompletion,
 } from '../types/taskDisplay';
 import { type WorkspaceTasksLoaderData } from './loaders/WorkspaceTasksPage.loader';
+import type { Task, TaskPriority, TaskStatus } from '../types/domain';
 
 const readStoredSettings = (workspaceId: string): DisplaySettings => {
     try {
@@ -279,7 +282,6 @@ export const WorkspaceTasksPage = () => {
 
                         <div className="flex items-center gap-3">
                             <TaskDisplaySettings
-                                workspaceId={workspaceIdNumber || 0}
                                 showProjectFilter={true}
                                 onChange={handleDisplaySettingsChange}
                                 initialValues={displaySettings}

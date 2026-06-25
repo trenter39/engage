@@ -50,10 +50,10 @@ export const FirstWorkspacePage = () => {
         <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] font-sans px-4">
             <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125 transition-all duration-300">
                 <div className="text-center mb-8">
-                    <h1 className="text-[24px] font-semibold text-black mb-3">
+                    <h1 className="text-2xl font-semibold text-black mb-3">
                         Create your first workspace
                     </h1>
-                    <p className="text-[#5B5B5B] text-[16px] leading-relaxed max-w-95 mx-auto">
+                    <p className="text-[#5B5B5B] text-base leading-relaxed max-w-95 mx-auto">
                         Workspaces are top-level containers for your team's projects and tasks. Give
                         it a name to get started.
                     </p>
@@ -81,7 +81,7 @@ export const FirstWorkspacePage = () => {
                     </div>
                 </form>
 
-                <div className="mt-6 text-center text-[16px] text-gray-500">
+                <div className="mt-6 text-center text-base text-gray-500">
                     Already have a workspace on Engage or logged in as a wrong account?{' '}
                     <button
                         type="button"

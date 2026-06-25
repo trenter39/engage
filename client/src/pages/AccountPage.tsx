@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
 import { Plus, UserRound, Pencil, LogOut, Lock, UserRoundX } from 'lucide-react';
+
 import { CreateWorkspaceModal, EditWorkspaceModal } from '../components/modals/workspace';
 import {
     ChangePasswordModal,
@@ -11,10 +12,15 @@ import {
     DeleteAccountModal,
 } from '../components/modals/account';
 import { WorkspaceCard } from '../components/WorkspaceCard';
-import { type Workspace } from '../types/domain';
+import UserInitials from '../components/UserInitials';
+
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
+
 import { clearStoredWorkspaceId, getStoredUserId } from '../utils/workspaceStorage';
+import { getInitials } from '../utils/nameUtils';
+
 import { type AccountLoaderData } from './loaders/AccountPage.loader';
+import { type Workspace } from '../types/domain';
 
 export const AccountPage = () => {
     const loaderData = useLoaderData() as AccountLoaderData;
@@ -28,10 +34,12 @@ export const AccountPage = () => {
     });
 
     const [workspaces, setWorkspaces] = useState<Workspace[]>(loaderData.workspaces);
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+    const [isCreateWorkspaceModalOpen, setIsCreateWorkspaceModalOpen] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const [isEditPersonalInfoOpen, setIsEditPersonalInfoOpen] = useState(false);
     const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
+
     const [editingWorkspace, setEditingWorkspace] = useState<Workspace | null>(null);
 
     const fetchWorkspaces = async () => {
@@ -99,13 +107,7 @@ export const AccountPage = () => {
     const userName = profile.name;
     const userEmail = profile.email;
     const userId = profile.id;
-    const initials =
-        userName
-            .split(' ')
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part: string) => part[0]?.toUpperCase())
-            .join('') || 'U';
+    const initials = getInitials(userName);
 
     return (
         <div className="flex h-full flex-col bg-white">
@@ -142,9 +144,7 @@ export const AccountPage = () => {
                                         Profile picture
                                     </p>
                                     <div className="flex justify-end">
-                                        <div className="w-8 h-8 rounded-full bg-gray-200 text-gray-800 flex items-center justify-center text-xs font-semibold">
-                                            {initials}
-                                        </div>
+                                        <UserInitials initials={initials} size="xl" />
                                     </div>
                                 </div>
 
@@ -227,7 +227,7 @@ export const AccountPage = () => {
                                 Your workspaces
                             </span>
                             <button
-                                onClick={() => setIsCreateModalOpen(true)}
+                                onClick={() => setIsCreateWorkspaceModalOpen(true)}
                                 className=" rounded-lg border border-gray-200 text-sm text-gray-500 hover:text-black hover:cursor-pointer px-3 py-1.5 transition-colors"
                             >
                                 <span className="flex items-center gap-2 font-semibold">
@@ -248,7 +248,7 @@ export const AccountPage = () => {
                                         inviting teammates.
                                     </p>
                                     <button
-                                        onClick={() => setIsCreateModalOpen(true)}
+                                        onClick={() => setIsCreateWorkspaceModalOpen(true)}
                                         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white hover:opacity-90 hover:cursor-pointer transition-colors"
                                     >
                                         <Plus size={14} /> Create workspace
@@ -273,8 +273,8 @@ export const AccountPage = () => {
             </div>
 
             <CreateWorkspaceModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
+                isOpen={isCreateWorkspaceModalOpen}
+                onClose={() => setIsCreateWorkspaceModalOpen(false)}
                 onCreated={handleWorkspaceCreated}
             />
 

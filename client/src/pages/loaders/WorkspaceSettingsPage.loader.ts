@@ -1,6 +1,7 @@
 import api from '../../api/axios';
 import { type LoaderFunctionArgs } from 'react-router-dom';
-import { type Workspace, type WorkspaceMember, type WorkspaceMemberRole } from '../../types/domain';
+
+import type { Workspace, WorkspaceMember, WorkspaceMemberRole } from '../../types/domain';
 
 export type SettingsLoaderData = {
     workspaceId: string;
@@ -15,7 +16,7 @@ export const settingsLoader = async ({
 
     if (!workspaceId) {
         return {
-            workspaceId: '',
+            workspaceId,
             workspace: null,
             currentUserRole: null,
         };

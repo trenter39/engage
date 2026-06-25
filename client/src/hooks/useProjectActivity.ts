@@ -2,7 +2,8 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
-import { type TaskEvent, type Comment } from '../types/domain';
+
+import type { TaskEvent, Comment } from '../types/domain';
 
 interface ProjectActivityData {
     events: (TaskEvent & { taskKey: string; taskTitle: string })[];

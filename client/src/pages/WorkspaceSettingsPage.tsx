@@ -14,11 +14,14 @@ import {
     Hash,
     UsersRound,
 } from 'lucide-react';
-import { formatDateShort } from '../utils/dateHelpers';
+
 import { DeleteWorkspaceModal } from '../components/modals/workspace/DeleteWorkspaceModal';
 import { EditWorkspaceModal } from '../components/modals/workspace/EditWorkspaceModal';
 import { LeaveWorkspaceModal } from '../components/modals/workspace/LeaveWorkspaceModal';
+
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
+import { formatDateShort } from '../utils/dateHelpers';
+
 import { type Workspace } from '../types/domain';
 import { type SettingsLoaderData } from './loaders/WorkspaceSettingsPage.loader';
 

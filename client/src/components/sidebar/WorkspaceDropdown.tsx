@@ -1,6 +1,7 @@
 import { ChevronDown, Plus, Check } from 'lucide-react';
-import { type WorkspaceOption } from '../../types/domain';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+
+import { type WorkspaceOption } from '../../types/domain';
 
 interface WorkspaceDropdownProps {
     workspaces: WorkspaceOption[];

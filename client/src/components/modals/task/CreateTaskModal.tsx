@@ -13,9 +13,9 @@ import {
     X,
     CalendarX2,
 } from 'lucide-react';
-import { type TaskPriority, type TaskStatus } from '../../../types/domain';
-import { type CreateTaskModalProps } from '../../types';
+
 import { DatePickerModal } from './DatePickerModal';
+
 import { formatDateDisplay } from '../../../utils/dateHelpers';
 import {
     DUE_DATE_OPTIONS,
@@ -23,6 +23,18 @@ import {
     STATUS_OPTIONS,
     type WorkspaceAssigneeOption,
 } from './taskModalOptions.ts';
+import type { TaskPriority, TaskStatus, Task } from '../../../types/domain';
+
+interface CreateTaskModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    projectId: number;
+    workspaceId: number | null;
+    initialStatus: TaskStatus;
+    initialPriority?: TaskPriority;
+    initialAssigneeId?: number | null;
+    onCreated: (task: Task) => void;
+}
 
 export const CreateTaskModal = ({
     isOpen,

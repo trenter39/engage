@@ -1,24 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Edit2, Trash2, MoreHorizontal } from 'lucide-react';
-import { type Comment } from '../types/domain';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import TextareaAutosize from 'react-textarea-autosize';
 
-interface CommentCardProps {
-    comment: Comment;
-    isAuthor: boolean;
-    isEditing: boolean;
-    editingText: string;
-    isUpdating: boolean;
-    isEdited: boolean;
-    formatTimestamp: (date: string) => string;
-    getInitials: (name: string | null | undefined) => string;
-    onEdit: (commentId: number, currentMessage: string) => void;
-    onUpdateStart: (text: string) => void;
-    onUpdateSave: () => Promise<void>;
-    onUpdateCancel: () => void;
-    onDelete: (commentId: number) => void;
-}
+import UserInitials from './UserInitials';
+import { getInitials } from '../utils/nameUtils';
+
+import { type CommentCardProps } from './types';
 
 export const CommentCard = ({
     comment,
@@ -28,7 +16,6 @@ export const CommentCard = ({
     isUpdating,
     isEdited,
     formatTimestamp,
-    getInitials,
     onEdit,
     onUpdateStart,
     onUpdateSave,
@@ -53,9 +40,7 @@ export const CommentCard = ({
     return (
         <div className="rounded-lg border border-gray-200 px-4 py-3">
             <div className="flex items-start gap-4">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[12px] font-semibold text-gray-700 mt-1">
-                    {getInitials(comment.userName)}
-                </div>
+                <UserInitials initials={getInitials(comment.userName)} size="xl" className="mt-1" />
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">

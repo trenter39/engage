@@ -3,9 +3,10 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { type DropResult } from '@hello-pangea/dnd';
-import { type Project, type Task, type TaskStatus, type TaskPriority } from '../types/domain';
-import { type TaskGroupBy } from '../utils/taskView';
+
+import { type TaskGroupBy } from '../types/taskDisplay';
 import { type WorkspaceMember } from '../types/domain';
+import type { Project, Task, TaskStatus, TaskPriority } from '../types/domain';
 
 export const useProjectTasks = (projectId: number) => {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -21,7 +22,6 @@ export const useProjectTasks = (projectId: number) => {
                 ? error?.response?.data?.error || 'Failed to load project'
                 : 'Failed to load project';
             toast.error(message);
-            // console.error(message);
         }
     }, [projectId]);
 

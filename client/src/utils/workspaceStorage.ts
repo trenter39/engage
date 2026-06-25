@@ -1,7 +1,7 @@
 const LAST_WORKSPACE_ID_KEY_PREFIX = 'lastWorkspaceId';
 
 type StoredUser = {
-    id?: number | string;
+    id: number;
 } | null;
 
 const getStoredUser = (): StoredUser => {
@@ -19,7 +19,7 @@ const getStoredUser = (): StoredUser => {
 
 export const getStoredUserId = () => {
     const storedUser = getStoredUser();
-    const userId = Number(storedUser?.id);
+    const userId = storedUser?.id;
     return Number.isNaN(userId) ? null : userId;
 };
 

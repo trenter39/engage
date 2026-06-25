@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { Calendar, CircleUserRound, MoreHorizontal } from 'lucide-react';
-import { type Task } from '../types/domain';
-import { DatePickerModal } from './modals/task/DatePickerModal';
-import { useTaskActions } from '../hooks/useTaskActions';
+
 import { StatusDropdown } from './dropdowns/StatusDropdown';
 import { PriorityDropdown } from './dropdowns/PriorityDropdown';
 import { AssigneeDropdown } from './dropdowns/AssigneeDropdown';
 import { DueDateDropdown } from './dropdowns/DueDateDropdown';
 import { TaskContextMenu } from './dropdowns/TaskContextMenu';
+
+import { DatePickerModal } from './modals/task/DatePickerModal';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
+
+import UserInitials from './UserInitials';
+
+import { useTaskActions } from '../hooks/useTaskActions';
+
+import { getInitials } from '../utils/nameUtils';
 import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
+import { type Task } from '../types/domain';
 
 type TaskRowProps = {
     task: Task;
@@ -42,7 +49,6 @@ export const TaskRow = ({
         priorityOption,
         createdDate,
         projectKeyDisplay,
-        getAssigneeInitials,
         formatDueDateOption,
         closeMenus,
         updateTaskField,
@@ -82,7 +88,6 @@ export const TaskRow = ({
                         >
                             <StatusDropdown
                                 task={task}
-                                isUpdatingField={isUpdatingField}
                                 trigger={
                                     <button
                                         type="button"
@@ -109,7 +114,6 @@ export const TaskRow = ({
                     <div className="ml-auto flex min-w-0 items-center gap-2">
                         <PriorityDropdown
                             task={task}
-                            isUpdatingField={isUpdatingField}
                             trigger={
                                 <button
                                     type="button"
@@ -121,14 +125,12 @@ export const TaskRow = ({
                                 </button>
                             }
                             onSelect={(priority) => updateTaskField({ priority })}
-                            priorityStyles={priorityStyles}
                         />
 
                         <AssigneeDropdown
                             task={task}
                             assignees={assignees}
                             isAssigneesLoading={isAssigneesLoading}
-                            isUpdatingField={isUpdatingField}
                             trigger={
                                 <button
                                     type="button"
@@ -138,9 +140,10 @@ export const TaskRow = ({
                                     className="hidden md:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:opacity-50"
                                 >
                                     {task.assigneeId && task.assigneeName ? (
-                                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-gray-300 text-[9px] font-semibold text-gray-800">
-                                            {getAssigneeInitials(task.assigneeName)}
-                                        </span>
+                                        <UserInitials
+                                            initials={getInitials(task.assigneeName)}
+                                            size="sm"
+                                        />
                                     ) : (
                                         <CircleUserRound size={14} />
                                     )}
@@ -154,7 +157,6 @@ export const TaskRow = ({
 
                         <DueDateDropdown
                             task={task}
-                            isUpdatingField={isUpdatingField}
                             formatDueDateOption={formatDueDateOption}
                             trigger={
                                 <button
@@ -194,9 +196,7 @@ export const TaskRow = ({
                                 isAssigneesLoading={isAssigneesLoading}
                                 statusOption={statusOption}
                                 priorityOption={priorityOption}
-                                priorityStyles={priorityStyles}
                                 formatDueDateOption={formatDueDateOption}
-                                getAssigneeInitials={getAssigneeInitials}
                                 trigger={
                                     <button
                                         type="button"

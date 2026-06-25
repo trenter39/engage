@@ -1,5 +1,6 @@
 import api from '../../api/axios';
 import { type LoaderFunctionArgs } from 'react-router-dom';
+
 import { type WorkspaceMetrics } from '../../hooks/useWorkspaceMetrics';
 
 export const dashboardLoader = async ({
@@ -22,15 +23,15 @@ export const dashboardLoader = async ({
     }
 
     try {
-        const [workspaceRes, metricsRes] = await Promise.all([
+        const [workspaceResult, metricsResult] = await Promise.all([
             api.get(`/workspaces/${workspaceId}`),
             api.get(`/workspaces/${workspaceId}/metrics`),
         ]);
 
         return {
             workspaceId,
-            workspaceName: workspaceRes.data?.workspace?.name ?? 'Workspace',
-            metrics: metricsRes.data ?? null,
+            workspaceName: workspaceResult.data?.workspace?.name ?? 'Workspace',
+            metrics: metricsResult.data ?? null,
             workspaceLoaded: true,
         };
     } catch (err) {

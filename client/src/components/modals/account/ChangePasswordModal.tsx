@@ -3,7 +3,11 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { X, Lock, EyeClosed, Eye } from 'lucide-react';
-import { type ChangePasswordModalProps } from '../../types';
+
+interface ChangePasswordModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+}
 
 export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProps) => {
     const [oldPassword, setOldPassword] = useState('');

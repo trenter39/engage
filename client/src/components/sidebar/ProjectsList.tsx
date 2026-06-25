@@ -1,5 +1,6 @@
-import { type Project } from '../../types/domain';
 import { ProjectItem } from './ProjectItem';
+
+import { type Project } from '../../types/domain';
 
 interface ProjectsListProps {
     projects: Project[];

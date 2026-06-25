@@ -1,8 +1,5 @@
-import { type Task, type TaskPriority, type TaskStatus } from '../types/domain';
-
-export type TaskGroupBy = 'status' | 'priority' | 'assignee';
-export type TaskSortBy = 'createdAt' | 'dueDate' | 'priority' | 'title' | 'assignee';
-export type TaskSortDirection = 'asc' | 'desc';
+import type { Task, TaskPriority, TaskStatus } from '../types/domain';
+import type { TaskGroupBy, TaskSortBy, TaskSortDirection } from '../types/taskDisplay';
 
 export type TaskGroup = {
     key: string;
@@ -22,20 +19,18 @@ const PRIORITY_RANK: Record<TaskPriority, number> = {
     none: 1,
 };
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
+export const STATUS_LABELS: Record<TaskStatus, string> = {
     todo: 'Todo',
     in_progress: 'In Progress',
     done: 'Done',
 };
 
-const PRIORITY_LABELS: Record<TaskPriority, string> = {
+export const PRIORITY_LABELS: Record<TaskPriority, string> = {
     high: 'High',
     medium: 'Medium',
     low: 'Low',
     none: 'No priority',
 };
-
-export { STATUS_LABELS, PRIORITY_LABELS };
 
 const compareText = (left: string, right: string, direction: TaskSortDirection) => {
     const normalizedLeft = left.toLowerCase();

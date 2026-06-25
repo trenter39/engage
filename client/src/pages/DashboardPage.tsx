@@ -307,19 +307,11 @@ export const DashboardPage = () => {
         navigate(`/workspace/${workspaceId}/tasks/${status}`);
     };
 
-    const statusCard = (
-        title: string,
-        value: string | number,
-        tone: 'neutral' | 'warning',
-        onClick: () => void
-    ) => (
+    const statusCard = (title: string, value: string | number, onClick: () => void) => (
         <button
             type="button"
             onClick={onClick}
-            className={[
-                'w-full rounded-lg border px-4 py-3 text-left transition-colors hover:cursor-pointer hover:bg-gray-50',
-                tone === 'warning' ? 'border-gray-200 bg-white' : 'border-gray-200 bg-white',
-            ].join(' ')}
+            className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-left transition-colors hover:cursor-pointer hover:bg-gray-50"
         >
             <div className="flex items-start justify-between gap-3">
                 <div>
@@ -374,13 +366,11 @@ export const DashboardPage = () => {
                                 {statusCard(
                                     'Open tasks',
                                     metrics.summary.openTasks.toLocaleString(),
-                                    'neutral',
                                     () => openTaskStatusPage('open')
                                 )}
                                 {statusCard(
                                     'Overdue tasks',
                                     metrics.summary.overdueTasks.toLocaleString(),
-                                    'warning',
                                     () => openTaskStatusPage('overdue')
                                 )}
                             </div>

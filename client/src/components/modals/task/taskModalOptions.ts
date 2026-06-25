@@ -7,11 +7,7 @@ import {
     CircleSlash,
     Equal,
 } from 'lucide-react';
-import {
-    type TaskPriority,
-    type TaskStatus,
-    type WorkspaceMemberRole,
-} from '../../../types/domain';
+import type { TaskPriority, TaskStatus, WorkspaceMemberRole } from '../../../types/domain';
 import { getEndOfWeek, getInOneWeek, getTomorrow } from '../../../utils/dateHelpers';
 
 export type WorkspaceAssigneeOption = {

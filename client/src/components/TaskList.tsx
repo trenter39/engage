@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Plus, CircleUserRound } from 'lucide-react';
-import { type TaskPriority, type TaskStatus, type Task } from '../types/domain';
-import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './modals/task/taskModalOptions';
-import { CreateTaskModal } from './modals/task';
+
 import { TaskRow } from './TaskRow';
-import {
-    type TaskGroupBy,
-    type TaskSortBy,
-    type TaskSortDirection,
-    buildTaskGroups,
-} from '../utils/taskView';
-import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
+import { CreateTaskModal } from './modals/task';
+import { buildTaskGroups } from '../utils/taskView';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from './modals/task/taskModalOptions';
+
+import UserInitials from './UserInitials';
+
+import { getInitials } from '../utils/nameUtils';
+
+import type { TaskGroupBy, TaskSortBy, TaskSortDirection } from '../types/taskDisplay';
+import type { TaskPriority, TaskStatus, Task } from '../types/domain';
+import type { WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
 
 type TaskListProps = {
     tasks: Task[];
@@ -32,20 +34,6 @@ const STATUS_ICON_BY_VALUE = Object.fromEntries(
 );
 const PRIORITY_ICON_BY_VALUE = Object.fromEntries(
     PRIORITY_OPTIONS.map((option) => [option.value, option.icon])
-);
-
-const getInitials = (name: string): string => {
-    return name
-        .split(' ')
-        .map((part) => part.charAt(0).toUpperCase())
-        .join('')
-        .slice(0, 2);
-};
-
-const InitialsCircle = ({ initials }: { initials: string }) => (
-    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-300 text-center text-[9px] font-semibold text-gray-800">
-        {initials}
-    </div>
 );
 
 export const TaskList = ({
@@ -110,7 +98,7 @@ export const TaskList = ({
                         <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
                             <div className="flex items-center gap-2">
                                 {isAssignedUser ? (
-                                    <InitialsCircle initials={getInitials(group.label)} />
+                                    <UserInitials initials={getInitials(group.label)} size="sm" />
                                 ) : (
                                     <GroupIcon size={16} className="text-gray-500" />
                                 )}

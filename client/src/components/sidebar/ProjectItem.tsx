@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Hash, MoreHorizontal, Pencil, Trash } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+
 import { type Project } from '../../types/domain';
 
 interface ProjectItemProps {

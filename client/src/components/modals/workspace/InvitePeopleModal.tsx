@@ -3,14 +3,20 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link as LinkIcon, X } from 'lucide-react';
-import { type InviteMemberModalProps } from '../../types';
 
-export const InviteMemberModal = ({
+interface InvitePeopleModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    workspaceId: number | null;
+    workspaceName?: string;
+}
+
+export const InvitePeopleModal = ({
     isOpen,
     onClose,
     workspaceId,
     workspaceName,
-}: InviteMemberModalProps) => {
+}: InvitePeopleModalProps) => {
     const [inviteToken, setInviteToken] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 

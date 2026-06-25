@@ -3,8 +3,9 @@ import { BarChart } from '@tremor/react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, Clock3, Hash } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import InitialsCircle from '../InitialsCircle.tsx';
-import { getNameInitials } from '../../utils/nameUtils';
+
+import UserInitials from '../UserInitials';
+import { getInitials } from '../../utils/nameUtils';
 
 type Props = {
     workspaceId: number | null;
@@ -171,7 +172,7 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Props) => 
                     onClick={() => handleItemClick(item)}
                     className="w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors"
                 >
-                    <InitialsCircle initials={getNameInitials(user.name)} />
+                    <UserInitials initials={getInitials(user.name)} size="xl" />
                     <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-gray-900 truncate">
                             {user.name}
@@ -247,7 +248,7 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Props) => 
                                     side="bottom"
                                     align="end"
                                     sideOffset={6}
-                                    className="z-50 mt-1 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+                                    className="z-50 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
                                 >
                                     {(
                                         [
@@ -282,7 +283,7 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Props) => 
                                     side="bottom"
                                     align="end"
                                     sideOffset={6}
-                                    className="z-50 mt-1 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+                                    className="z-50 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
                                 >
                                     {(
                                         [

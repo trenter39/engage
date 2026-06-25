@@ -19,15 +19,20 @@ import {
     CircleDotDashed,
 } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+
 import {
-    InviteMemberModal,
+    InvitePeopleModal,
     RemoveMemberModal,
     GrantRevokeAdminModal,
     TransferOwnershipModal,
     LeaveWorkspaceModal,
 } from '../components/modals/workspace';
-import { type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
+import UserInitials from '../components/UserInitials';
+
 import { formatMonthDay } from '../utils/dateHelpers';
+import { getInitials } from '../utils/nameUtils';
+
+import { type WorkspaceMember, type WorkspaceMemberRole } from '../types/domain';
 
 type SortKey = 'name' | 'email' | 'role' | 'joined';
 type SortDirection = 'asc' | 'desc';
@@ -53,19 +58,6 @@ const sortValue = (member: WorkspaceMember, key: SortKey): string => {
     }
 
     return '';
-};
-
-const getMemberInitials = (name: string | null | undefined): string => {
-    if (!name) return 'U';
-
-    return (
-        name
-            .split(' ')
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part: string) => part[0]?.toUpperCase())
-            .join('') || 'U'
-    );
 };
 
 type SortHeaderProps = {
@@ -377,7 +369,7 @@ export const MembersPage = () => {
                                                 currentMember?.role === 'owner' &&
                                                 !isOwnerMember &&
                                                 !isCurrentUser;
-                                            const initials = getMemberInitials(member.name);
+                                            const initials = getInitials(member.name);
 
                                             return (
                                                 <div
@@ -385,9 +377,10 @@ export const MembersPage = () => {
                                                     className={`group grid items-center gap-0 border-b border-gray-100 px-3 py-2 lg:px-6 lg:py-4 ${membersGridColumns}`}
                                                 >
                                                     <div className="flex min-w-0 items-center gap-3">
-                                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[13px] font-semibold text-gray-800">
-                                                            {initials}
-                                                        </div>
+                                                        <UserInitials
+                                                            initials={initials}
+                                                            size="xl"
+                                                        />
                                                         <div className="min-w-0 font-semibold text-black">
                                                             <span className="block truncate">
                                                                 {member.name}
@@ -561,7 +554,7 @@ export const MembersPage = () => {
                 </div>
             </div>
 
-            <InviteMemberModal
+            <InvitePeopleModal
                 isOpen={isInviteModalOpen}
                 onClose={() => setIsInviteModalOpen(false)}
                 workspaceId={workspaceId ? Number(workspaceId) : null}

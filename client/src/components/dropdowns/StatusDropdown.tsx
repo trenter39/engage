@@ -1,24 +1,18 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check } from 'lucide-react';
 import { type ReactNode } from 'react';
-import { type Task } from '../../types/domain';
+
 import { STATUS_OPTIONS } from '../modals/task/taskModalOptions';
+
+import { type Task } from '../../types/domain';
 
 interface StatusDropdownProps {
     task: Task;
-    isUpdatingField: boolean;
     onSelect: (status: Task['status']) => void;
     trigger: ReactNode;
 }
 
-export const StatusDropdown = ({
-    task,
-    isUpdatingField,
-    onSelect,
-    trigger,
-}: StatusDropdownProps) => {
-    void isUpdatingField;
-
+export const StatusDropdown = ({ task, onSelect, trigger }: StatusDropdownProps) => {
     return (
         <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>

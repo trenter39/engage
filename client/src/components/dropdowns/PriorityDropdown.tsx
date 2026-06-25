@@ -1,14 +1,14 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Check } from 'lucide-react';
 import { type ReactNode } from 'react';
-import { type Task } from '../../types/domain';
+
 import { PRIORITY_OPTIONS } from '../modals/task/taskModalOptions';
+
+import { type Task } from '../../types/domain';
 
 interface PriorityDropdownProps {
     task: Task;
-    isUpdatingField: boolean;
     onSelect: (priority: Task['priority']) => void;
-    priorityStyles: Record<Task['priority'], string>;
     trigger: ReactNode;
 }
 

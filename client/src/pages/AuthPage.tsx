@@ -71,10 +71,10 @@ export const AuthPage = () => {
             <div className="bg-white p-10 rounded-xl shadow-sm w-full max-w-125 transition-all duration-300">
                 {/* Header Section */}
                 <div className="text-center mb-8">
-                    <h1 className="text-[24px] font-semibold text-black mb-3">
+                    <h1 className="text-2xl font-semibold text-black mb-3">
                         {isLogin ? 'Welcome to Engage' : 'New to Engage?'}
                     </h1>
-                    <p className="text-[#5B5B5B] text-[16px] leading-relaxed max-w-90 mx-auto">
+                    <p className="text-[#5B5B5B] text-base leading-relaxed max-w-90 mx-auto">
                         {isLogin
                             ? 'To start interact with your workplaces, please sign in or create an account.'
                             : 'To start interact with your workplaces, please create an account or sign in.'}
@@ -126,7 +126,7 @@ export const AuthPage = () => {
                 </form>
 
                 {/* Footer Section */}
-                <div className="mt-6 text-center text-[16px]">
+                <div className="mt-6 text-center text-base">
                     <span className="text-gray-500">
                         {isLogin ? "Don't have an account?" : 'Already have an account?'}
                     </span>

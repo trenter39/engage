@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     MoreHorizontal,
     UsersRound,
@@ -10,13 +11,13 @@ import {
     Briefcase,
 } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import api from '../api/axios';
-import toast from 'react-hot-toast';
-import { type Workspace } from '../types/domain';
-import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
-import { useNavigate } from 'react-router-dom';
+
+import { useWorkspaceActions } from '../hooks/useWorkspaceActions';
+
 import { DeleteWorkspaceModal } from './modals/workspace/DeleteWorkspaceModal';
 import { LeaveWorkspaceModal } from './modals/workspace/LeaveWorkspaceModal';
+
+import { type Workspace } from '../types/domain';
 
 export const WorkspaceCard = ({
     workspace,
@@ -34,6 +35,8 @@ export const WorkspaceCard = ({
     const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
     const navigate = useNavigate();
 
+    const { deleteWorkspace, leaveWorkspace } = useWorkspaceActions({ workspace, onRefresh });
+
     const formattedDate = new Date(workspace.createdAt).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -44,44 +47,9 @@ export const WorkspaceCard = ({
         setIsDropdownOpen(false);
     };
 
-    const handleDeleteConfirm = async () => {
-        try {
-            await api.delete(`/workspaces/${workspace.id}`);
-            toast.success('Workspace deleted');
-            onRefresh();
-            window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
-        } catch {
-            toast.error('Failed to delete workspace');
-        }
-    };
-
     const handleLeaveClick = () => {
         setIsLeaveModalOpen(true);
         setIsDropdownOpen(false);
-    };
-
-    const handleLeaveConfirm = async () => {
-        try {
-            await api.post(`/workspaces/${workspace.id}/leave`);
-            toast.success('You left the workspace');
-            onRefresh();
-            window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
-        } catch (error: unknown) {
-            const err = error as { response?: { status?: number; data?: { message?: string } } };
-            if (err?.response?.status === 404 || err?.response?.status === 405) {
-                try {
-                    await api.post(`/workspaces/leave/${workspace.id}`);
-                    toast.success('You left the workspace');
-                    onRefresh();
-                    window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
-                    return;
-                } catch {
-                    toast.error('Failed to leave workspace');
-                    return;
-                }
-            }
-            toast.error(err?.response?.data?.message || 'Failed to leave workspace');
-        }
     };
 
     return (
@@ -182,14 +150,14 @@ export const WorkspaceCard = ({
                 isOpen={isDeleteModalOpen}
                 workspaceName={workspace.name}
                 onClose={() => setIsDeleteModalOpen(false)}
-                onConfirm={handleDeleteConfirm}
+                onConfirm={deleteWorkspace}
             />
 
             <LeaveWorkspaceModal
                 isOpen={isLeaveModalOpen}
                 workspaceName={workspace.name}
                 onClose={() => setIsLeaveModalOpen(false)}
-                onConfirm={handleLeaveConfirm}
+                onConfirm={leaveWorkspace}
             />
         </div>
     );

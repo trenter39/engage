@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
+
 import type {
     ViewMode,
     TaskGroupBy,
@@ -27,6 +28,7 @@ import {
     COMPLETED_TASK_LABEL_BY_VALUE,
     DEFAULT_SETTINGS,
 } from '../types/taskDisplay';
+
 import type { Project } from '../types/domain';
 
 interface TaskDisplaySettingsProps {

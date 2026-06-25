@@ -1,7 +1,6 @@
-export const getNameInitials = (
-    name: string | null | undefined,
-    fallback: string = 'U'
-): string => {
+export type GetInitials = (name: string | null | undefined, fallback?: string) => string;
+
+export const getInitials: GetInitials = (name, fallback = 'U') => {
     if (!name || typeof name !== 'string') return fallback;
 
     const trimmed = name.trim();

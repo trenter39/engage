@@ -5,12 +5,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import { Briefcase, Loader2, CircleDotDashed, ChevronRight } from 'lucide-react';
 import { type DropResult } from '@hello-pangea/dnd';
-import { TASKS_UPDATED_EVENT } from '../constants/events';
+
 import { TaskList } from '../components/TaskList';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
+
 import { useUserTasks, type TaskType } from '../hooks/useUserTasks';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
+
+import { TASKS_UPDATED_EVENT } from '../constants/events';
+
 import type { Task, TaskPriority, TaskStatus } from '../types/domain';
 import {
     type DisplaySettings,

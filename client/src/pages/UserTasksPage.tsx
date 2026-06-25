@@ -13,18 +13,22 @@ import {
 } from 'lucide-react';
 import { type DropResult } from '@hello-pangea/dnd';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { TASKS_UPDATED_EVENT } from '../constants/events';
+
 import { TaskList } from '../components/TaskList';
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
+
 import { useUserTasks, type TaskType } from '../hooks/useUserTasks';
-import type { Task, TaskPriority, TaskStatus } from '../types/domain';
+
+import { TASKS_UPDATED_EVENT } from '../constants/events';
+
 import {
     type DisplaySettings,
     DEFAULT_SETTINGS,
     filterTasksByCompletion,
 } from '../types/taskDisplay';
 import { type UserTasksLoaderData } from './loaders/UserTasksPage.loader';
+import type { Task, TaskPriority, TaskStatus } from '../types/domain';
 
 const readStoredSettings = (workspaceId: string, userId: string): DisplaySettings => {
     try {

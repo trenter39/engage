@@ -3,7 +3,14 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { X, Pencil } from 'lucide-react';
-import { type EditWorkspaceModalProps } from '../../types';
+import type { Workspace } from '../../../types/domain';
+
+interface EditWorkspaceModalProps {
+    isOpen: boolean;
+    workspace: Workspace | null;
+    onClose: () => void;
+    onUpdated: (workspace: Workspace) => void;
+}
 
 export const EditWorkspaceModal = ({
     isOpen,

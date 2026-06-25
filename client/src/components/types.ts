@@ -1,20 +1,25 @@
-import { type ReactNode } from 'react';
-import {
-    type Project,
-    type Task,
-    type TaskPriority,
-    type TaskStatus,
-    type Workspace,
-} from '../types/domain';
 import { type DropResult } from '@hello-pangea/dnd';
-import { type TaskGroupBy, type TaskSortBy, type TaskSortDirection } from '../utils/taskView';
+import type { TaskGroupBy, TaskSortBy, TaskSortDirection } from '../types/taskDisplay';
 import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
+import type { Task, TaskEvent, Comment } from '../types/domain';
 
-export interface ModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    title: string;
-    children: ReactNode;
+export type ActivityItem =
+    | { type: 'event'; data: TaskEvent & { taskKey: string; taskTitle: string } }
+    | { type: 'comment'; data: Comment & { taskKey: string; taskTitle: string } };
+
+export interface CommentCardProps {
+    comment: Comment;
+    isAuthor: boolean;
+    isEditing: boolean;
+    editingText: string;
+    isUpdating: boolean;
+    isEdited: boolean;
+    formatTimestamp: (date: string) => string;
+    onEdit: (commentId: number, currentMessage: string) => void;
+    onUpdateStart: (text: string) => void;
+    onUpdateSave: () => Promise<void>;
+    onUpdateCancel: () => void;
+    onDelete: (commentId: number) => void;
 }
 
 export interface TaskBoardProps {
@@ -43,68 +48,4 @@ export interface TaskCardProps {
     assignees: WorkspaceAssigneeOption[];
     isAssigneesLoading: boolean;
     isDragDisabled?: boolean;
-}
-
-export interface CreateWorkspaceModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onCreated: (workspace: Workspace) => void;
-}
-
-export interface CreateProjectModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    workspaceId: number | null;
-    onCreated: (project: Project & { createdAt: string }) => void;
-}
-
-export interface CreateTaskModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    projectId: number;
-    workspaceId: number | null;
-    initialStatus: TaskStatus;
-    initialPriority?: TaskPriority;
-    initialAssigneeId?: number | null;
-    onCreated: (task: Task) => void;
-}
-
-export interface EditWorkspaceModalProps {
-    isOpen: boolean;
-    workspace: Workspace | null;
-    onClose: () => void;
-    onUpdated: (workspace: Workspace) => void;
-}
-
-export interface EditProjectModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    project: Project | null;
-    onUpdated: (project: Project) => void;
-}
-
-export interface InviteMemberModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    workspaceId: number | null;
-    workspaceName?: string;
-}
-
-export interface ChangePasswordModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-}
-
-export interface EditPersonalInfoModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    initialName: string;
-    initialEmail: string;
-    onUpdated: (updated: { name: string; email: string }) => void;
-}
-
-export interface DeleteAccountModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onDeleted: () => void;
 }

@@ -2,17 +2,15 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import {
-    type WorkspaceOption,
-    type WorkspaceMember,
-    type WorkspaceMemberRole,
-} from '../types/domain';
+
 import {
     clearStoredWorkspaceId,
     getStoredUserId,
     getStoredWorkspaceId,
     setStoredWorkspaceId,
 } from '../utils/workspaceStorage';
+
+import type { WorkspaceOption, WorkspaceMember, WorkspaceMemberRole } from '../types/domain';
 
 export const useSidebarWorkspaces = (initialWorkspaceId?: number) => {
     const [workspaces, setWorkspaces] = useState<WorkspaceOption[]>([]);

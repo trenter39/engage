@@ -3,18 +3,20 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Task } from '../types/domain';
+
 import {
     STATUS_OPTIONS,
     PRIORITY_OPTIONS,
     type WorkspaceAssigneeOption,
 } from '../components/modals/task/taskModalOptions';
-import { getNameInitials } from '../utils/nameUtils';
-import { PRIORITY_STYLES } from '../constants/styles';
+
+import { PRIORITY_STYLES, type PriorityStyles } from '../constants/styles';
+
+import type { Task, TaskStatus, TaskPriority } from '../types/domain';
 
 export type TaskFieldUpdatePayload = {
-    status?: 'todo' | 'in_progress' | 'done';
-    priority?: 'none' | 'low' | 'medium' | 'high';
+    status?: TaskStatus;
+    priority?: TaskPriority;
     assigneeId?: number | null;
     dueDate?: string | null;
 };
@@ -76,10 +78,6 @@ export const useTaskActions = ({
 
     const formatDueDateOption = (dateString: string) =>
         dueDateOptionFormatter.format(new Date(`${dateString}T00:00:00`));
-
-    const getAssigneeInitials = (name: string | null | undefined): string => {
-        return getNameInitials(name);
-    };
 
     const closeMenus = () => {
         setOpenMenu(null);
@@ -167,7 +165,7 @@ export const useTaskActions = ({
         assignees,
         isAssigneesLoading,
         isUpdatingField,
-        priorityStyles: PRIORITY_STYLES as Record<Task['priority'], string>,
+        priorityStyles: PRIORITY_STYLES as PriorityStyles,
         statusOption,
         priorityOption,
         StatusIcon,
@@ -175,7 +173,6 @@ export const useTaskActions = ({
         createdDate,
         dueDate,
         projectKeyDisplay,
-        getAssigneeInitials,
         formatDueDateOption,
         closeMenus,
         updateTaskField,

@@ -1,8 +1,9 @@
 import { Draggable } from '@hello-pangea/dnd';
 import { useState } from 'react';
 import { CalendarX, CircleUserRound, MoreHorizontal } from 'lucide-react';
-import { type TaskCardProps } from './types';
+
 import { useTaskActions } from '../hooks/useTaskActions';
+
 import { StatusDropdown } from './dropdowns/StatusDropdown';
 import { PriorityDropdown } from './dropdowns/PriorityDropdown';
 import { AssigneeDropdown } from './dropdowns/AssigneeDropdown';
@@ -10,7 +11,12 @@ import { DueDateDropdown } from './dropdowns/DueDateDropdown';
 import { DatePickerModal } from './modals/task/DatePickerModal';
 import { TaskContextMenu } from './dropdowns/TaskContextMenu';
 import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
+
 import { STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
+import { getInitials } from '../utils/nameUtils';
+
+import { type TaskCardProps } from './types';
+import UserInitials from './UserInitials';
 
 export const TaskCard = ({
     task,
@@ -33,7 +39,6 @@ export const TaskCard = ({
         priorityStyles,
         createdDate,
         projectKeyDisplay,
-        getAssigneeInitials,
         formatDueDateOption,
         updateTaskField,
         handleDelete,
@@ -73,7 +78,6 @@ export const TaskCard = ({
                             <div className="flex items-center gap-2 mb-2">
                                 <StatusDropdown
                                     task={task}
-                                    isUpdatingField={isUpdatingField}
                                     trigger={
                                         <button
                                             type="button"
@@ -93,7 +97,6 @@ export const TaskCard = ({
 
                                 <PriorityDropdown
                                     task={task}
-                                    isUpdatingField={isUpdatingField}
                                     trigger={
                                         <button
                                             type="button"
@@ -105,14 +108,12 @@ export const TaskCard = ({
                                         </button>
                                     }
                                     onSelect={(priority) => updateTaskField({ priority })}
-                                    priorityStyles={priorityStyles}
                                 />
 
                                 <AssigneeDropdown
                                     task={task}
                                     assignees={assignees}
                                     isAssigneesLoading={isAssigneesLoading}
-                                    isUpdatingField={isUpdatingField}
                                     trigger={
                                         <button
                                             type="button"
@@ -121,9 +122,10 @@ export const TaskCard = ({
                                             className="inline-flex items-center gap-1 rounded-full hover:cursor-pointer disabled:opacity-50"
                                         >
                                             {task.assigneeId && task.assigneeName ? (
-                                                <div className="w-6 h-6 rounded-full bg-gray-300 text-gray-800 flex items-center justify-center text-[10px] font-semibold shrink-0">
-                                                    {getAssigneeInitials(task.assigneeName)}
-                                                </div>
+                                                <UserInitials
+                                                    initials={getInitials(task.assigneeName)}
+                                                    size="md"
+                                                />
                                             ) : (
                                                 <CircleUserRound
                                                     size={18}
@@ -144,9 +146,7 @@ export const TaskCard = ({
                                 isAssigneesLoading={isAssigneesLoading}
                                 statusOption={statusOption}
                                 priorityOption={priorityOption}
-                                priorityStyles={priorityStyles}
                                 formatDueDateOption={formatDueDateOption}
-                                getAssigneeInitials={getAssigneeInitials}
                                 trigger={
                                     <button
                                         type="button"
@@ -187,12 +187,10 @@ export const TaskCard = ({
                                 <span>Created {createdDate}</span>
                                 <DueDateDropdown
                                     task={task}
-                                    isUpdatingField={isUpdatingField}
                                     formatDueDateOption={formatDueDateOption}
                                     trigger={
                                         <button
                                             type="button"
-                                            disabled={isUpdatingField}
                                             onClick={(event) => event.stopPropagation()}
                                             className="inline-flex items-center gap-1 font-medium text-[#5B5B5B] hover:text-black hover:cursor-pointer disabled:opacity-50"
                                         >

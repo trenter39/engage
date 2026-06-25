@@ -3,7 +3,14 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { X, UserRoundPen } from 'lucide-react';
-import { type EditPersonalInfoModalProps } from '../../types';
+
+interface EditPersonalInfoModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    initialName: string;
+    initialEmail: string;
+    onUpdated: (updated: { name: string; email: string }) => void;
+}
 
 export const EditPersonalInfoModal = ({
     isOpen,

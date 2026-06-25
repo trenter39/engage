@@ -3,7 +3,15 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { Hash, X } from 'lucide-react';
-import { type CreateProjectModalProps } from '../../types';
+
+import type { Project } from '../../../types/domain';
+
+interface CreateProjectModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    workspaceId: number | null;
+    onCreated: (project: Project & { createdAt: string }) => void;
+}
 
 export const CreateProjectModal = ({
     isOpen,

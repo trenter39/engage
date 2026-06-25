@@ -3,7 +3,14 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { X, Briefcase } from 'lucide-react';
-import { type CreateWorkspaceModalProps } from '../../types';
+
+import type { Workspace } from '../../../types/domain';
+
+interface CreateWorkspaceModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onCreated: (workspace: Workspace) => void;
+}
 
 export const CreateWorkspaceModal = ({ isOpen, onClose, onCreated }: CreateWorkspaceModalProps) => {
     // Form state for workspace fields and submit status

@@ -2,8 +2,10 @@ import api from '../api/axios';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, useCallback } from 'react';
-import { type Project } from '../types/domain';
+
 import { PROJECTS_UPDATED_EVENT } from '../constants/events';
+
+import { type Project } from '../types/domain';
 
 export const useSidebarProjects = () => {
     const [projects, setProjects] = useState<Project[]>([]);

@@ -3,7 +3,12 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { X, UserRoundX } from 'lucide-react';
-import { type DeleteAccountModalProps } from '../../types';
+
+interface DeleteAccountModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onDeleted: () => void;
+}
 
 export const DeleteAccountModal = ({ isOpen, onClose, onDeleted }: DeleteAccountModalProps) => {
     const [password, setPassword] = useState('');

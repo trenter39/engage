@@ -1,4 +1,5 @@
 import api from '../api/axios';
+import { isAxiosError } from 'axios';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
@@ -12,15 +13,19 @@ import {
     ChevronDown,
     Check,
 } from 'lucide-react';
+
 import { TaskBoard } from '../components/TaskBoard';
 import { TaskList } from '../components/TaskList';
 import { TaskDisplaySettings } from '../components/TaskDisplaySettings';
 import { ProjectActivityFeed } from '../components/ProjectActivityFeed';
 import { CreateTaskModal } from '../components/modals/task';
-import { PROJECTS_UPDATED_EVENT } from '../constants/events';
+
 import { useProjectTasks } from '../hooks/useProjectTasks';
 import { useProjectActivity } from '../hooks/useProjectActivity';
 import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
+
+import { PROJECTS_UPDATED_EVENT } from '../constants/events';
+
 import {
     type TaskGroupBy,
     type TaskSortBy,
@@ -34,7 +39,6 @@ import {
     filterTasksByCompletion,
 } from '../types/taskDisplay';
 import { type ProjectLoaderData } from './loaders/ProjectPage.loader';
-import { isAxiosError } from 'axios';
 
 type PageType = 'tasks' | 'activity';
 

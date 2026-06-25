@@ -3,14 +3,22 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Pencil, X } from 'lucide-react';
-import { type EditProjectModalProps } from '../../types';
+
+import type { Project } from '../../../types/domain';
+
+interface RenameProjectModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    project: Project | null;
+    onUpdated: (project: Project) => void;
+}
 
 export const RenameProjectModal = ({
     isOpen,
     onClose,
     project,
     onUpdated,
-}: EditProjectModalProps) => {
+}: RenameProjectModalProps) => {
     // Form state for project fields and submit status
     const [projectName, setProjectName] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);

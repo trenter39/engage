@@ -1,6 +1,7 @@
 import api from '../../api/axios';
 import { type LoaderFunctionArgs } from 'react-router-dom';
-import { type Project, type WorkspaceMember } from '../../types/domain';
+
+import type { Project, WorkspaceMember } from '../../types/domain';
 
 export type UserTasksLoaderData = {
     workspaceId: string;
@@ -24,7 +25,7 @@ export const userTasksLoader = async ({
     }
 
     try {
-        const [wsRes, projRes, membersRes] = await Promise.all([
+        const [workspaceResponse, projectResponse, membersResponse] = await Promise.all([
             api.get(`/workspaces/${workspaceId}`),
             api.get(`/workspaces/${workspaceId}/projects`),
             api.get(`/workspaces/${workspaceId}/members`),
@@ -32,9 +33,9 @@ export const userTasksLoader = async ({
 
         return {
             workspaceId,
-            workspaceName: wsRes.data?.workspace?.name ?? 'Workspace',
-            projects: projRes.data ?? [],
-            members: membersRes.data?.users ?? [],
+            workspaceName: workspaceResponse.data?.workspace?.name ?? 'Workspace',
+            projects: projectResponse.data ?? [],
+            members: membersResponse.data?.users ?? [],
         };
     } catch {
         return {

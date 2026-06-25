@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, PanelRightClose, Plus } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CreateWorkspaceModal, InviteMemberModal } from './modals/workspace';
-import { CreateProjectModal, DeleteProjectModal, RenameProjectModal } from './modals/project';
-import { type Project, type Workspace } from '../types/domain';
-import { PROJECTS_UPDATED_EVENT, WORKSPACES_UPDATED_EVENT } from '../constants/events';
-import { useSidebarWorkspaces } from '../hooks/useSidebarWorkspaces';
-import { useSidebarProjects } from '../hooks/useSidebarProjects';
+import { ChevronDown, ChevronRight, PanelRightClose, Plus } from 'lucide-react';
+
 import { SidebarHeader } from './sidebar/SidebarHeader';
 import { WorkspaceDropdown } from './sidebar/WorkspaceDropdown';
 import { WorkspaceMenu } from './sidebar/WorkspaceMenu';
 import { ProjectsList } from './sidebar/ProjectsList';
 import { SidebarBottomNav } from './sidebar/SidebarBottomNav';
+
+import { CreateWorkspaceModal, InvitePeopleModal } from './modals/workspace';
+import { CreateProjectModal, DeleteProjectModal, RenameProjectModal } from './modals/project';
+
+import { useSidebarWorkspaces } from '../hooks/useSidebarWorkspaces';
+import { useSidebarProjects } from '../hooks/useSidebarProjects';
+
+import { PROJECTS_UPDATED_EVENT, WORKSPACES_UPDATED_EVENT } from '../constants/events';
+
+import type { Project, Workspace } from '../types/domain';
 
 export const Sidebar = () => {
     const { workspaceId, projectId } = useParams<{ workspaceId: string; projectId: string }>();
@@ -357,7 +362,7 @@ export const Sidebar = () => {
                     onDelete={handleDeleteProjectConfirm}
                 />
 
-                <InviteMemberModal
+                <InvitePeopleModal
                     isOpen={isInviteModalOpen}
                     onClose={() => setIsInviteModalOpen(false)}
                     workspaceId={activeWorkspaceId}

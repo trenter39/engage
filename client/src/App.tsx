@@ -30,7 +30,7 @@ import { dashboardLoader } from './pages/loaders/DashboardPage.loader';
 import { membersLoader } from './pages/loaders/MembersPage.loader';
 import { myTasksLoader } from './pages/loaders/MyTasksPage.loader';
 import { projectLoader } from './pages/loaders/ProjectPage.loader';
-import { taskLoader } from './pages/loaders/taskPage.loader';
+import { taskLoader } from './pages/loaders/TaskPage.loader';
 import { settingsLoader } from './pages/loaders/WorkspaceSettingsPage.loader';
 import { userTasksLoader } from './pages/loaders/UserTasksPage.loader';
 import { workspaceTasksLoader } from './pages/loaders/WorkspaceTasksPage.loader';

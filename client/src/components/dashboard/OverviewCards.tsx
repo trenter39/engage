@@ -1,4 +1,4 @@
-type Props = {
+type OverviewCardsProps = {
     tasksCreated: number;
     tasksCompleted: number;
     avgLeadHours: number;
@@ -10,7 +10,7 @@ export const OverviewCards = ({
     tasksCompleted,
     avgLeadHours,
     avgCycleHours,
-}: Props) => {
+}: OverviewCardsProps) => {
     const card = (title: string, value: string | number) => (
         <div className="p-4 border border-gray-200 rounded-lg bg-white transition-colors">
             <div className="text-sm font-medium text-gray-600">{title}</div>
@@ -20,8 +20,8 @@ export const OverviewCards = ({
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {card('Tasks created', tasksCreated.toLocaleString())}
-            {card('Tasks completed', tasksCompleted.toLocaleString())}
+            {card('Tasks created', Number(tasksCreated))}
+            {card('Tasks completed', Number(tasksCompleted))}
             {card('Avg lead (hrs)', avgLeadHours.toFixed(1))}
             {card('Avg cycle (hrs)', avgCycleHours.toFixed(1))}
         </div>

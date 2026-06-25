@@ -23,7 +23,7 @@ export const projectLoader = async ({ params }: LoaderFunctionArgs): Promise<Pro
     }
 
     try {
-        const [wsRes, projRes] = await Promise.all([
+        const [workspaceResponse, projectResponse] = await Promise.all([
             api.get(`/workspaces/${workspaceId}`),
             api.get(`/projects/${projectId}`),
         ]);
@@ -31,8 +31,8 @@ export const projectLoader = async ({ params }: LoaderFunctionArgs): Promise<Pro
         return {
             workspaceId,
             projectId,
-            workspaceName: wsRes.data?.workspace?.name ?? 'Workspace',
-            projectName: projRes.data?.project?.name ?? 'Project',
+            workspaceName: workspaceResponse.data?.workspace?.name ?? 'Workspace',
+            projectName: projectResponse.data?.project?.name ?? 'Project',
         };
     } catch (error: unknown) {
         if (isAxiosError(error)) {

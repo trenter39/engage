@@ -5,13 +5,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
 import { Briefcase, ChevronRight, Hash, CircleDashed, SendHorizontal } from 'lucide-react';
 import TextareaAutosize from 'react-textarea-autosize';
+
 import { TASKS_UPDATED_EVENT } from '../constants/events';
-import { type Project, type Task, type TaskEvent, type Comment } from '../types/domain';
-import { formatDateShort } from '../utils/dateHelpers';
+
 import { TaskPropertiesPanel } from '../components/TaskPropertiesPanel';
 import { CommentCard } from '../components/CommentCard';
 import { DeleteCommentModal } from '../components/modals/comments';
-import { type TaskLoaderData } from './loaders/taskPage.loader';
+import { formatDateShort } from '../utils/dateHelpers';
+import { getInitials } from '../utils/nameUtils';
+
+import { type TaskLoaderData } from './loaders/TaskPage.loader';
+import type { Project, Task, TaskEvent, Comment } from '../types/domain';
+import UserInitials from '../components/UserInitials';
 
 const STATUS_LABELS: Record<string, string> = {
     todo: 'Todo',
@@ -30,19 +35,6 @@ const PRIORITY_LABELS: Record<string, string> = {
 const TASK_TITLE_MAX_LENGTH = 255;
 
 const normalizeText = (value: string) => value.trim();
-
-const getInitials = (name: string | null | undefined): string => {
-    if (!name) return 'U';
-
-    return (
-        name
-            .split(' ')
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase())
-            .join('') || 'U'
-    );
-};
 
 const formatDueDateLabel = (dateString: string | null): string => {
     if (!dateString) return 'None';
@@ -84,22 +76,35 @@ export const TaskPage = () => {
     const { workspaceId, projectId, taskId } = loaderData;
     const navigate = useNavigate();
 
+    // Loader data
     const workspaceName = loaderData.workspaceName;
+    const assignees = loaderData.assignees;
+
+    // Main data
     const [project, setProject] = useState<Project | null>(loaderData.project);
     const [task, setTask] = useState<Task | null>(loaderData.task);
     const [events, setEvents] = useState<TaskEvent[]>(sortEventsOldestFirst(loaderData.events));
-    const assignees = loaderData.assignees;
-    const [isDeleting, setIsDeleting] = useState(false);
+    const [comments, setComments] = useState<Comment[]>(loaderData.comments);
+    const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+
+    // Task editing state
     const [editTitle, setEditTitle] = useState(task?.title ?? '');
     const [editDescription, setEditDescription] = useState(task?.description ?? '');
     const [isUpdatingProperty, setIsUpdatingProperty] = useState(false);
-    const [comments, setComments] = useState<Comment[]>(loaderData.comments);
+
+    // Task deletion state
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    // Comment creation state
     const [newComment, setNewComment] = useState('');
     const [isPostingComment, setIsPostingComment] = useState(false);
+
+    // Comment editing state
     const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
     const [editingCommentText, setEditingCommentText] = useState('');
     const [isEditingComment, setIsEditingComment] = useState(false);
-    const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+
+    // Comment deletion state
     const [isDeleteCommentModalOpen, setIsDeleteCommentModalOpen] = useState(false);
     const [commentToDelete, setCommentToDelete] = useState<number | null>(null);
 
@@ -554,9 +559,10 @@ export const TaskPage = () => {
                                                         key={`event-${event.id}`}
                                                         className="flex items-center gap-3 bg-white px-2 py-1"
                                                     >
-                                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-[12px] font-semibold text-gray-700">
-                                                            {initials}
-                                                        </div>
+                                                        <UserInitials
+                                                            initials={initials}
+                                                            size="xl"
+                                                        />
                                                         <div className="min-w-0 flex-1">
                                                             <p className="text-sm leading-6 text-gray-600">
                                                                 <span className="font-semibold text-gray-900">
@@ -583,7 +589,6 @@ export const TaskPage = () => {
                                                         isUpdating={isEditingComment}
                                                         isEdited={isCommentEdited(comment)}
                                                         formatTimestamp={formatCommentTimestamp}
-                                                        getInitials={getInitials}
                                                         onEdit={handleEditComment}
                                                         onUpdateStart={setEditingCommentText}
                                                         onUpdateSave={handleUpdateComment}
