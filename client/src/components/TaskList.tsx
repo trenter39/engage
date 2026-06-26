@@ -12,13 +12,13 @@ import { getInitials } from '../utils/nameUtils';
 
 import type { TaskGroupBy, TaskSortBy, TaskSortDirection } from '../types/taskDisplay';
 import type { TaskPriority, TaskStatus, Task } from '../types/domain';
-import type { WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
+import type { WorkspaceAssignee } from '../types/domain';
 
 type TaskListProps = {
     tasks: Task[];
     projectId?: number;
     workspaceId: number | null;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     groupBy: TaskGroupBy;
     sortBy: TaskSortBy;

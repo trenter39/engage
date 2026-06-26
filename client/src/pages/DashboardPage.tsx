@@ -1,16 +1,23 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useLoaderData, useNavigate, useParams } from 'react-router-dom';
 import { Briefcase, LineChart, ChevronRight, Check, ChevronDown, BadgeAlert } from 'lucide-react';
+
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
-import { formatDateShort, getDateString } from '../utils/dateHelpers';
-import { DatePickerModal } from '../components/modals/task/DatePickerModal';
-import useWorkspaceMetrics from '../hooks/useWorkspaceMetrics';
-import useWorkspaceThroughputTasks from '../hooks/useWorkspaceThroughputTasks';
+
 import OverviewCards from '../components/dashboard/OverviewCards';
 import TaskThroughput from '../components/dashboard/TaskThroughput';
 import ProjectBreakdown from '../components/dashboard/ProjectBreakdown';
 import PerformanceOverview from '../components/dashboard/PerformanceOverview';
+
+import { WorkspaceStatusModal } from '../components/modals/workspace/WorkspaceStatusModal';
+import { DatePickerModal } from '../components/modals/task/DatePickerModal';
+
+import useWorkspaceMetrics from '../hooks/useWorkspaceMetrics';
+import useWorkspaceThroughputTasks from '../hooks/useWorkspaceThroughputTasks';
+
+import { formatDateShort, getDateString } from '../utils/dateHelpers';
+
 import { dashboardLoader } from './loaders/DashboardPage.loader';
 
 type TimeframeValue = 'current' | 'last' | 'custom';
@@ -38,12 +45,6 @@ const UNIT_TO_GROUP_BY: Record<UnitValue, 'day' | 'week' | 'month'> = {
     week: 'day',
     month: 'week',
     year: 'month',
-};
-
-const DATE_RANGE_LABELS: Record<TimeframeValue, string> = {
-    current: 'Current range',
-    last: 'Previous range',
-    custom: 'Custom range',
 };
 
 const startOfDay = (date: Date): Date => {
@@ -225,6 +226,7 @@ export const DashboardPage = () => {
     const [datePickerMode, setDatePickerMode] = useState<DatePickerMode>(null);
     const [customStart, setCustomStart] = useState<string>('');
     const [customEnd, setCustomEnd] = useState<string>('');
+    const [isWorkspaceStatusModalOpen, setIsWorkspaceStatusModalOpen] = useState(false);
 
     useEffect(() => {
         if (timeframe !== 'custom') return;
@@ -307,24 +309,6 @@ export const DashboardPage = () => {
         navigate(`/workspace/${workspaceId}/tasks/${status}`);
     };
 
-    const statusCard = (title: string, value: string | number, onClick: () => void) => (
-        <button
-            type="button"
-            onClick={onClick}
-            className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-left transition-colors hover:cursor-pointer hover:bg-gray-50"
-        >
-            <div className="flex items-start justify-between gap-3">
-                <div>
-                    <div className="text-sm font-medium text-gray-600">{title}</div>
-                    <div className="mt-1 text-xl font-semibold text-black">{value}</div>
-                </div>
-                <div className="mt-0.5 text-gray-400">
-                    <ChevronRight size={16} />
-                </div>
-            </div>
-        </button>
-    );
-
     return (
         <div className="flex flex-col h-full bg-white">
             <div className="flex items-center gap-2.5 px-6 py-4 border-b border-gray-200 text-sm">
@@ -347,50 +331,26 @@ export const DashboardPage = () => {
 
                 {metrics && (
                     <div className="space-y-6 max-w-7xl mx-auto">
-                        <section className="w-full lg:w-[49.25%]">
-                            <div className="mb-3 flex items-end justify-between gap-4">
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <BadgeAlert size={14} />
-                                        <span className="font-semibold text-black">
-                                            Task status
-                                        </span>
-                                    </div>
-                                    <div className="mt-1 text-xs text-gray-500">
-                                        Live counts for work that still needs attention
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                {statusCard(
-                                    'Open tasks',
-                                    metrics.summary.openTasks.toLocaleString(),
-                                    () => openTaskStatusPage('open')
-                                )}
-                                {statusCard(
-                                    'Overdue tasks',
-                                    metrics.summary.overdueTasks.toLocaleString(),
-                                    () => openTaskStatusPage('overdue')
-                                )}
-                            </div>
-                        </section>
-
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600">
-                                <span className="font-semibold text-gray-900">
-                                    {DATE_RANGE_LABELS[timeframe]}:
-                                </span>{' '}
-                                {currentRangeLabel}
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsWorkspaceStatusModalOpen(true)}
+                                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-black hover:bg-gray-50 hover:cursor-pointer transition-colors"
+                            >
+                                <BadgeAlert size={15} />
+                                Workspace status
+                            </button>
 
                             <Popover.Root>
                                 <Popover.Trigger asChild>
                                     <button
                                         type="button"
-                                        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-black transition-colors hover:bg-gray-50 hover:cursor-pointer"
+                                        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm  text-black transition-colors hover:bg-gray-50 hover:cursor-pointer"
                                     >
-                                        <span>Date range</span>
+                                        <div className="inline-flex items-center gap-1">
+                                            <span className="font-semibold">Date range:</span>
+                                            <span> {currentRangeLabel}</span>
+                                        </div>
                                         <ChevronDown size={14} className="text-gray-500" />
                                     </button>
                                 </Popover.Trigger>
@@ -602,14 +562,12 @@ export const DashboardPage = () => {
                             initialDate={datePickerMode === 'from' ? customStart : customEnd}
                         />
 
-                        <div>
-                            <OverviewCards
-                                tasksCreated={metrics.summary.tasksCreated}
-                                tasksCompleted={metrics.summary.tasksCompleted}
-                                avgLeadHours={metrics.summary.avgLeadHours}
-                                avgCycleHours={metrics.summary.avgCycleHours}
-                            />
-                        </div>
+                        <OverviewCards
+                            tasksCreated={metrics.summary.tasksCreated}
+                            tasksCompleted={metrics.summary.tasksCompleted}
+                            avgLeadHours={metrics.summary.avgLeadHours}
+                            avgCycleHours={metrics.summary.avgCycleHours}
+                        />
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {throughputDateRange ? (
@@ -648,6 +606,13 @@ export const DashboardPage = () => {
                     </div>
                 )}
             </div>
+            <WorkspaceStatusModal
+                isOpen={isWorkspaceStatusModalOpen}
+                onClose={() => setIsWorkspaceStatusModalOpen(false)}
+                openTasksCount={metrics?.summary.openTasks}
+                overdueTasksCount={metrics?.summary.overdueTasks}
+                onNavigate={(status: 'open' | 'overdue') => openTaskStatusPage(status)}
+            />
         </div>
     );
 };

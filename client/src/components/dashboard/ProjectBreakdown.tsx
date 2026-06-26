@@ -4,41 +4,14 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, Hash } from 'lucide-react';
 import { DonutChart, List, ListItem } from '@tremor/react';
 
-type ProjectMetrics = {
-    projectId: number;
-    projectName: string;
-    tasksCreated: number;
-    tasksCompleted: number;
-    openTasks: number;
-    overdueTasks: number;
-    avgCycleHours: number;
-};
-
-type Props = { projects: ProjectMetrics[]; workspaceId?: number | null };
-
-type MetricKey = 'Created' | 'Completed' | 'Open' | 'Overdue';
-
-type MetricSection = {
-    label: string;
-    options: MetricKey[];
-};
-
-type ChartRow = {
-    projectId: number;
-    projectName: string;
-    Completed: number;
-    Open: number;
-    Overdue: number;
-    Created: number;
-    avgCycleHours: number;
-};
-
-type SummaryRow = ChartRow & {
-    color: string;
-    dotClass: string;
-    value: number;
-    percentage: number;
-};
+import { ProjectBreakdownTooltip } from './tooltips/ProjectBreakdownTooltip';
+import type {
+    ProjectBreakdownProps,
+    MetricKey,
+    MetricSection,
+    ProjectChartRow,
+    SummaryRow,
+} from './types';
 
 const metricLabels: Record<MetricKey, string> = {
     Created: 'Created tasks',
@@ -73,49 +46,11 @@ const palette = [
 
 const formatNumber = new Intl.NumberFormat('en-US');
 
-type TooltipPayload = { name?: string; value?: number; color?: string; payload?: unknown };
-
-const ProjectsDonutTooltip = ({
-    active,
-    payload,
-    label,
-}: {
-    active?: boolean;
-    payload?: TooltipPayload[];
-    label?: string | number;
-}) => {
-    if (!active || !payload || payload.length === 0) return null;
-
-    const entry = payload[0];
-    const projectName = String(label ?? entry?.name ?? '');
-    const value = Number(entry?.value ?? 0);
-    const colorClass = entry?.color ? `bg-${entry.color}-500` : 'bg-indigo-500';
-
-    return (
-        <div className="min-w-44 rounded-lg border border-gray-200 bg-white shadow-xl">
-            <div className="px-3 py-2 border-b border-gray-100">
-                <div className="text-sm font-semibold text-black">{projectName}</div>
-            </div>
-            <div className="px-3 py-2">
-                <div className="flex items-center justify-between gap-4 text-sm">
-                    <div className="flex items-center gap-2 text-gray-600">
-                        <span className={`h-2.5 w-2.5 rounded-full ${colorClass}`} />
-                        <span>Tasks</span>
-                    </div>
-                    <div className="font-semibold tabular-nums text-gray-900">
-                        {formatNumber.format(value)}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
+export const ProjectBreakdown = ({ projects, workspaceId }: ProjectBreakdownProps) => {
     const [selectedMetric, setSelectedMetric] = useState<MetricKey>('Open');
     const navigate = useNavigate();
 
-    const chartData = useMemo<ChartRow[]>(() => {
+    const chartData = useMemo<ProjectChartRow[]>(() => {
         return [...projects]
             .sort((a, b) =>
                 a.projectName.localeCompare(b.projectName, 'en-US', { sensitivity: 'base' })
@@ -243,7 +178,7 @@ export const ProjectBreakdown = ({ projects, workspaceId }: Props) => {
                         label={formatNumber.format(selectedSummary.total)}
                         showLabel
                         showTooltip
-                        customTooltip={ProjectsDonutTooltip}
+                        customTooltip={ProjectBreakdownTooltip}
                     />
                 ) : (
                     <div className="flex h-40 items-center justify-center">

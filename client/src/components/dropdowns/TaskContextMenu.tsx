@@ -16,17 +16,16 @@ import {
     STATUS_OPTIONS,
     PRIORITY_OPTIONS,
     DUE_DATE_OPTIONS,
-    type WorkspaceAssigneeOption,
 } from '../modals/task/taskModalOptions';
 import { getInitials } from '../../utils/nameUtils';
 
-import { type Task } from '../../types/domain';
+import type { Task, WorkspaceAssignee } from '../../types/domain';
 
 interface TaskContextMenuProps {
     task: Task;
     isMenuOpen?: boolean;
     onMenuOpenChange?: (open: boolean) => void;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     statusOption: (typeof STATUS_OPTIONS)[number];
     priorityOption: (typeof PRIORITY_OPTIONS)[number];

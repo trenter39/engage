@@ -4,15 +4,11 @@ import { isAxiosError } from 'axios';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import {
-    STATUS_OPTIONS,
-    PRIORITY_OPTIONS,
-    type WorkspaceAssigneeOption,
-} from '../components/modals/task/taskModalOptions';
+import { STATUS_OPTIONS, PRIORITY_OPTIONS } from '../components/modals/task/taskModalOptions';
 
 import { PRIORITY_STYLES, type PriorityStyles } from '../constants/styles';
 
-import type { Task, TaskStatus, TaskPriority } from '../types/domain';
+import type { Task, TaskStatus, TaskPriority, WorkspaceAssignee } from '../types/domain';
 
 export type TaskFieldUpdatePayload = {
     status?: TaskStatus;
@@ -27,7 +23,7 @@ interface UseTaskActionsProps {
     task: Task;
     workspaceId: number | null;
     projectId?: number;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;

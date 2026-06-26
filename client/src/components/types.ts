@@ -1,7 +1,6 @@
 import { type DropResult } from '@hello-pangea/dnd';
 import type { TaskGroupBy, TaskSortBy, TaskSortDirection } from '../types/taskDisplay';
-import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
-import type { Task, TaskEvent, Comment } from '../types/domain';
+import type { Task, TaskEvent, Comment, WorkspaceAssignee } from '../types/domain';
 
 export type ActivityItem =
     | { type: 'event'; data: TaskEvent & { taskKey: string; taskTitle: string } }
@@ -26,7 +25,7 @@ export interface TaskBoardProps {
     tasks: Task[];
     projectId?: number;
     workspaceId: number | null;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     groupBy: TaskGroupBy;
     sortBy: TaskSortBy;
@@ -45,7 +44,7 @@ export interface TaskCardProps {
     onDeleted: (taskId: number) => void;
     workspaceId: number | null;
     projectId?: number;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     isDragDisabled?: boolean;
 }

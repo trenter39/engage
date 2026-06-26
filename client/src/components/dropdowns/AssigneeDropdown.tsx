@@ -6,12 +6,11 @@ import UserInitials from '../UserInitials';
 
 import { getInitials } from '../../utils/nameUtils';
 
-import { type WorkspaceAssigneeOption } from '../modals/task/taskModalOptions';
-import { type Task } from '../../types/domain';
+import type { Task, WorkspaceAssignee } from '../../types/domain';
 
 interface AssigneeDropdownProps {
     task: Task;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     onSelect: (assigneeId: number | null) => void;
     trigger: ReactNode;

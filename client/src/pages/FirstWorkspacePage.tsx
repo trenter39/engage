@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useState, type SubmitEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+
 import { clearStoredWorkspaceId, getStoredUserId } from '../utils/workspaceStorage';
 
 export const FirstWorkspacePage = () => {

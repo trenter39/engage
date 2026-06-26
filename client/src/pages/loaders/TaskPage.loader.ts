@@ -2,8 +2,7 @@ import api from '../../api/axios';
 import { isAxiosError } from 'axios';
 import { type LoaderFunctionArgs, redirect } from 'react-router-dom';
 
-import { type Project, type Task, type TaskEvent, type Comment } from '../../types/domain';
-import { type WorkspaceAssigneeOption } from '../../components/modals/task/taskModalOptions';
+import type { Project, Task, TaskEvent, Comment, WorkspaceAssignee } from '../../types/domain';
 
 export type TaskLoaderData = {
     workspaceId: string;
@@ -14,7 +13,7 @@ export type TaskLoaderData = {
     task: Task | null;
     events: TaskEvent[];
     comments: Comment[];
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
 };
 
 export const taskLoader = async ({ params }: LoaderFunctionArgs): Promise<TaskLoaderData> => {
@@ -50,9 +49,7 @@ export const taskLoader = async ({ params }: LoaderFunctionArgs): Promise<TaskLo
             api.get(`/tasks/${taskId}`),
             api.get(`/tasks/${taskId}/events`),
             api.get(`/tasks/${taskId}/comments`),
-            api.get<{ users?: WorkspaceAssigneeOption[] }>(
-                `/workspaces/${workspaceId}/members?view=assignee`
-            ),
+            api.get(`/workspaces/${workspaceId}/members?view=assignee`),
         ]);
 
         return {

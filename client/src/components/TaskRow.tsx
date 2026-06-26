@@ -15,14 +15,13 @@ import UserInitials from './UserInitials';
 import { useTaskActions } from '../hooks/useTaskActions';
 
 import { getInitials } from '../utils/nameUtils';
-import { type WorkspaceAssigneeOption } from './modals/task/taskModalOptions';
-import { type Task } from '../types/domain';
+import type { Task, WorkspaceAssignee } from '../types/domain';
 
 type TaskRowProps = {
     task: Task;
     workspaceId: number | null;
     projectId?: number;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isAssigneesLoading: boolean;
     onUpdated: (updatedTask: Task) => void;
     onDeleted: (taskId: number) => void;

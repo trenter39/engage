@@ -12,19 +12,15 @@ import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
 
 import UserInitials from './UserInitials';
 
-import {
-    STATUS_OPTIONS,
-    PRIORITY_OPTIONS,
-    type WorkspaceAssigneeOption,
-} from './modals/task/taskModalOptions';
+import { STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
 import { getInitials } from '../utils/nameUtils';
 
-import { type Task } from '../types/domain';
+import type { Task, WorkspaceAssignee } from '../types/domain';
 
 interface TaskPropertiesPanelProps {
     task: Task;
     taskKey: string;
-    assignees: WorkspaceAssigneeOption[];
+    assignees: WorkspaceAssignee[];
     isUpdating: boolean;
     onUpdate: (field: string, value: unknown) => Promise<void>;
     onDelete: () => Promise<void>;

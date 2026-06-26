@@ -4,113 +4,27 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown, Clock3, Hash } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { PerformanceOverviewTooltip } from './tooltips/PerformanceOverviewTooltip';
+
 import UserInitials from '../UserInitials';
 import { getInitials } from '../../utils/nameUtils';
 
-type Props = {
+import type { UserMetric, ProjectMetric, WorkspaceMetrics } from './types';
+
+type PerformanceOverviewProps = {
     workspaceId: number | null;
     data: WorkspaceMetrics | null;
     isLoading: boolean;
     error: string | null;
 };
 
-interface WorkspaceMetrics {
-    window: { start: string; end: string; groupBy: 'day' | 'week' | 'month' };
-    summary: Record<string, unknown>;
-    timeseries: Record<string, unknown>;
-    projects: ProjectMetric[];
-    users: UserMetric[];
-}
-
-interface UserMetric {
-    userId: number;
-    name: string;
-    tasksCreated: number;
-    tasksCompleted: number;
-    avgCycleHours: number;
-    avgLeadHours: number;
-    commentsCount: number;
-    eventsCount: number;
-}
-
-interface ProjectMetric {
-    projectId: number;
-    projectName: string;
-    tasksCreated: number;
-    tasksCompleted: number;
-    avgCycleHours: number;
-    avgLeadHours: number;
-    commentsCount: number;
-    eventsCount: number;
-}
-
-interface TooltipProps {
-    active?: boolean;
-    label?: string | number;
-    payload?: Array<{
-        name: string;
-        value: number;
-        payload: Record<string, unknown>;
-    }>;
-    dimension: 'assignee' | 'project';
-    measure: 'cycle' | 'lead';
-}
-
-const getMetricValue = (
-    obj: Record<string, unknown> | UserMetric | ProjectMetric,
-    key: string
-): number => {
-    const val = (obj as Record<string, unknown>)?.[key];
+const getMetricValue = <T extends object>(obj: T | null | undefined, key: string): number => {
+    if (!obj) return 0;
+    const val = (obj as Record<string, unknown>)[key];
     return typeof val === 'number' && isFinite(val) ? val : 0;
 };
 
-const CustomTooltip = ({ active, label, payload, dimension, measure }: TooltipProps) => {
-    if (!active || !payload || payload.length === 0) return null;
-
-    const data = payload[0].payload as Record<string, unknown>;
-    const metricValue = getMetricValue(
-        data,
-        measure === 'cycle' ? 'avgCycleHours' : 'avgLeadHours'
-    );
-    const metricLabel = measure === 'cycle' ? 'Cycle Time' : 'Lead Time';
-    const tasksCreated = getMetricValue(data, 'tasksCreated');
-    const tasksCompleted = getMetricValue(data, 'tasksCompleted');
-    const commentsCount = getMetricValue(data, 'commentsCount');
-
-    const tooltipRows = [
-        { name: metricLabel, value: `${metricValue.toFixed(1)}h`, dotColor: 'bg-sky-500' },
-        ...(dimension === 'assignee'
-            ? [
-                  { name: 'Created', value: tasksCreated, dotColor: 'bg-indigo-500' },
-                  { name: 'Completed', value: tasksCompleted, dotColor: 'bg-blue-500' },
-              ]
-            : [{ name: 'Comments', value: commentsCount, dotColor: 'bg-indigo-500' }]),
-    ];
-
-    return (
-        <div className="min-w-48 rounded-lg border border-gray-200 bg-white shadow-xl backdrop-blur-sm">
-            <div className="border-b border-gray-100 pb-1">
-                <div className="text-sm font-semibold text-black px-3 py-2">
-                    {String(label ?? '')}
-                </div>
-            </div>
-            <div className="space-y-2 px-3 py-2">
-                {tooltipRows.map((row) => (
-                    <div key={row.name} className="flex items-center justify-between gap-4 text-sm">
-                        <span className="text-gray-600">{row.name}</span>
-                        <span className="font-semibold tabular-nums text-gray-900">
-                            {typeof row.value === 'number'
-                                ? new Intl.NumberFormat('en-US').format(Math.round(row.value))
-                                : row.value}
-                        </span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-};
-
-const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Props) => {
+const PerformanceOverview = ({ workspaceId, data, isLoading, error }: PerformanceOverviewProps) => {
     const [dimension, setDimension] = useState<'assignee' | 'project'>('assignee');
     const [measure, setMeasure] = useState<'cycle' | 'lead'>('cycle');
 
@@ -325,7 +239,11 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Props) => 
                             showXAxis
                             showLegend={false}
                             customTooltip={(props: Record<string, unknown>) => (
-                                <CustomTooltip {...props} dimension={dimension} measure={measure} />
+                                <PerformanceOverviewTooltip
+                                    {...props}
+                                    dimension={dimension}
+                                    measure={measure}
+                                />
                             )}
                         />
                     )}

@@ -17,13 +17,8 @@ import {
 import { DatePickerModal } from './DatePickerModal';
 
 import { formatDateDisplay } from '../../../utils/dateHelpers';
-import {
-    DUE_DATE_OPTIONS,
-    PRIORITY_OPTIONS,
-    STATUS_OPTIONS,
-    type WorkspaceAssigneeOption,
-} from './taskModalOptions.ts';
-import type { TaskPriority, TaskStatus, Task } from '../../../types/domain';
+import { DUE_DATE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS } from './taskModalOptions.ts';
+import type { TaskPriority, TaskStatus, Task, WorkspaceAssignee } from '../../../types/domain';
 
 interface CreateTaskModalProps {
     isOpen: boolean;
@@ -53,7 +48,7 @@ export const CreateTaskModal = ({
     const [description, setDescription] = useState('');
     const [status, setstatus] = useState<TaskStatus>(initialStatus);
     const [priority, setPriority] = useState<TaskPriority>(resolvedInitialPriority);
-    const [assignees, setAssignees] = useState<WorkspaceAssigneeOption[]>([]);
+    const [assignees, setAssignees] = useState<WorkspaceAssignee[]>([]);
     const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(null);
     const [dueDate, setDueDate] = useState('');
 
@@ -88,7 +83,7 @@ export const CreateTaskModal = ({
         const fetchAssignees = async () => {
             setIsAssigneesLoading(true);
             try {
-                const response = await api.get<{ users?: WorkspaceAssigneeOption[] }>(
+                const response = await api.get<{ users?: WorkspaceAssignee[] }>(
                     `/workspaces/${workspaceId}/members?view=assignee`
                 );
                 if (!isActive) return;

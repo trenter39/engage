@@ -2,103 +2,14 @@ import { useMemo } from 'react';
 import { CircleDotDashed } from 'lucide-react';
 import { BarChart } from '@tremor/react';
 
-type PresetDateRange =
-    | 'this-week'
-    | 'last-week'
-    | 'this-month'
-    | 'last-month'
-    | 'this-year'
-    | 'last-year';
+import { TaskThroughputTooltip, type TooltipPayload } from './tooltips/TaskThroughputTooltip';
 
-type CustomDateRange = {
-    start: string;
-    end: string;
-};
-
-export type TaskThroughputDateRange = PresetDateRange | CustomDateRange;
-
-type ThroughputTask = {
-    createdAt: string;
-    completedAt?: string | null;
-    resolvedAt?: string | null;
-    status?: string;
-};
-
-type Props = {
-    tasks: ThroughputTask[];
-    dateRange: TaskThroughputDateRange;
-    tasksCreated?: number;
-    tasksCompleted?: number;
-    isLoading?: boolean;
-    error?: string | null;
-};
-
-type BucketMode = 'day' | 'week' | 'month';
-
-type Bucket = {
-    label: string;
-    Created: number;
-    Completed: number;
-    start: Date;
-    end: Date;
-};
-
-type TooltipPayloadItem = {
-    name: string;
-    value: number;
-    payload: Record<string, unknown>;
-};
-
-type TooltipProps = {
-    active?: boolean;
-    label?: string | number;
-    payload?: TooltipPayloadItem[];
-};
-
-const ThroughputTooltip = ({ active, label, payload }: TooltipProps) => {
-    if (!active || !payload || payload.length === 0) return null;
-
-    const rows = payload
-        .filter((entry) => typeof entry.value === 'number' || typeof entry.value === 'string')
-        .map((entry) => ({
-            name: entry.name ?? '',
-            value: typeof entry.value === 'number' ? entry.value : Number(entry.value),
-        }))
-        .filter((entry) => Number.isFinite(entry.value));
-
-    if (rows.length === 0) return null;
-
-    return (
-        <div className="min-w-48 rounded-lg border border-gray-200 bg-white shadow-xl backdrop-blur-sm">
-            <div className="border-b border-gray-100 pb-1">
-                <div className="text-sm font-semibold text-black px-3 py-2">
-                    {String(label ?? '')}
-                </div>
-            </div>
-            <div className="space-y-2 px-3 py-2">
-                {rows.map((row) => {
-                    const isCreated = row.name === 'Created';
-                    const dotClass = isCreated ? 'bg-indigo-500' : 'bg-blue-500';
-
-                    return (
-                        <div
-                            key={row.name}
-                            className="flex items-center justify-between gap-4 text-sm"
-                        >
-                            <div className="flex items-center gap-2 text-gray-600">
-                                <span className={`h-2.5 w-2.5 rounded-full ${dotClass}`} />
-                                <span>{row.name}</span>
-                            </div>
-                            <span className="font-semibold tabular-nums text-gray-900">
-                                {new Intl.NumberFormat('en-US').format(row.value)}
-                            </span>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-};
+import type {
+    DashboardGroupMode,
+    DashboardDateRange,
+    TaskThroughputProps,
+    ThroughputBucket,
+} from './types';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -155,7 +66,7 @@ const daysBetweenInclusive = (start: Date, end: Date): number => {
     return Math.max(1, Math.floor((normalizedEnd - normalizedStart) / MS_PER_DAY) + 1);
 };
 
-const getBucketMode = (dateRange: TaskThroughputDateRange): BucketMode => {
+const getBucketMode = (dateRange: DashboardDateRange): DashboardGroupMode => {
     if (typeof dateRange === 'string') {
         if (dateRange === 'this-week' || dateRange === 'last-week') {
             return 'day';
@@ -178,8 +89,8 @@ const getBucketMode = (dateRange: TaskThroughputDateRange): BucketMode => {
 };
 
 const resolveDateRange = (
-    dateRange: TaskThroughputDateRange
-): { start: Date; end: Date; mode: BucketMode; label: string } => {
+    dateRange: DashboardDateRange
+): { start: Date; end: Date; mode: DashboardGroupMode; label: string } => {
     const today = toStartOfDay(new Date());
 
     if (typeof dateRange === 'string') {
@@ -251,8 +162,8 @@ const resolveDateRange = (
     };
 };
 
-const buildBuckets = (start: Date, end: Date, mode: BucketMode): Bucket[] => {
-    const buckets: Bucket[] = [];
+const buildBuckets = (start: Date, end: Date, mode: DashboardGroupMode): ThroughputBucket[] => {
+    const buckets: ThroughputBucket[] = [];
     const startDay = toStartOfDay(start);
     const endDay = toEndOfDay(end);
 
@@ -319,7 +230,7 @@ const buildBuckets = (start: Date, end: Date, mode: BucketMode): Bucket[] => {
     return buckets;
 };
 
-const getBucketIndex = (date: Date, start: Date, mode: BucketMode): number => {
+const getBucketIndex = (date: Date, start: Date, mode: DashboardGroupMode): number => {
     const normalizedDate = toStartOfDay(date).getTime();
     const normalizedStart = toStartOfDay(start).getTime();
 
@@ -353,7 +264,7 @@ export const TaskThroughput = ({
     tasksCompleted,
     isLoading,
     error,
-}: Props) => {
+}: TaskThroughputProps) => {
     const chart = useMemo(() => {
         const resolvedRange = resolveDateRange(dateRange);
         const buckets = buildBuckets(resolvedRange.start, resolvedRange.end, resolvedRange.mode);
@@ -451,7 +362,11 @@ export const TaskThroughput = ({
                     valueFormatter={(value) => new Intl.NumberFormat('en-US').format(value)}
                     showLegend={false}
                     customTooltip={(props: Record<string, unknown>) => (
-                        <ThroughputTooltip {...(props as unknown as TooltipProps)} />
+                        <TaskThroughputTooltip
+                            active={props.active as boolean}
+                            label={props.label as string | number}
+                            payload={props.payload as TooltipPayload[]}
+                        />
                     )}
                     showXAxis
                     showYAxis

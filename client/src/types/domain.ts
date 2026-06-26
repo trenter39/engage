@@ -82,6 +82,8 @@ export interface WorkspaceMember {
     joinedAt?: string;
 }
 
+export type WorkspaceAssignee = Pick<WorkspaceMember, 'id' | 'name' | 'role' | 'isOwner'>;
+
 export interface WorkspaceOption {
     id: number;
     name: string;
