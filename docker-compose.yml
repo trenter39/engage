@@ -1,0 +1,45 @@
+services:
+  database:
+    image: postgres:18
+    container_name: engage-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: engage
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: engage-server
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    environment:
+      PORT: 8080
+      CLIENT_URL: http://localhost:5173
+      DATABASE_URL: postgres://postgres:password@database:5432/engage
+      JWT_SECRET: engage_secret
+      JWT_EXPIRES_IN: 7d
+      NODE_ENV: development 
+    depends_on:
+      - database
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: engage-client
+    restart: unless-stopped
+    ports:
+      - '5173:80'
+    depends_on:
+      - server
+
+volumes:
+    pgdata:

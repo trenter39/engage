@@ -54,7 +54,13 @@ export const WorkspaceSettingsPage = () => {
     }, [isCopied]);
 
     const handleWorkspaceUpdated = (updatedWorkspace: Workspace) => {
-        setWorkspace(updatedWorkspace);
+        setWorkspace((prevWorkspace) => {
+            if (!prevWorkspace) return updatedWorkspace;
+            return {
+                ...prevWorkspace,
+                ...updatedWorkspace,
+            };
+        });
         setIsEditModalOpen(false);
         window.dispatchEvent(new Event(WORKSPACES_UPDATED_EVENT));
     };
