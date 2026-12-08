@@ -13,7 +13,12 @@ import {
     notFound,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateID, validateMaxLength, validateRequiredFields } from '../utils/fieldValidator';
+import {
+    validateID,
+    validateMaxLength,
+    validateRequiredFields,
+    validateString,
+} from '../utils/fieldValidator';
 
 const STATUS_ORDER = ['todo', 'in_progress', 'done'] as const;
 const TASK_TITLE_MAX_LENGTH = 255;
@@ -249,6 +254,45 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
         }
 
         const { title, description, status, priority, projectId, assigneeId, dueDate } = req.body;
+        const parsedProjectId = validateID(projectId);
+        if (!parsedProjectId) {
+            badRequest(res, 'Invalid project ID');
+            return;
+        }
+
+        if (description !== undefined && description !== null) {
+            const descriptionError = validateString(description, 'description');
+            if (descriptionError) {
+                badRequest(res, descriptionError);
+                return;
+            }
+        }
+
+        if (status !== undefined && !isTaskStatus(status)) {
+            badRequest(res, 'Invalid status value');
+            return;
+        }
+
+        if (priority !== undefined && priority !== null && !isPriority(priority)) {
+            badRequest(res, 'Invalid priority value');
+            return;
+        }
+
+        const parsedAssigneeId = assigneeId == null ? null : validateID(assigneeId);
+        if (assigneeId != null && !parsedAssigneeId) {
+            badRequest(res, 'Invalid assigneeId');
+            return;
+        }
+
+        if (
+            dueDate !== undefined &&
+            dueDate !== null &&
+            (typeof dueDate !== 'string' || !dueDate.trim())
+        ) {
+            badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
+            return;
+        }
+
         const userId = req.user?.id;
 
         if (!userId) {
@@ -256,7 +300,7 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
-        const hasAccess = await checkProjectAccess(projectId, userId);
+        const hasAccess = await checkProjectAccess(parsedProjectId, userId);
         if (!hasAccess) {
             forbidden(res, 'You are not allowed to this project');
             return;
@@ -273,16 +317,27 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
             badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
             return;
         }
-        const taskStatus = isTaskStatus(status) ? status : 'todo';
+        const taskStatus = status ?? 'todo';
         const now = new Date();
 
         // Get project to retrieve workspace_id
-        const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
+        const projectResult = await db
+            .select()
+            .from(projects)
+            .where(eq(projects.id, parsedProjectId));
 
         const project = projectResult[0];
         if (!project) {
             notFound(res, 'Project not found');
             return;
+        }
+
+        if (parsedAssigneeId !== null) {
+            const assigneeIsMember = await checkProjectAccess(parsedProjectId, parsedAssigneeId);
+            if (!assigneeIsMember) {
+                badRequest(res, 'Assignee must be a member of the workspace');
+                return;
+            }
         }
 
         const result = await db.transaction(async (tx) => {
@@ -292,7 +347,7 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                 const maxRow = await tx
                     .select({ maxNum: sql<number>`COALESCE(MAX(${tasks.taskNumber}), 0)` })
                     .from(tasks)
-                    .where(eq(tasks.projectId, projectId));
+                    .where(eq(tasks.projectId, parsedProjectId));
                 const currentMax =
                     maxRow && maxRow[0] && (maxRow[0] as any).maxNum
                         ? (maxRow[0] as any).maxNum
@@ -309,9 +364,9 @@ export const createTask = async (req: AuthRequest, res: Response): Promise<void>
                             completedById: taskStatus === 'done' ? userId : null,
                             createdById: userId,
                             priority: priority || null,
-                            projectId,
+                            projectId: parsedProjectId,
                             workspaceId: project.workspaceId,
-                            assigneeId: assigneeId || null,
+                            assigneeId: parsedAssigneeId,
                             dueDate: parsedDueDate,
                             taskNumber: currentMax + 1,
                         })
@@ -457,7 +512,8 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
             return;
         }
 
-        const { title, description, status, priority, assigneeId, dueDate } = req.body;
+        const body = req.body ?? {};
+        const { title, description, status, priority, assigneeId, dueDate } = body;
         const userId = req.user?.id;
 
         if (!userId) {
@@ -481,7 +537,7 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
 
         const mutableKeys = ['title', 'description', 'status', 'priority', 'assigneeId', 'dueDate'];
         const provided = mutableKeys.filter((k) =>
-            Object.prototype.hasOwnProperty.call(req.body, k)
+            Object.prototype.hasOwnProperty.call(body, k)
         );
 
         if (provided.length === 0) {
@@ -501,6 +557,12 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
             let updatedRows;
 
             if (field === 'title') {
+                const missingTitle = validateRequiredFields({ title }, ['title']);
+                if (missingTitle) {
+                    badRequest(res, missingTitle);
+                    return;
+                }
+
                 const titleLengthError = validateMaxLength(title, 'title', TASK_TITLE_MAX_LENGTH);
                 if (titleLengthError) {
                     badRequest(res, titleLengthError);
@@ -527,6 +589,13 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                 });
             } else if (field === 'description') {
                 const newDesc = description === null ? null : description;
+                const descriptionError =
+                    newDesc === null ? null : validateString(newDesc, 'description');
+                if (descriptionError) {
+                    badRequest(res, descriptionError);
+                    return;
+                }
+
                 if (newDesc === task.description) {
                     badRequest(res, 'No change detected for description');
                     return;
@@ -625,8 +694,8 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                 }
 
                 if (assigneeId !== null && assigneeId !== undefined) {
-                    const assigneeNum = Number(assigneeId);
-                    if (Number.isNaN(assigneeNum)) {
+                    const assigneeNum = validateID(assigneeId);
+                    if (!assigneeNum) {
                         badRequest(res, 'Invalid assigneeId');
                         return;
                     }
@@ -680,6 +749,15 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                     });
                 }
             } else if (field === 'dueDate') {
+                if (
+                    dueDate !== null &&
+                    dueDate !== undefined &&
+                    (typeof dueDate !== 'string' || !dueDate.trim())
+                ) {
+                    badRequest(res, 'Invalid due date format. Use a valid ISO date string.');
+                    return;
+                }
+
                 const parsed = dueDate === null ? null : dueDate ? new Date(dueDate) : null;
                 if (parsed && Number.isNaN(parsed.getTime())) {
                     badRequest(res, 'Invalid due date format. Use a valid ISO date string.');

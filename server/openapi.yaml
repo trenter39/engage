@@ -1,0 +1,1834 @@
+openapi: 3.0.3
+info:
+  title: Engage API
+  description: HTTP API for Engage workspaces, projects, tasks, comments, and accounts.
+  version: 1.0.0
+servers:
+  - url: /api
+    description: API base path
+tags:
+  - name: Authentication
+  - name: Users
+  - name: Workspaces
+  - name: Projects
+  - name: Tasks
+  - name: Comments
+security:
+  - cookieAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register an account
+      description: Creates an account and sets the authentication cookie.
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  pattern: '^(?!.*\x00)\S.*$'
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Account created.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: HttpOnly token cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Registration successful
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Email is already registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Sign in
+      description: Validates credentials and sets the authentication cookie.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: HttpOnly token cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Login successful
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Invalid email or password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Sign out
+      description: Clears the authentication cookie.
+      operationId: logout
+      security: []
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get the current user
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current account profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Users]
+      summary: Update the current user's profile
+      operationId: updateProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  pattern: '^(?!.*\x00)\S.*$'
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+      responses:
+        '200':
+          description: Updated account profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Users]
+      summary: Delete the current account
+      operationId: deleteAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Account deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/me/password:
+    patch:
+      tags: [Users]
+      summary: Change the current user's password
+      operationId: updatePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oldPassword, newPassword]
+              properties:
+                oldPassword:
+                  type: string
+                  minLength: 8
+                newPassword:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Password changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/me/tasks:
+    get:
+      tags: [Users, Tasks]
+      summary: List the current user's workspace tasks
+      operationId: getUserTasks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceIdQuery'
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [assigned, created]
+          description: Select tasks assigned to or created by the current user.
+      responses:
+        '200':
+          description: Matching tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces:
+    get:
+      tags: [Workspaces]
+      summary: List the current user's workspaces
+      operationId: getUserWorkspaces
+      responses:
+        '200':
+          description: Workspaces the current user belongs to.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/Workspace'
+                    - type: object
+                      properties:
+                        membersCount:
+                          type: integer
+                        projectsCount:
+                          type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Workspaces]
+      summary: Create a workspace
+      operationId: createWorkspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  pattern: '^(?!.*\x00)\S.*$'
+                description:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  pattern: '^[^\x00]*$'
+      responses:
+        '201':
+          description: Workspace created with an invitation link.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  workspace:
+                    $ref: '#/components/schemas/Workspace'
+                  inviteLink:
+                    type: string
+                    format: uri
+          links:
+            previewWorkspaceInvite:
+              operationId: getWorkspaceInvitePreview
+              parameters:
+                token: '$response.body#/workspace/inviteToken'
+            joinWorkspace:
+              operationId: joinWorkspace
+              parameters:
+                token: '$response.body#/workspace/inviteToken'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/invite/{token}:
+    get:
+      tags: [Workspaces]
+      summary: Preview a workspace invitation
+      operationId: getWorkspaceInvitePreview
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/InviteToken'
+      responses:
+        '200':
+          description: Public workspace invitation preview.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workspace:
+                    type: object
+                    required: [id, name, membersCount]
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      membersCount:
+                        type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/join/{token}:
+    post:
+      tags: [Workspaces]
+      summary: Join a workspace using an invitation
+      operationId: joinWorkspace
+      parameters:
+        - $ref: '#/components/parameters/InviteToken'
+      responses:
+        '200':
+          description: Joined the workspace.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  workspaceId:
+                    type: integer
+                  workspaceName:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Workspaces]
+      summary: Get a workspace
+      operationId: getWorkspace
+      responses:
+        '200':
+          description: Workspace and member/project counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workspace:
+                    allOf:
+                      - $ref: '#/components/schemas/Workspace'
+                      - type: object
+                        properties:
+                          projectsCount:
+                            type: integer
+                          membersCount:
+                            type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Workspaces]
+      summary: Update a workspace
+      operationId: updateWorkspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  pattern: '^(?!.*\x00)\S.*$'
+                description:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  pattern: '^[^\x00]*$'
+      responses:
+        '200':
+          description: Workspace updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  workspace:
+                    $ref: '#/components/schemas/Workspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Workspaces]
+      summary: Delete a workspace
+      operationId: deleteWorkspace
+      responses:
+        '200':
+          description: Workspace deleted.
+          content:
+            application/json:
+              schema:
+                type: string
+                example: Workspace successfully deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/leave:
+    post:
+      tags: [Workspaces]
+      summary: Leave a workspace
+      operationId: leaveWorkspace
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Workspace membership ended.
+          content:
+            application/json:
+              schema:
+                type: string
+                example: You successfully left the workspace
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/members:
+    get:
+      tags: [Workspaces]
+      summary: List workspace members
+      operationId: getWorkspaceMembers
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: view
+          in: query
+          required: false
+          description: Set to assignee to return only member IDs and names.
+          schema:
+            type: string
+            enum: [assignee]
+      responses:
+        '200':
+          description: Workspace members, or the reduced assignee list.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    required: [count, users]
+                    properties:
+                      count:
+                        type: integer
+                      users:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/WorkspaceMember'
+                  - type: object
+                    required: [users]
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Assignee'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/members/{userId}/tasks:
+    get:
+      tags: [Workspaces, Tasks]
+      summary: List a workspace member's tasks
+      operationId: getWorkspaceMemberTasks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [assigned, created]
+      responses:
+        '200':
+          description: Tasks assigned to or created by the selected member.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/members/{memberUserId}/role:
+    patch:
+      tags: [Workspaces]
+      summary: Change a workspace member's role
+      operationId: updateWorkspaceMemberRole
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: memberUserId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [admin, member]
+      responses:
+        '200':
+          description: Member role updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  member:
+                    type: object
+                    properties:
+                      userId:
+                        type: integer
+                      role:
+                        type: string
+                        enum: [admin, member]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/members/{memberUserId}:
+    delete:
+      tags: [Workspaces]
+      summary: Remove a member from a workspace
+      operationId: removeWorkspaceMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: memberUserId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '200':
+          description: Member removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  userId:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/transfer-ownership:
+    post:
+      tags: [Workspaces]
+      summary: Transfer workspace ownership
+      operationId: transferWorkspaceOwnership
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newOwnerUserId]
+              properties:
+                newOwnerUserId:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+      responses:
+        '200':
+          description: Ownership transferred to an existing workspace member.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  ownerId:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/projects:
+    get:
+      tags: [Workspaces, Projects]
+      summary: List workspace projects
+      operationId: getWorkspaceProjects
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: include
+          in: query
+          required: false
+          description: Set to stats to include project task status counts.
+          schema:
+            type: string
+            enum: [stats]
+      responses:
+        '200':
+          description: Projects, optionally with task status totals.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  anyOf:
+                    - $ref: '#/components/schemas/Project'
+                    - allOf:
+                        - $ref: '#/components/schemas/Project'
+                        - type: object
+                          properties:
+                            todoCount:
+                              type: integer
+                            inProgressCount:
+                              type: integer
+                            doneCount:
+                              type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/metrics:
+    get:
+      tags: [Workspaces]
+      summary: Get workspace activity metrics
+      operationId: getWorkspaceMetrics
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: start
+          in: query
+          description: Start of the metric window; date-only values are inclusive from UTC midnight.
+          schema:
+            oneOf:
+              - type: string
+                format: date
+              - type: string
+                format: date-time
+        - name: end
+          in: query
+          description: End of the metric window; date-only values are inclusive through UTC day end.
+          schema:
+            oneOf:
+              - type: string
+                format: date
+              - type: string
+                format: date-time
+        - name: groupBy
+          in: query
+          description: Time-series bucket interval (defaults to day).
+          schema:
+            type: string
+            enum: [day, week, month]
+            default: day
+      responses:
+        '200':
+          description: Summary, time series, project breakdown, and member metrics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMetrics'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /workspaces/{id}/tasks:
+    get:
+      tags: [Workspaces, Tasks]
+      summary: List open workspace tasks
+      operationId: getWorkspaceTasks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: status
+          in: query
+          required: true
+          description: open includes unresolved tasks; overdue includes unresolved tasks past due.
+          schema:
+            type: string
+            enum: [open, overdue]
+      responses:
+        '200':
+          description: Matching workspace tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects:
+    post:
+      tags: [Projects]
+      summary: Create a project
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, workspaceId]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  pattern: '^(?!.*\x00)\S.*$'
+                workspaceId:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+      responses:
+        '201':
+          description: Project created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Projects]
+      summary: Get a project
+      operationId: getProject
+      responses:
+        '200':
+          description: Project details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Projects]
+      summary: Rename a project
+      operationId: updateProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  pattern: '^(?!.*\x00)\S.*$'
+      responses:
+        '200':
+          description: Project updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  project:
+                    $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Projects]
+      summary: Delete a project
+      operationId: deleteProject
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{id}/tasks:
+    get:
+      tags: [Projects, Tasks]
+      summary: List project tasks
+      operationId: getProjectTasks
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Tasks in the project.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{id}/activity:
+    get:
+      tags: [Projects]
+      summary: Get project activity
+      operationId: getProjectActivity
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Events and comments associated with project tasks.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TaskEvent'
+                  comments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProjectComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tasks:
+    post:
+      tags: [Tasks]
+      summary: Create a task
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, projectId]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  pattern: '^(?!.*\x00)\S.*$'
+                description:
+                  type: string
+                  nullable: true
+                  pattern: '^[^\x00]*$'
+                status:
+                  type: string
+                  enum: [todo, in_progress, done]
+                  default: todo
+                priority:
+                  type: string
+                  enum: [none, low, medium, high]
+                  nullable: true
+                projectId:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                assigneeId:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 2147483647
+                dueDate:
+                  type: string
+                  format: date-time
+                  nullable: true
+      responses:
+        '201':
+          description: Task created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  task:
+                    $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [Tasks]
+      summary: Get a task
+      operationId: getTask
+      responses:
+        '200':
+          description: Task details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [Tasks]
+      summary: Update one task field
+      description: Exactly one mutable field may be supplied per request.
+      operationId: updateTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [title]
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                      pattern: '^(?!.*\x00)\S.*$'
+                  additionalProperties: false
+                - type: object
+                  required: [description]
+                  properties:
+                    description:
+                      type: string
+                      nullable: true
+                  additionalProperties: false
+                - type: object
+                  required: [status]
+                  properties:
+                    status:
+                      type: string
+                      enum: [todo, in_progress, done]
+                  additionalProperties: false
+                - type: object
+                  required: [priority]
+                  properties:
+                    priority:
+                      type: string
+                      enum: [none, low, medium, high]
+                      nullable: true
+                  additionalProperties: false
+                - type: object
+                  required: [assigneeId]
+                  properties:
+                    assigneeId:
+                      type: integer
+                      nullable: true
+                  additionalProperties: false
+                - type: object
+                  required: [dueDate]
+                  properties:
+                    dueDate:
+                      type: string
+                      format: date-time
+                      nullable: true
+                  additionalProperties: false
+      responses:
+        '200':
+          description: Task updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  task:
+                    $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Tasks]
+      summary: Delete a task
+      operationId: deleteTask
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tasks/{id}/events:
+    get:
+      tags: [Tasks]
+      summary: Get task event history
+      operationId: getTaskEvents
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Events ordered from newest to oldest.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TaskEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tasks/{id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [Comments]
+      summary: List comments on a task
+      operationId: getTaskComments
+      responses:
+        '200':
+          description: Comments ordered from oldest to newest.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  comments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Comments]
+      summary: Add a comment to a task
+      operationId: createComment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+                  pattern: '^(?!.*\x00)\S.*$'
+      responses:
+        '201':
+          description: Comment created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  comment:
+                    $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /comments/{commentId}:
+    parameters:
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    patch:
+      tags: [Comments]
+      summary: Edit a comment
+      operationId: updateComment
+      description: Only the comment author may edit it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+                  pattern: '^(?!.*\x00)\S.*$'
+      responses:
+        '200':
+          description: Comment updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  comment:
+                    $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Comments]
+      summary: Delete a comment
+      operationId: deleteComment
+      description: Only the comment author may delete it.
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: Set by the register and login endpoints.
+  parameters:
+    WorkspaceIdQuery:
+      name: workspaceId
+      in: query
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+    WorkspaceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+    ProjectId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+    TaskId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+    InviteToken:
+      name: token
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid input.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or unauthenticated credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthFailure'
+    Forbidden:
+      description: Authenticated user is not permitted to perform this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthFailure'
+    NotFound:
+      description: The requested resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NoContent:
+      description: Request completed successfully with no response body.
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    AuthFailure:
+      oneOf:
+        - type: object
+          required: [error]
+          properties:
+            error:
+              type: string
+        - type: object
+          required: [message]
+          properties:
+            message:
+              type: string
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            createdAt:
+              type: string
+              format: date-time
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+        ownerId:
+          type: integer
+        inviteToken:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    WorkspaceMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [owner, admin, member]
+        joinedAt:
+          type: string
+          format: date-time
+    Assignee:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 100
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 255
+        workspaceId:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        keyPrefix:
+          type: string
+          nullable: true
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [todo, in_progress, done]
+        priority:
+          type: string
+          enum: [none, low, medium, high]
+          nullable: true
+        projectId:
+          type: integer
+        workspaceId:
+          type: integer
+        taskNumber:
+          type: integer
+          nullable: true
+        assigneeId:
+          type: integer
+          nullable: true
+        assigneeName:
+          type: string
+          nullable: true
+        createdById:
+          type: integer
+          nullable: true
+        completedById:
+          type: integer
+          nullable: true
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        projectName:
+          type: string
+        projectKeyPrefix:
+          type: string
+          nullable: true
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+          nullable: true
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProjectComment:
+      allOf:
+        - $ref: '#/components/schemas/Comment'
+        - type: object
+          properties:
+            taskKey:
+              type: string
+            taskTitle:
+              type: string
+    TaskEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        eventType:
+          type: string
+          enum:
+            - task_created
+            - task_resolved
+            - task_reopened
+            - priority_changed
+            - assignee_changed
+            - title_changed
+            - description_changed
+            - status_changed
+            - due_date_changed
+            - field_updated
+            - comment_added
+        changes:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              from:
+                type: string
+                nullable: true
+              to:
+                type: string
+                nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        actorId:
+          type: integer
+        actorName:
+          type: string
+          nullable: true
+        taskKey:
+          type: string
+        taskTitle:
+          type: string
+    WorkspaceMetrics:
+      type: object
+      properties:
+        window:
+          type: object
+          properties:
+            start:
+              type: string
+              format: date-time
+            end:
+              type: string
+              format: date-time
+            groupBy:
+              type: string
+              enum: [day, week, month]
+        summary:
+          type: object
+          properties:
+            tasksCreated:
+              type: integer
+            tasksCompleted:
+              type: integer
+            openTasks:
+              type: integer
+            overdueTasks:
+              type: integer
+            avgCycleHours:
+              type: number
+            avgLeadHours:
+              type: number
+            commentsCount:
+              type: integer
+            eventsCount:
+              type: integer
+        timeseries:
+          type: object
+          properties:
+            created:
+              $ref: '#/components/schemas/MetricSeries'
+            completed:
+              $ref: '#/components/schemas/MetricSeries'
+            avgCycleHours:
+              $ref: '#/components/schemas/MetricSeries'
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              projectId:
+                type: integer
+              projectName:
+                type: string
+              tasksCreated:
+                type: integer
+              tasksCompleted:
+                type: integer
+              openTasks:
+                type: integer
+              overdueTasks:
+                type: integer
+              avgLeadHours:
+                type: number
+              avgCycleHours:
+                type: number
+              commentsCount:
+                type: integer
+              eventsCount:
+                type: integer
+        users:
+          type: array
+          items:
+            type: object
+            properties:
+              userId:
+                type: integer
+              name:
+                type: string
+              tasksCreated:
+                type: integer
+              tasksCompleted:
+                type: integer
+              avgCycleHours:
+                type: number
+              avgLeadHours:
+                type: number
+              commentsCount:
+                type: integer
+              eventsCount:
+                type: integer
+    MetricSeries:
+      type: array
+      items:
+        type: object
+        properties:
+          bucket:
+            type: string
+            format: date-time
+          value:
+            type: number

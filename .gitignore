@@ -1,5 +1,7 @@
 node_modules
 dist
+.hypothesis
+.schemathesis
 *.log
 .env
 .env.local

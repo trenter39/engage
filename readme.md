@@ -14,11 +14,7 @@ cd engage
 2. Install packages via **npm** for both client and server:
 
 ```
-# Install initial dependencies
-npm install
-
-# Install client and server dependencies
-cd client && npm install && cd ../server && npm install
+npm install && cd client && npm install && cd ../server && npm install && cd ..
 ```
 
 3. Create database in **PostgreSQL**:
@@ -27,14 +23,7 @@ cd client && npm install && cd ../server && npm install
 create database engage;
 ```
 
-4. Apply the database schema and migrations using **Drizzle ORM**:
-
-```
-npm run db:generate
-npm run db:migrate
-```
-
-5. Configure environmental variables by creating a `.env` file in the `server` directory. The file must contain the following fields:
+4. Configure environmental variables by creating a `.env` file in the `server` directory. The file must contain the following fields:
 
 ```
 PORT=8080
@@ -43,6 +32,13 @@ DATABASE_URL=postgres://postgres:password@localhost:5432/engage
 JWT_SECRET=jwt_secret_key
 JWT_EXPIRES_IN=7d
 NODE_ENV=production
+```
+
+5. Apply the database schema and migrations using **Drizzle ORM**:
+
+```
+npm run db:generate
+npm run db:push
 ```
 
 6. Start the development environment:

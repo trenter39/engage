@@ -39,7 +39,9 @@ export const ActivityCard = ({ item, workspaceId, projectId, members }: Activity
                     {' • '}
                     <span className="text-gray-400 text-xs">{timestamp}</span>
                 </p>
-                {!isEvent && <p className="text-sm text-gray-700 mt-1 truncate">{message}</p>}
+                {item.type === 'comment' && (
+                    <p className="text-sm text-gray-700 mt-1 truncate">{item.data.message}</p>
+                )}
                 <p className="flex items-center gap-2 text-xs mt-2">
                     <span className="font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded">
                         {taskKey}

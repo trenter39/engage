@@ -1,6 +1,32 @@
-export function validateID(id: any): number | null {
-    const parsed = parseInt(id);
-    return isNaN(parsed) ? null : parsed;
+const MAX_DATABASE_INTEGER = 2_147_483_647;
+
+export function validateID(id: unknown): number | null {
+    if (typeof id !== 'string' && typeof id !== 'number') {
+        return null;
+    }
+
+    if (typeof id === 'string' && !/^\d+$/.test(id)) {
+        return null;
+    }
+
+    const parsed = Number(id);
+    if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_DATABASE_INTEGER) {
+        return null;
+    }
+
+    return parsed;
+}
+
+export function validateString(value: unknown, fieldName: string): string | null {
+    if (typeof value !== 'string') {
+        return `Field '${fieldName}' must be a string`;
+    }
+
+    if (value.includes('\0')) {
+        return `Field '${fieldName}' must not contain null characters`;
+    }
+
+    return null;
 }
 
 export function validateRequiredFields(
@@ -43,7 +69,7 @@ export function validateMinLength(
     minLength: number
 ): string | null {
     if (typeof value !== 'string') {
-        return null;
+        return `Field '${fieldName}' must be a string`;
     }
 
     if (value.length < minLength) {
@@ -59,7 +85,11 @@ export function validateMaxLength(
     maxLength: number
 ): string | null {
     if (typeof value !== 'string') {
-        return null;
+        return `Field '${fieldName}' must be a string`;
+    }
+
+    if (value.includes('\0')) {
+        return `Field '${fieldName}' must not contain null characters`;
     }
 
     if (value.length > maxLength) {

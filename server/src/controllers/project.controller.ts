@@ -11,7 +11,7 @@ import {
     comments,
 } from '../db/schema';
 import { AuthRequest } from '../middleware/auth.middleware';
-import { validateID, validateRequiredFields } from '../utils/fieldValidator';
+import { validateID, validateMaxLength, validateRequiredFields } from '../utils/fieldValidator';
 import {
     ok,
     created,
@@ -144,6 +144,18 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
         }
 
         const { name, workspaceId } = req.body;
+        const nameError = validateMaxLength(name, 'name', 255);
+        if (nameError) {
+            badRequest(res, nameError);
+            return;
+        }
+
+        const parsedWorkspaceId = validateID(workspaceId);
+        if (!parsedWorkspaceId) {
+            badRequest(res, 'Invalid workspace ID');
+            return;
+        }
+
         const userId = req.user?.id;
 
         if (!userId) {
@@ -151,19 +163,19 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
             return;
         }
 
-        const hasManageAccess = await checkWorkspaceManageAccess(workspaceId, userId);
+        const hasManageAccess = await checkWorkspaceManageAccess(parsedWorkspaceId, userId);
         if (!hasManageAccess) {
             forbidden(res, 'Only workspace admins or owner can create projects');
             return;
         }
 
-        const keyPrefix = await resolveKeyPrefix(workspaceId, name);
+        const keyPrefix = await resolveKeyPrefix(parsedWorkspaceId, name);
 
         const newProject = await db
             .insert(projects)
             .values({
                 name,
-                workspaceId,
+                workspaceId: parsedWorkspaceId,
                 keyPrefix,
             })
             .returning();
@@ -231,6 +243,12 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
         }
 
         const { name } = req.body;
+        const nameError = validateMaxLength(name, 'name', 255);
+        if (nameError) {
+            badRequest(res, nameError);
+            return;
+        }
+
         const userId = req.user?.id;
 
         if (!userId) {

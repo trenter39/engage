@@ -11,7 +11,13 @@ import {
     notFound,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateMinLength, validateRequiredFields } from '../utils/fieldValidator';
+import {
+    validateID,
+    validateEmail,
+    validateMaxLength,
+    validateMinLength,
+    validateRequiredFields,
+} from '../utils/fieldValidator';
 
 const excludePassword = (user: any) => {
     const { passwordHash, ...userWithoutPassword } = user;
@@ -54,7 +60,30 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
         }
         const { name, email } = req.body;
 
-        if (email) {
+        const nameError = validateMaxLength(name, 'name', 100);
+        if (nameError) {
+            badRequest(res, nameError);
+            return;
+        }
+
+        if (email !== undefined) {
+            const emailLengthError = validateMaxLength(email, 'email', 255);
+            if (emailLengthError) {
+                badRequest(res, emailLengthError);
+                return;
+            }
+
+            if (typeof email !== 'string' || !email.trim()) {
+                badRequest(res, "Field 'email' must be a valid email address");
+                return;
+            }
+
+            const emailError = validateEmail(email);
+            if (emailError) {
+                badRequest(res, emailError);
+                return;
+            }
+
             const [existingUser] = await db
                 .select({ id: users.id })
                 .from(users)
@@ -270,8 +299,8 @@ export const getUserTasks = async (req: AuthRequest, res: Response): Promise<voi
             return;
         }
 
-        const parsedWorkspaceId = Number(workspaceId);
-        if (isNaN(parsedWorkspaceId)) {
+        const parsedWorkspaceId = validateID(workspaceId);
+        if (!parsedWorkspaceId) {
             badRequest(res, 'Invalid workspaceId');
             return;
         }
@@ -307,16 +336,16 @@ export const getWorkspaceMemberTasks = async (req: AuthRequest, res: Response): 
             return;
         }
 
-        const workspaceId = Number(req.params.id);
-        const targetUserId = Number(req.params.userId);
+        const workspaceId = validateID(req.params.id);
+        const targetUserId = validateID(req.params.userId);
         const { type } = req.query;
 
-        if (Number.isNaN(workspaceId)) {
+        if (!workspaceId) {
             badRequest(res, 'Invalid workspace ID');
             return;
         }
 
-        if (Number.isNaN(targetUserId)) {
+        if (!targetUserId) {
             badRequest(res, 'Invalid user ID');
             return;
         }

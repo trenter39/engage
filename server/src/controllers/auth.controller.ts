@@ -13,7 +13,12 @@ import {
     conflict,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateEmail, validateMinLength, validateRequiredFields } from '../utils/fieldValidator';
+import {
+    validateEmail,
+    validateMaxLength,
+    validateMinLength,
+    validateRequiredFields,
+} from '../utils/fieldValidator';
 
 const setAuthCookie = (res: Response, token: string): void => {
     const maxAge = 7 * 24 * 60 * 60 * 1000;
@@ -42,9 +47,21 @@ export const register = async (req: Request, res: Response): Promise<void> => {
         }
 
         const { name, email, password } = req.body;
+        const nameError = validateMaxLength(name, 'name', 100);
+        if (nameError) {
+            badRequest(res, nameError);
+            return;
+        }
+
         const emailError = validateEmail(email);
         if (emailError) {
             badRequest(res, emailError);
+            return;
+        }
+
+        const emailLengthError = validateMaxLength(email, 'email', 255);
+        if (emailLengthError) {
+            badRequest(res, emailLengthError);
             return;
         }
 
@@ -105,6 +122,12 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         const emailError = validateEmail(email);
         if (emailError) {
             badRequest(res, emailError);
+            return;
+        }
+
+        const emailLengthError = validateMaxLength(email, 'email', 255);
+        if (emailLengthError) {
+            badRequest(res, emailLengthError);
             return;
         }
 

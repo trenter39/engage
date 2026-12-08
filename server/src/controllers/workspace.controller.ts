@@ -22,7 +22,12 @@ import {
     notFound,
     internalServerError,
 } from '../utils/httpResponses';
-import { validateID, validateRequiredFields } from '../utils/fieldValidator';
+import {
+    validateID,
+    validateMaxLength,
+    validateRequiredFields,
+    validateString,
+} from '../utils/fieldValidator';
 
 type WorkspaceRole = 'owner' | 'admin' | 'member';
 type MetricsGroupBy = 'day' | 'week' | 'month';
@@ -47,6 +52,28 @@ const getQueryString = (value: unknown): string | null => {
 };
 
 const isDateOnlyInput = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
+
+const parseMetricsDate = (value: string): Date | null => {
+    const normalized = value.trim();
+    const datePart = normalized.slice(0, 10);
+    const dateTimePattern =
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+
+    if (!isDateOnlyInput(normalized) && !dateTimePattern.test(normalized)) {
+        return null;
+    }
+
+    const calendarDate = new Date(`${datePart}T00:00:00.000Z`);
+    if (
+        Number.isNaN(calendarDate.getTime()) ||
+        calendarDate.toISOString().slice(0, 10) !== datePart
+    ) {
+        return null;
+    }
+
+    const parsedDate = new Date(normalized);
+    return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+};
 
 const normalizeDateBoundary = (date: Date, boundary: 'start' | 'end'): Date => {
     const normalized = new Date(date);
@@ -82,6 +109,24 @@ const parseMetricsWindow = (
     const endRaw = getQueryString(req.query.end);
     const groupByRaw = getQueryString(req.query.groupBy);
 
+    if (startRaw !== null && !startRaw.trim()) {
+        return {
+            startDate: new Date(),
+            endDate: new Date(),
+            groupBy: 'day',
+            error: 'Invalid start date',
+        };
+    }
+
+    if (endRaw !== null && !endRaw.trim()) {
+        return {
+            startDate: new Date(),
+            endDate: new Date(),
+            groupBy: 'day',
+            error: 'Invalid end date',
+        };
+    }
+
     const groupBy: MetricsGroupBy =
         groupByRaw === 'week' ? 'week' : groupByRaw === 'month' ? 'month' : 'day';
     if (groupByRaw && groupByRaw !== 'day' && groupByRaw !== 'week' && groupByRaw !== 'month') {
@@ -93,8 +138,8 @@ const parseMetricsWindow = (
         };
     }
 
-    const endDate = endRaw ? new Date(endRaw) : new Date();
-    if (Number.isNaN(endDate.getTime())) {
+    const parsedEndDate = endRaw ? parseMetricsDate(endRaw) : new Date();
+    if (!parsedEndDate) {
         return {
             startDate: new Date(),
             endDate: new Date(),
@@ -104,13 +149,15 @@ const parseMetricsWindow = (
     }
 
     const normalizedEndDate =
-        endRaw && isDateOnlyInput(endRaw) ? normalizeDateBoundary(endDate, 'end') : endDate;
+        endRaw && isDateOnlyInput(endRaw)
+            ? normalizeDateBoundary(parsedEndDate, 'end')
+            : parsedEndDate;
 
     const parsedStartDate = startRaw
-        ? new Date(startRaw)
+        ? parseMetricsDate(startRaw)
         : new Date(normalizedEndDate.getTime() - DEFAULT_METRICS_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
-    if (Number.isNaN(parsedStartDate.getTime())) {
+    if (!parsedStartDate) {
         return {
             startDate: new Date(),
             endDate: normalizedEndDate,
@@ -188,6 +235,24 @@ export const createWorkspace = async (req: AuthRequest, res: Response): Promise<
         }
 
         const { name, description } = req.body;
+        const nameError = validateMaxLength(name, 'name', 255);
+        if (nameError) {
+            badRequest(res, nameError);
+            return;
+        }
+
+        if (description !== undefined && description !== null) {
+            const descriptionTypeError = validateString(description, 'description');
+            const descriptionLengthError = descriptionTypeError
+                ? null
+                : validateMaxLength(description, 'description', 255);
+            const error = descriptionTypeError || descriptionLengthError;
+            if (error) {
+                badRequest(res, error);
+                return;
+            }
+        }
+
         const userId = req.user?.id;
 
         if (!userId) {
@@ -396,7 +461,7 @@ export const updateWorkspace = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const { name, description } = req.body;
+        const { name, description } = req.body ?? {};
         const userId = req.user?.id;
 
         if (!userId) {
@@ -407,6 +472,32 @@ export const updateWorkspace = async (req: AuthRequest, res: Response): Promise<
         if (typeof name === 'undefined' && typeof description === 'undefined') {
             badRequest(res, 'At least one field (name or description) is required');
             return;
+        }
+
+        if (name !== undefined) {
+            const missingName = validateRequiredFields({ name }, ['name']);
+            if (missingName) {
+                badRequest(res, missingName);
+                return;
+            }
+
+            const nameError = validateMaxLength(name, 'name', 255);
+            if (nameError) {
+                badRequest(res, nameError);
+                return;
+            }
+        }
+
+        if (description !== undefined && description !== null) {
+            const descriptionTypeError = validateString(description, 'description');
+            const descriptionLengthError = descriptionTypeError
+                ? null
+                : validateMaxLength(description, 'description', 255);
+            const error = descriptionTypeError || descriptionLengthError;
+            if (error) {
+                badRequest(res, error);
+                return;
+            }
         }
 
         const accessContext = await getWorkspaceAccessContext(workspaceId, userId);
