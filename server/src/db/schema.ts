@@ -35,6 +35,7 @@ export const users = pgTable('users', {
     name: varchar('name', { length: 100 }).notNull(),
     email: varchar('email', { length: 255 }).notNull().unique(),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+    avatarColor: varchar('avatar_color', { length: 20 }).notNull().default('rose'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 

@@ -3,6 +3,8 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { useEffect, useState, useCallback } from 'react';
 
+import type { AvatarColor } from '../constants/avatarColors';
+
 export type MetricsWindow = {
     start: string;
     end: string;
@@ -38,6 +40,7 @@ export type ProjectMetrics = {
 export type UserMetrics = {
     userId: number;
     name: string;
+    avatarColor: AvatarColor;
     tasksCreated: number;
     tasksCompleted: number;
     avgCycleHours: number;

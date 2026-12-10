@@ -182,9 +182,11 @@ export const UserTasksPage = () => {
                     const assignee = loaderData.members.find((m) => m.id === newAssigneeId);
                     if (assignee) {
                         optimisticUpdate.assigneeName = assignee.name;
+                        optimisticUpdate.assigneeAvatarColor = assignee.avatarColor;
                     }
                 } else {
                     optimisticUpdate.assigneeName = null;
+                    optimisticUpdate.assigneeAvatarColor = null;
                 }
             }
 

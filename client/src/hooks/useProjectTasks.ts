@@ -108,9 +108,11 @@ export const useProjectTasks = (projectId: number) => {
                     const assignee = members.find((m) => m.id === newAssigneeId);
                     if (assignee) {
                         updatePayload.assigneeName = assignee.name;
+                        updatePayload.assigneeAvatarColor = assignee.avatarColor;
                     }
                 } else {
                     updatePayload.assigneeName = null;
+                    updatePayload.assigneeAvatarColor = null;
                 }
             }
 

@@ -40,7 +40,12 @@ export const CommentCard = ({
     return (
         <div className="rounded-lg border border-gray-200 px-4 py-3">
             <div className="flex items-start gap-4">
-                <UserInitials initials={getInitials(comment.userName)} size="xl" className="mt-1" />
+                <UserInitials
+                    initials={getInitials(comment.userName)}
+                    size="xl"
+                    avatarColor={comment.userAvatarColor}
+                    className="mt-1"
+                />
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">

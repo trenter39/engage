@@ -135,6 +135,7 @@ export const CreateTaskModal = ({
             const createdTask = {
                 ...response.data.task,
                 assigneeName: selectedAssignee?.name || null,
+                assigneeAvatarColor: selectedAssignee?.avatarColor || null,
             };
 
             onCreated(createdTask);

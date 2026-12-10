@@ -56,8 +56,21 @@ export function validateEmail(email: unknown): string | null {
     const trimmedEmail = email.trim();
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailPattern.test(trimmedEmail)) {
+    if (/[^\x00-\x7F]/.test(trimmedEmail) || !emailPattern.test(trimmedEmail)) {
         return "Field 'email' must be a valid email address";
+    }
+
+    return null;
+}
+
+export function validateName(name: unknown): string | null {
+    if (typeof name !== 'string') {
+        return "Field 'name' must be a string";
+    }
+
+    const namePattern = /^[\p{L}\p{M} ]+$/u;
+    if (!namePattern.test(name)) {
+        return "Field 'name' must contain only letters and spaces";
     }
 
     return null;

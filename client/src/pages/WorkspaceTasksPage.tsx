@@ -191,9 +191,11 @@ export const WorkspaceTasksPage = () => {
                     const assignee = members.find((member) => member.id === newAssigneeId);
                     if (assignee) {
                         optimisticUpdate.assigneeName = assignee.name;
+                        optimisticUpdate.assigneeAvatarColor = assignee.avatarColor;
                     }
                 } else {
                     optimisticUpdate.assigneeName = null;
+                    optimisticUpdate.assigneeAvatarColor = null;
                 }
             }
 

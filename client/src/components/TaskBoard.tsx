@@ -93,6 +93,7 @@ export const TaskBoard = ({
                                             <UserInitials
                                                 initials={getInitials(group.label)}
                                                 size="sm"
+                                                avatarColor={group.tasks[0]?.assigneeAvatarColor}
                                             />
                                         ) : (
                                             <GroupIcon size={16} className="text-gray-500" />

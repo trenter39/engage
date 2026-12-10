@@ -419,6 +419,7 @@ export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Prom
                 .select({
                     id: users.id,
                     name: users.name,
+                    avatarColor: users.avatarColor,
                 })
                 .from(workspaceMembers)
                 .innerJoin(users, eq(workspaceMembers.userId, users.id))
@@ -436,6 +437,7 @@ export const getWorkspaceMembers = async (req: AuthRequest, res: Response): Prom
                 id: users.id,
                 name: users.name,
                 email: users.email,
+                avatarColor: users.avatarColor,
                 role: workspaceMembers.role,
                 joinedAt: workspaceMembers.joinedAt,
             })
@@ -1303,6 +1305,7 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                 select
                     ${users.id} as "userId",
                     ${users.name} as "name",
+                    ${users.avatarColor} as "avatarColor",
                     (
                         select count(*)::int
                         from ${tasks}
@@ -1417,6 +1420,7 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                 return {
                     userId: toNumber(data.userId),
                     name: String(data.name ?? ''),
+                    avatarColor: String(data.avatarColor ?? 'rose'),
                     tasksCreated: toNumber(data.tasksCreated),
                     tasksCompleted: toNumber(data.tasksCompleted),
                     avgCycleHours: toMetricOneDecimal(data.avgCycleHours),
@@ -1445,6 +1449,7 @@ const workspaceTaskSelectFields = {
     projectId: tasks.projectId,
     assigneeId: tasks.assigneeId,
     assigneeName: users.name,
+    assigneeAvatarColor: users.avatarColor,
     startedAt: tasks.startedAt,
     resolvedAt: tasks.resolvedAt,
     completedById: tasks.completedById,

@@ -125,6 +125,7 @@ export const TaskCard = ({
                                                 <UserInitials
                                                     initials={getInitials(task.assigneeName)}
                                                     size="md"
+                                                    avatarColor={task.assigneeAvatarColor}
                                                 />
                                             ) : (
                                                 <CircleUserRound

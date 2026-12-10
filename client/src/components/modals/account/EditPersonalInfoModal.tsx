@@ -4,30 +4,37 @@ import { isAxiosError } from 'axios';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { X, UserRoundPen } from 'lucide-react';
 
+import { AVATAR_COLOR_OPTIONS, isAvatarColor } from '../../../constants/avatarColors';
+import type { AvatarColor } from '../../../types/domain';
+
 interface EditPersonalInfoModalProps {
     isOpen: boolean;
     onClose: () => void;
     initialName: string;
     initialEmail: string;
-    onUpdated: (updated: { name: string; email: string }) => void;
+    initialAvatarColor: AvatarColor;
+    onUpdated: (updated: { name: string; email: string; avatarColor: AvatarColor }) => void;
 }
 
 export const EditPersonalInfoModal = ({
     isOpen,
     initialName,
     initialEmail,
+    initialAvatarColor,
     onClose,
     onUpdated,
 }: EditPersonalInfoModalProps) => {
     const [name, setName] = useState(initialName);
     const [email, setEmail] = useState(initialEmail);
+    const [avatarColor, setAvatarColor] = useState(initialAvatarColor);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return;
         setName(initialName);
         setEmail(initialEmail);
-    }, [isOpen, initialName, initialEmail]);
+        setAvatarColor(initialAvatarColor);
+    }, [isOpen, initialName, initialEmail, initialAvatarColor]);
 
     const handleClose = () => {
         if (isSubmitting) return;
@@ -49,11 +56,16 @@ export const EditPersonalInfoModal = ({
             const response = await api.put('/users/me', {
                 name: trimmedName,
                 email: trimmedEmail,
+                avatarColor,
             });
 
+            const savedAvatarColor = isAvatarColor(response.data?.avatarColor)
+                ? response.data.avatarColor
+                : avatarColor;
             onUpdated({
                 name: response.data?.name ?? trimmedName,
                 email: response.data?.email ?? trimmedEmail,
+                avatarColor: savedAvatarColor,
             });
 
             toast.success('Personal info updated successfully');
@@ -103,6 +115,8 @@ export const EditPersonalInfoModal = ({
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Full name"
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:border-gray-400 text-base"
+                            pattern="[\p{L}\p{M} ]+"
+                            title="Use letters and spaces only"
                             required
                             autoFocus
                         />
@@ -115,6 +129,33 @@ export const EditPersonalInfoModal = ({
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:border-gray-400 text-base"
                             required
                         />
+
+                        <fieldset>
+                            <legend className="mb-2 text-sm font-medium text-gray-700">
+                                Profile color
+                            </legend>
+                            <div className="flex items-center gap-2">
+                                {AVATAR_COLOR_OPTIONS.map((option) => (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        aria-label={`${option.label} profile color`}
+                                        aria-pressed={avatarColor === option.value}
+                                        title={option.label}
+                                        onClick={() => setAvatarColor(option.value)}
+                                        className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors hover:cursor-pointer ${
+                                            avatarColor === option.value
+                                                ? 'border-gray-900'
+                                                : 'border-transparent'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`h-6 w-6 rounded-full ${option.swatch}`}
+                                        />
+                                    </button>
+                                ))}
+                            </div>
+                        </fieldset>
                     </div>
 
                     <div className="mt-4 flex justify-end gap-2">

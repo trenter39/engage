@@ -85,6 +85,7 @@ export const getTaskComments = async (req: AuthRequest, res: Response): Promise<
                 taskId: comments.taskId,
                 userId: comments.userId,
                 userName: users.name,
+                userAvatarColor: users.avatarColor,
                 message: comments.message,
                 createdAt: comments.createdAt,
                 updatedAt: comments.updatedAt,
@@ -160,7 +161,11 @@ export const createComment = async (req: AuthRequest, res: Response): Promise<vo
         });
 
         const userResult = await db
-            .select({ id: users.id, name: users.name })
+            .select({
+                id: users.id,
+                name: users.name,
+                avatarColor: users.avatarColor,
+            })
             .from(users)
             .where(eq(users.id, userId));
 
@@ -169,6 +174,7 @@ export const createComment = async (req: AuthRequest, res: Response): Promise<vo
             comment: {
                 ...result[0],
                 userName: userResult[0]?.name || null,
+                userAvatarColor: userResult[0]?.avatarColor || null,
             },
         });
     } catch (error) {
@@ -237,7 +243,11 @@ export const updateComment = async (req: AuthRequest, res: Response): Promise<vo
             .returning();
 
         const userResult = await db
-            .select({ id: users.id, name: users.name })
+            .select({
+                id: users.id,
+                name: users.name,
+                avatarColor: users.avatarColor,
+            })
             .from(users)
             .where(eq(users.id, userId));
 
@@ -246,6 +256,7 @@ export const updateComment = async (req: AuthRequest, res: Response): Promise<vo
             comment: {
                 ...updatedComment[0],
                 userName: userResult[0]?.name || null,
+                userAvatarColor: userResult[0]?.avatarColor || null,
             },
         });
     } catch (error) {

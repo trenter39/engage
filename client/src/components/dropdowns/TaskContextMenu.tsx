@@ -187,6 +187,7 @@ export const TaskContextMenu = ({
                                             <UserInitials
                                                 initials={getInitials(assignee.name)}
                                                 size="sm"
+                                                avatarColor={assignee.avatarColor}
                                             />
                                             <span className="text-gray-800">{assignee.name}</span>
                                         </span>

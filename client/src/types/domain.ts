@@ -1,3 +1,6 @@
+import type { AvatarColor } from '../constants/avatarColors';
+export type { AvatarColor } from '../constants/avatarColors';
+
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
 
 export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
@@ -15,6 +18,7 @@ export interface Task {
     dueDate?: string;
     assigneeId: number | null;
     assigneeName?: string | null;
+    assigneeAvatarColor?: AvatarColor | null;
     projectId: number;
     projectKeyPrefix?: string;
     taskNumber?: number;
@@ -50,6 +54,7 @@ export interface TaskEvent {
     createdAt: string;
     actorId: number;
     actorName: string | null;
+    actorAvatarColor: AvatarColor | null;
 }
 
 export interface Comment {
@@ -57,6 +62,7 @@ export interface Comment {
     taskId: number;
     userId: number;
     userName: string | null;
+    userAvatarColor: AvatarColor | null;
     message: string;
     createdAt: string;
     updatedAt: string;
@@ -78,11 +84,15 @@ export interface WorkspaceMember {
     name: string;
     email: string;
     role: WorkspaceMemberRole;
+    avatarColor: AvatarColor;
     isOwner?: boolean;
     joinedAt?: string;
 }
 
-export type WorkspaceAssignee = Pick<WorkspaceMember, 'id' | 'name' | 'role' | 'isOwner'>;
+export type WorkspaceAssignee = Pick<
+    WorkspaceMember,
+    'id' | 'name' | 'role' | 'isOwner' | 'avatarColor'
+>;
 
 export interface WorkspaceOption {
     id: number;

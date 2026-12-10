@@ -142,6 +142,7 @@ export const TaskRow = ({
                                         <UserInitials
                                             initials={getInitials(task.assigneeName)}
                                             size="sm"
+                                            avatarColor={task.assigneeAvatarColor}
                                         />
                                     ) : (
                                         <CircleUserRound size={14} />

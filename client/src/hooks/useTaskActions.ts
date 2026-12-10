@@ -123,6 +123,7 @@ export const useTaskActions = ({
             if (payload.assigneeId !== undefined) {
                 const assignee = assignees.find((item) => item.id === payload.assigneeId) ?? null;
                 updatedTask.assigneeName = assignee?.name ?? null;
+                updatedTask.assigneeAvatarColor = assignee?.avatarColor ?? null;
             }
 
             onUpdated(updatedTask);

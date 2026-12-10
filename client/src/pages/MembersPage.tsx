@@ -380,6 +380,7 @@ export const MembersPage = () => {
                                                         <UserInitials
                                                             initials={initials}
                                                             size="xl"
+                                                            avatarColor={member.avatarColor}
                                                         />
                                                         <div className="min-w-0 font-semibold text-black">
                                                             <span className="block truncate">

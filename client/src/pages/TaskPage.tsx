@@ -562,6 +562,7 @@ export const TaskPage = () => {
                                                         <UserInitials
                                                             initials={initials}
                                                             size="xl"
+                                                            avatarColor={event.actorAvatarColor}
                                                         />
                                                         <div className="min-w-0 flex-1">
                                                             <p className="text-sm leading-6 text-gray-600">

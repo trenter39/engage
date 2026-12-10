@@ -16,8 +16,10 @@ import {
     validateEmail,
     validateMaxLength,
     validateMinLength,
+    validateName,
     validateRequiredFields,
 } from '../utils/fieldValidator';
+import { AVATAR_COLORS, isAvatarColor } from '../utils/avatarColors';
 
 const excludePassword = (user: any) => {
     const { passwordHash, ...userWithoutPassword } = user;
@@ -58,11 +60,24 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
             unauthorized(res, 'Not authorized');
             return;
         }
-        const { name, email } = req.body;
+        const { name, email, avatarColor } = req.body;
+        let normalizedEmail = email;
 
         const nameError = validateMaxLength(name, 'name', 100);
         if (nameError) {
             badRequest(res, nameError);
+            return;
+        }
+
+        const normalizedName = name.trim();
+        const nameFormatError = validateName(normalizedName);
+        if (nameFormatError) {
+            badRequest(res, nameFormatError);
+            return;
+        }
+
+        if (avatarColor !== undefined && !isAvatarColor(avatarColor)) {
+            badRequest(res, `avatarColor must be one of: ${AVATAR_COLORS.join(', ')}`);
             return;
         }
 
@@ -84,10 +99,12 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
                 return;
             }
 
+            normalizedEmail = email.trim();
+
             const [existingUser] = await db
                 .select({ id: users.id })
                 .from(users)
-                .where(and(eq(users.email, email), ne(users.id, userId)))
+                .where(and(eq(users.email, normalizedEmail), ne(users.id, userId)))
                 .limit(1);
 
             if (existingUser) {
@@ -98,7 +115,11 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
 
         const [updatedUser] = await db
             .update(users)
-            .set({ name, email })
+            .set({
+                name: normalizedName,
+                email: normalizedEmail,
+                ...(avatarColor !== undefined ? { avatarColor } : {}),
+            })
             .where(eq(users.id, userId))
             .returning();
 
@@ -252,6 +273,7 @@ const selectMemberTasks = async (
         projectId: tasks.projectId,
         assigneeId: tasks.assigneeId,
         assigneeName: users.name,
+        assigneeAvatarColor: users.avatarColor,
         startedAt: tasks.startedAt,
         resolvedAt: tasks.resolvedAt,
         completedById: tasks.completedById,

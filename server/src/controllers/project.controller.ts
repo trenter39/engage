@@ -376,6 +376,7 @@ export const getProjectTasks = async (req: AuthRequest, res: Response): Promise<
                 dueDate: tasks.dueDate,
                 assigneeId: tasks.assigneeId,
                 assigneeName: users.name,
+                assigneeAvatarColor: users.avatarColor,
                 projectKeyPrefix: projects.keyPrefix,
                 taskNumber: tasks.taskNumber,
                 startedAt: tasks.startedAt,
@@ -437,6 +438,7 @@ export const getProjectActivity = async (req: AuthRequest, res: Response): Promi
                 createdAt: taskEvents.createdAt,
                 actorId: taskEvents.actorId,
                 actorName: users.name,
+                actorAvatarColor: users.avatarColor,
                 taskKey: sql<string>`CONCAT(${projects.keyPrefix}, '-', ${tasks.taskNumber})`,
                 taskTitle: tasks.title,
             })
@@ -454,6 +456,7 @@ export const getProjectActivity = async (req: AuthRequest, res: Response): Promi
                 taskId: comments.taskId,
                 userId: comments.userId,
                 userName: users.name,
+                userAvatarColor: users.avatarColor,
                 message: comments.message,
                 createdAt: comments.createdAt,
                 updatedAt: comments.updatedAt,

@@ -20,6 +20,9 @@ export const ActivityCard = ({ item, workspaceId, projectId, members }: Activity
     const { taskId, createdAt, taskKey, taskTitle } = item.data;
 
     const actorName = isEvent ? item.data.actorName : item.data.userName;
+    const actorAvatarColor = isEvent
+        ? item.data.actorAvatarColor
+        : item.data.userAvatarColor;
     const initials = getInitials(actorName || 'U');
     const timestamp = formatTimestamp(createdAt);
 
@@ -32,7 +35,7 @@ export const ActivityCard = ({ item, workspaceId, projectId, members }: Activity
                 navigate(`/workspace/${workspaceId}/project/${projectId}/task/${taskId}`)
             }
         >
-            <UserInitials initials={initials} size="xl" />
+            <UserInitials initials={initials} size="xl" avatarColor={actorAvatarColor} />
             <div className="min-w-0 flex-1">
                 <p className="text-sm leading-5 text-gray-600">
                     <span className="font-semibold text-gray-900">{actorName}</span> {message}

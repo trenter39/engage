@@ -57,7 +57,11 @@ export const AssigneeDropdown = ({
                                 className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors hover:cursor-pointer focus:bg-gray-100"
                             >
                                 <span className="flex items-center gap-2 text-gray-800">
-                                    <UserInitials initials={getInitials(assignee.name)} size="sm" />
+                                    <UserInitials
+                                        initials={getInitials(assignee.name)}
+                                        size="sm"
+                                        avatarColor={assignee.avatarColor}
+                                    />
                                     <span className="text-gray-800">{assignee.name}</span>
                                 </span>
                                 {assignee.id === task.assigneeId ? (

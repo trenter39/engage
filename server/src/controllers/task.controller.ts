@@ -486,6 +486,7 @@ export const getTaskEvents = async (req: AuthRequest, res: Response): Promise<vo
                 updatedAt: taskEvents.updatedAt,
                 actorId: taskEvents.actorId,
                 actorName: users.name,
+                actorAvatarColor: users.avatarColor,
             })
             .from(taskEvents)
             .leftJoin(users, eq(taskEvents.actorId, users.id))
@@ -809,6 +810,7 @@ export const updateTask = async (req: AuthRequest, res: Response): Promise<void>
                 taskNumber: tasks.taskNumber,
                 assigneeId: tasks.assigneeId,
                 assigneeName: users.name,
+                assigneeAvatarColor: users.avatarColor,
                 startedAt: tasks.startedAt,
                 resolvedAt: tasks.resolvedAt,
                 completedById: tasks.completedById,

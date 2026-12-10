@@ -13,6 +13,8 @@ import {
 } from '../components/modals/account';
 import { WorkspaceCard } from '../components/WorkspaceCard';
 import UserInitials from '../components/UserInitials';
+import { isAvatarColor } from '../constants/avatarColors';
+import type { AvatarColor } from '../types/domain';
 
 import { WORKSPACES_UPDATED_EVENT } from '../constants/events';
 
@@ -31,6 +33,7 @@ export const AccountPage = () => {
         id: Number(storedUser?.id) || 0,
         name: storedUser?.name || 'User',
         email: storedUser?.email || 'user@example.com',
+        avatarColor: isAvatarColor(storedUser?.avatarColor) ? storedUser.avatarColor : 'rose',
     });
 
     const [workspaces, setWorkspaces] = useState<Workspace[]>(loaderData.workspaces);
@@ -87,11 +90,16 @@ export const AccountPage = () => {
         setIsDeleteAccountOpen(true);
     };
 
-    const handleProfileUpdated = (updated: { name: string; email: string }) => {
+    const handleProfileUpdated = (updated: {
+        name: string;
+        email: string;
+        avatarColor: AvatarColor;
+    }) => {
         const updatedProfile = {
             ...profile,
             name: updated.name,
             email: updated.email,
+            avatarColor: updated.avatarColor,
         };
 
         setProfile(updatedProfile);
@@ -144,7 +152,11 @@ export const AccountPage = () => {
                                         Profile picture
                                     </p>
                                     <div className="flex justify-end">
-                                        <UserInitials initials={initials} size="xl" />
+                                        <UserInitials
+                                            initials={initials}
+                                            size="xl"
+                                            avatarColor={profile.avatarColor}
+                                        />
                                     </div>
                                 </div>
 
@@ -295,6 +307,7 @@ export const AccountPage = () => {
                 onClose={() => setIsEditPersonalInfoOpen(false)}
                 initialName={profile.name}
                 initialEmail={profile.email}
+                initialAvatarColor={profile.avatarColor}
                 onUpdated={handleProfileUpdated}
             />
 

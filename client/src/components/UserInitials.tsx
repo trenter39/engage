@@ -1,8 +1,11 @@
+import { getAvatarColorClasses, type AvatarColor } from '../constants/avatarColors';
+
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 interface UserInitialsProps {
     initials: string;
     size: AvatarSize;
+    avatarColor?: AvatarColor | null;
     className?: string;
 }
 
@@ -14,9 +17,14 @@ const sizeClasses: Record<AvatarSize, string> = {
     xl: 'h-8 w-8 text-[11px]',
 };
 
-const UserInitials = ({ initials, size = 'sm', className = '' }: UserInitialsProps) => (
+const UserInitials = ({
+    initials,
+    size = 'sm',
+    avatarColor,
+    className = '',
+}: UserInitialsProps) => (
     <div
-        className={`flex shrink-0 items-center justify-center rounded-full bg-gray-200 font-semibold text-gray-800 text-center ${sizeClasses[size]} ${className}`}
+        className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-center ${sizeClasses[size]} ${getAvatarColorClasses(avatarColor)} ${className}`}
     >
         {initials}
     </div>

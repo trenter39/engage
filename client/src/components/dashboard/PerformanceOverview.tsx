@@ -86,7 +86,11 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
                     onClick={() => handleItemClick(item)}
                     className="w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors"
                 >
-                    <UserInitials initials={getInitials(user.name)} size="xl" />
+                    <UserInitials
+                        initials={getInitials(user.name)}
+                        size="xl"
+                        avatarColor={user.avatarColor}
+                    />
                     <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-gray-900 truncate">
                             {user.name}

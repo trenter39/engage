@@ -1,5 +1,7 @@
 // Shared types
 
+import type { AvatarColor } from '../../constants/avatarColors';
+
 export type DashboardGroupMode = 'day' | 'week' | 'month';
 
 type PresetDateRange =
@@ -22,6 +24,7 @@ export type DashboardDateRange = PresetDateRange | CustomDateRange;
 export interface UserMetric {
     userId: number;
     name: string;
+    avatarColor: AvatarColor;
     tasksCreated: number;
     tasksCompleted: number;
     avgCycleHours: number;
