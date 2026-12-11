@@ -1763,6 +1763,10 @@ components:
               type: number
             avgLeadHours:
               type: number
+            cycleTimeSampleCount:
+              type: integer
+            leadTimeSampleCount:
+              type: integer
             commentsCount:
               type: integer
             eventsCount:
@@ -1797,6 +1801,10 @@ components:
                 type: number
               avgCycleHours:
                 type: number
+              cycleTimeSampleCount:
+                type: integer
+              leadTimeSampleCount:
+                type: integer
               commentsCount:
                 type: integer
               eventsCount:
@@ -1818,6 +1826,10 @@ components:
                 type: number
               avgLeadHours:
                 type: number
+              cycleTimeSampleCount:
+                type: integer
+              leadTimeSampleCount:
+                type: integer
               commentsCount:
                 type: integer
               eventsCount:

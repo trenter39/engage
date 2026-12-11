@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, CircleUserRound, MoreHorizontal } from 'lucide-react';
+import { Calendar, CalendarX2, CircleUserRound, MoreHorizontal } from 'lucide-react';
 
 import { StatusDropdown } from './dropdowns/StatusDropdown';
 import { PriorityDropdown } from './dropdowns/PriorityDropdown';
@@ -15,6 +15,7 @@ import UserInitials from './UserInitials';
 import { useTaskActions } from '../hooks/useTaskActions';
 
 import { getInitials } from '../utils/nameUtils';
+import { getDaysOverdue } from '../utils/dueDate';
 import type { Task, WorkspaceAssignee } from '../types/domain';
 
 type TaskRowProps = {
@@ -63,6 +64,7 @@ export const TaskRow = ({
         onDeleted,
     });
 
+    const daysOverdue = getDaysOverdue(task.dueDate);
     const StatusIcon = statusOption.icon;
 
     return (
@@ -164,11 +166,19 @@ export const TaskRow = ({
                                     disabled={isUpdatingField}
                                     onClick={(event) => event.stopPropagation()}
                                     title={task.dueDate ? `Due ${task.dueDate}` : 'No due date'}
-                                    className="hidden lg:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+                                    className={`hidden lg:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium transition-colors hover:cursor-pointer hover:border-gray-300 hover:bg-gray-50 disabled:opacity-50 ${
+                                        daysOverdue ? 'text-red-600' : 'text-gray-700'
+                                    }`}
                                 >
-                                    <Calendar size={13} className="text-gray-500" />
+                                    {daysOverdue ? (
+                                        <CalendarX2 size={13} className="text-red-600" />
+                                    ) : (
+                                        <Calendar size={13} className="text-gray-500" />
+                                    )}
                                     <span className="max-w-28 truncate">
-                                        {task.dueDate
+                                        {daysOverdue
+                                            ? `${daysOverdue}d overdue`
+                                            : task.dueDate
                                             ? new Date(task.dueDate).toLocaleDateString('en-US', {
                                                   month: 'short',
                                                   day: '2-digit',

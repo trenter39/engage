@@ -101,7 +101,34 @@ export const WorkspaceTasksPage = () => {
 
     const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refreshTasks } =
         useWorkspaceStatusTasks(workspaceIdNumber, activeStatus);
+    const otherStatus: WorkspaceTaskStatus = activeStatus === 'open' ? 'overdue' : 'open';
+    const {
+        tasks: otherStatusTasks,
+        isLoading: isOtherStatusLoading,
+        refreshTasks: refreshOtherStatusTasks,
+    } = useWorkspaceStatusTasks(workspaceIdNumber, otherStatus);
     const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
+
+    const refreshAllTasks = useCallback(() => {
+        void refreshTasks();
+        void refreshOtherStatusTasks();
+    }, [refreshOtherStatusTasks, refreshTasks]);
+
+    const handleWorkspaceTaskUpdated = useCallback(
+        (updatedTask: Task) => {
+            handleTaskUpdated(updatedTask);
+            refreshAllTasks();
+        },
+        [handleTaskUpdated, refreshAllTasks]
+    );
+
+    const handleWorkspaceTaskDeleted = useCallback(
+        async (taskId: number) => {
+            await handleTaskDeleted(taskId);
+            await refreshOtherStatusTasks();
+        },
+        [handleTaskDeleted, refreshOtherStatusTasks]
+    );
 
     useEffect(() => {
         setDisplaySettings(readStoredSettings(workspaceId));
@@ -126,12 +153,12 @@ export const WorkspaceTasksPage = () => {
                 return;
             }
 
-            refreshTasks();
+            refreshAllTasks();
         };
 
         window.addEventListener(TASKS_UPDATED_EVENT, handleTasksUpdated);
         return () => window.removeEventListener(TASKS_UPDATED_EVENT, handleTasksUpdated);
-    }, [refreshTasks, workspaceIdNumber]);
+    }, [refreshAllTasks, workspaceIdNumber]);
 
     const filteredByProject = useMemo(() => {
         if (!displaySettings.selectedProjectId) {
@@ -140,6 +167,21 @@ export const WorkspaceTasksPage = () => {
 
         return tasks.filter((task) => task.projectId === displaySettings.selectedProjectId);
     }, [tasks, displaySettings.selectedProjectId]);
+
+    const filteredOtherStatusByProject = useMemo(() => {
+        if (!displaySettings.selectedProjectId) {
+            return otherStatusTasks;
+        }
+
+        return otherStatusTasks.filter(
+            (task) => task.projectId === displaySettings.selectedProjectId
+        );
+    }, [otherStatusTasks, displaySettings.selectedProjectId]);
+
+    const activeStatusCount = isLoading ? null : filteredByProject.length;
+    const otherStatusCount = isOtherStatusLoading ? null : filteredOtherStatusByProject.length;
+    const openTaskCount = activeStatus === 'open' ? activeStatusCount : otherStatusCount;
+    const overdueTaskCount = activeStatus === 'overdue' ? activeStatusCount : otherStatusCount;
 
     const visibleTasks = useMemo(
         () => filterTasksByCompletion(filteredByProject, displaySettings.completedTasks),
@@ -218,14 +260,14 @@ export const WorkspaceTasksPage = () => {
                 );
             } catch {
                 toast.error("Couldn't save changes");
-                refreshTasks();
+                refreshAllTasks();
             }
         },
         [
             displaySettings.groupBy,
             handleTaskUpdated,
             members,
-            refreshTasks,
+            refreshAllTasks,
             tasks,
             workspaceIdNumber,
         ]
@@ -259,7 +301,7 @@ export const WorkspaceTasksPage = () => {
                             <button
                                 type="button"
                                 onClick={() => goToStatus('open')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                className={`relative inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
                                     activeStatus === 'open'
                                         ? 'bg-gray-100 text-black'
                                         : 'text-gray-600 hover:bg-gray-50 hover:text-black'
@@ -267,11 +309,16 @@ export const WorkspaceTasksPage = () => {
                             >
                                 <CircleDot size={15} />
                                 Open
+                                {openTaskCount !== null && (
+                                    <span className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full bg-gray-200 text-xs leading-none text-gray-700 ring-2 ring-white">
+                                        {openTaskCount}
+                                    </span>
+                                )}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => goToStatus('overdue')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                className={`relative inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
                                     activeStatus === 'overdue'
                                         ? 'bg-gray-100 text-black'
                                         : 'text-gray-600 hover:bg-gray-50 hover:text-black'
@@ -279,6 +326,11 @@ export const WorkspaceTasksPage = () => {
                             >
                                 <BadgeAlert size={15} />
                                 Overdue
+                                {overdueTaskCount !== null && (
+                                    <span className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full bg-red-100 text-xs leading-none text-red-700 ring-2 ring-white">
+                                        {overdueTaskCount}
+                                    </span>
+                                )}
                             </button>
                         </div>
 
@@ -323,8 +375,8 @@ export const WorkspaceTasksPage = () => {
                                 sortBy={displaySettings.sortBy}
                                 sortDirection={displaySettings.sortDirection}
                                 onTaskCreated={() => undefined}
-                                onTaskUpdated={handleTaskUpdated}
-                                onTaskDeleted={handleTaskDeleted}
+                                onTaskUpdated={handleWorkspaceTaskUpdated}
+                                onTaskDeleted={handleWorkspaceTaskDeleted}
                                 allowCreateTask={false}
                             />
                         ) : (
@@ -338,8 +390,8 @@ export const WorkspaceTasksPage = () => {
                                 sortBy={displaySettings.sortBy}
                                 sortDirection={displaySettings.sortDirection}
                                 onTaskCreated={() => undefined}
-                                onTaskUpdated={handleTaskUpdated}
-                                onTaskDeleted={handleTaskDeleted}
+                                onTaskUpdated={handleWorkspaceTaskUpdated}
+                                onTaskDeleted={handleWorkspaceTaskDeleted}
                                 onDragEnd={handleBoardDragEnd}
                                 allowCreateTask={false}
                             />

@@ -356,6 +356,11 @@ export const TaskThroughput = ({
                 <BarChart
                     className="h-72 text-sm"
                     data={chart.data}
+                    barCategoryGap={
+                        chart.data.length <= 3
+                            ? `${50 - chart.data.length * 10}%`
+                            : undefined
+                    }
                     index="label"
                     categories={['Created', 'Completed']}
                     colors={['indigo', 'sky']}

@@ -29,6 +29,8 @@ export interface UserMetric {
     tasksCompleted: number;
     avgCycleHours: number;
     avgLeadHours: number;
+    cycleTimeSampleCount: number;
+    leadTimeSampleCount: number;
     commentsCount: number;
     eventsCount: number;
 }
@@ -40,6 +42,8 @@ export interface ProjectMetric {
     tasksCompleted: number;
     avgCycleHours: number;
     avgLeadHours: number;
+    cycleTimeSampleCount: number;
+    leadTimeSampleCount: number;
     commentsCount: number;
     eventsCount: number;
 }

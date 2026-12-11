@@ -18,6 +18,8 @@ export type WorkspaceSummary = {
     overdueTasks: number;
     avgCycleHours: number;
     avgLeadHours: number;
+    cycleTimeSampleCount: number;
+    leadTimeSampleCount: number;
     commentsCount: number;
     eventsCount: number;
 };
@@ -33,6 +35,8 @@ export type ProjectMetrics = {
     overdueTasks: number;
     avgCycleHours: number;
     avgLeadHours: number;
+    cycleTimeSampleCount: number;
+    leadTimeSampleCount: number;
     commentsCount: number;
     eventsCount: number;
 };
@@ -45,6 +49,8 @@ export type UserMetrics = {
     tasksCompleted: number;
     avgCycleHours: number;
     avgLeadHours: number;
+    cycleTimeSampleCount: number;
+    leadTimeSampleCount: number;
     commentsCount: number;
     eventsCount: number;
 };

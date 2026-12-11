@@ -1,6 +1,6 @@
 import { Draggable } from '@hello-pangea/dnd';
 import { useState } from 'react';
-import { CalendarX, CircleUserRound, MoreHorizontal } from 'lucide-react';
+import { Calendar, CalendarX2, CircleUserRound, MoreHorizontal } from 'lucide-react';
 
 import { useTaskActions } from '../hooks/useTaskActions';
 
@@ -14,6 +14,7 @@ import { DeleteTaskModal } from './modals/task/DeleteTaskModal';
 
 import { STATUS_OPTIONS, PRIORITY_OPTIONS } from './modals/task/taskModalOptions';
 import { getInitials } from '../utils/nameUtils';
+import { getDaysOverdue } from '../utils/dueDate';
 
 import { type TaskCardProps } from './types';
 import UserInitials from './UserInitials';
@@ -58,6 +59,7 @@ export const TaskCard = ({
     const priorityOption =
         PRIORITY_OPTIONS.find((opt) => opt.value === task.priority) ?? PRIORITY_OPTIONS[0];
     const StatusIcon = statusOption.icon;
+    const daysOverdue = getDaysOverdue(task.dueDate);
 
     return (
         <>
@@ -193,17 +195,27 @@ export const TaskCard = ({
                                         <button
                                             type="button"
                                             onClick={(event) => event.stopPropagation()}
-                                            className="inline-flex items-center gap-1 font-medium text-[#5B5B5B] hover:text-black hover:cursor-pointer disabled:opacity-50"
+                                            className={`inline-flex items-center gap-1 font-medium hover:cursor-pointer disabled:opacity-50 ${
+                                                daysOverdue
+                                                    ? 'text-red-600 hover:text-red-700'
+                                                    : 'text-[#5B5B5B] hover:text-black'
+                                            }`}
                                         >
+                                            {daysOverdue ? (
+                                                <CalendarX2 size={14} />
+                                            ) : (
+                                                <Calendar size={14} />
+                                            )}
                                             <span>
-                                                {task.dueDate
+                                                {daysOverdue
+                                                    ? `${daysOverdue}d overdue`
+                                                    : task.dueDate
                                                     ? new Date(task.dueDate).toLocaleDateString(
                                                           'en-US',
                                                           { month: 'short', day: '2-digit' }
                                                       )
                                                     : 'No date'}
                                             </span>
-                                            <CalendarX size={14} />
                                         </button>
                                     }
                                     onSelectDate={(dateString) =>

@@ -24,6 +24,9 @@ const getMetricValue = <T extends object>(obj: T | null | undefined, key: string
     return typeof val === 'number' && isFinite(val) ? val : 0;
 };
 
+const hasMetricSamples = (item: UserMetric | ProjectMetric, measure: 'cycle' | 'lead') =>
+    measure === 'cycle' ? item.cycleTimeSampleCount > 0 : item.leadTimeSampleCount > 0;
+
 const PerformanceOverview = ({ workspaceId, data, isLoading, error }: PerformanceOverviewProps) => {
     const [dimension, setDimension] = useState<'assignee' | 'project'>('assignee');
     const [measure, setMeasure] = useState<'cycle' | 'lead'>('cycle');
@@ -36,28 +39,32 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
         if (!data) return [];
         let result;
         if (dimension === 'assignee') {
-            result = data.users.map((d) => ({
-                name: d.name,
-                [chartKey]: getMetricValue(d, chartKey),
-                tasksCreated: d.tasksCreated,
-                tasksCompleted: d.tasksCompleted,
-                commentsCount: d.commentsCount,
-            }));
+            result = data.users
+                .filter((item) => hasMetricSamples(item, measure))
+                .map((d) => ({
+                    name: d.name,
+                    [chartKey]: getMetricValue(d, chartKey),
+                    tasksCreated: d.tasksCreated,
+                    tasksCompleted: d.tasksCompleted,
+                    commentsCount: d.commentsCount,
+                }));
         } else {
-            result = data.projects.map((d) => ({
-                name: d.projectName,
-                [chartKey]: getMetricValue(d, chartKey),
-                tasksCreated: d.tasksCreated,
-                tasksCompleted: d.tasksCompleted,
-                commentsCount: d.commentsCount,
-            }));
+            result = data.projects
+                .filter((item) => hasMetricSamples(item, measure))
+                .map((d) => ({
+                    name: d.projectName,
+                    [chartKey]: getMetricValue(d, chartKey),
+                    tasksCreated: d.tasksCreated,
+                    tasksCompleted: d.tasksCompleted,
+                    commentsCount: d.commentsCount,
+                }));
         }
         return result.sort(
             (a, b) =>
                 (b[chartKey as keyof typeof a] as number) -
                 (a[chartKey as keyof typeof a] as number)
         );
-    }, [data, chartKey, dimension]);
+    }, [data, chartKey, dimension, measure]);
 
     const listItems = useMemo(() => {
         if (!data) return [];
@@ -80,6 +87,8 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
     const renderListItem = (item: UserMetric | ProjectMetric) => {
         if (dimension === 'assignee') {
             const user = item as UserMetric;
+            const hasData = hasMetricSamples(user, measure);
+            const metricValue = measure === 'cycle' ? user.avgCycleHours : user.avgLeadHours;
             return (
                 <button
                     key={user.userId}
@@ -100,16 +109,20 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
                             {user.tasksCompleted}
                         </div>
                     </div>
-                    <div className="text-sm font-semibold text-gray-900 shrink-0">
-                        {measure === 'cycle'
-                            ? user.avgCycleHours.toFixed(1)
-                            : user.avgLeadHours.toFixed(1)}
-                        h
+                    <div
+                        className={`shrink-0 text-sm font-semibold ${
+                            hasData ? 'text-gray-900' : 'text-gray-400'
+                        }`}
+                    >
+                        {hasData ? `${metricValue.toFixed(1)}h` : 'No data'}
                     </div>
                 </button>
             );
         } else {
             const project = item as ProjectMetric;
+            const hasData = hasMetricSamples(project, measure);
+            const metricValue =
+                measure === 'cycle' ? project.avgCycleHours : project.avgLeadHours;
             return (
                 <button
                     key={project.projectId}
@@ -125,11 +138,12 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
                             Comments: {project.commentsCount}
                         </div>
                     </div>
-                    <div className="text-sm font-semibold text-gray-900 shrink-0">
-                        {measure === 'cycle'
-                            ? project.avgCycleHours.toFixed(1)
-                            : project.avgLeadHours.toFixed(1)}
-                        h
+                    <div
+                        className={`shrink-0 text-sm font-semibold ${
+                            hasData ? 'text-gray-900' : 'text-gray-400'
+                        }`}
+                    >
+                        {hasData ? `${metricValue.toFixed(1)}h` : 'No data'}
                     </div>
                 </button>
             );
@@ -223,7 +237,7 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
                     </div>
                 </div>
 
-                <div className="flex mt-6">
+                <div className="flex">
                     {isLoading ? (
                         <div className="text-sm text-gray-500">Loading…</div>
                     ) : error ? (
@@ -232,10 +246,14 @@ const PerformanceOverview = ({ workspaceId, data, isLoading, error }: Performanc
                         <div className="text-sm text-gray-500">No data</div>
                     ) : (
                         <BarChart
-                            className="h-72 text-sm truncate"
+                            className="h-72 text-sm truncate mt-6"
                             data={chartData}
                             tickGap={0}
-                            barCategoryGap="25%"
+                            barCategoryGap={
+                                chartData.length <= 3
+                                    ? `${50 - chartData.length * 5}%`
+                                    : '25%'
+                            }
                             index="name"
                             categories={[chartKey]}
                             colors={['sky']}

@@ -14,11 +14,13 @@ export const useUserTasks = (
 ) => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     const isViewingAnotherMember = typeof targetUserId === 'number' && !Number.isNaN(targetUserId);
 
     const fetchTasks = useCallback(async () => {
         setIsLoading(true);
+        setError(null);
         try {
             const endpoint = isViewingAnotherMember
                 ? `/workspaces/${workspaceId}/members/${targetUserId}/tasks`
@@ -36,6 +38,7 @@ export const useUserTasks = (
                 ? error?.response?.data?.error || 'Failed to load tasks'
                 : 'Failed to load tasks';
             toast.error(message);
+            setError(message);
             setTasks([]);
         } finally {
             setIsLoading(false);
@@ -64,6 +67,7 @@ export const useUserTasks = (
     return {
         tasks,
         isLoading,
+        error,
         handleTaskUpdated,
         handleTaskDeleted,
         handleTaskCreated,

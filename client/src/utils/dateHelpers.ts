@@ -7,6 +7,52 @@ export function getDateString(date: Date): string {
     return `${year}-${month}-${day}`;
 }
 
+export function getPreviousDateRange(range: { start: string; end: string }) {
+    const parseUtcDate = (dateString: string) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+        if (!match) return null;
+
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const parsed = new Date(0);
+        parsed.setUTCHours(0, 0, 0, 0);
+        parsed.setUTCFullYear(year, month - 1, day);
+        const timestamp = parsed.getTime();
+
+        if (
+            parsed.getUTCFullYear() !== year ||
+            parsed.getUTCMonth() !== month - 1 ||
+            parsed.getUTCDate() !== day
+        ) {
+            return null;
+        }
+
+        return timestamp;
+    };
+
+    const start = parseUtcDate(range.start);
+    const end = parseUtcDate(range.end);
+    if (start === null || end === null || end < start) return null;
+
+    const millisecondsPerDay = 24 * 60 * 60 * 1000;
+    const rangeDays = Math.floor((end - start) / millisecondsPerDay) + 1;
+    const previousEnd = start - millisecondsPerDay;
+    const previousStart = previousEnd - (rangeDays - 1) * millisecondsPerDay;
+    const formatUtcDate = (timestamp: number) => {
+        const date = new Date(timestamp);
+        const year = String(date.getUTCFullYear()).padStart(4, '0');
+        const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(date.getUTCDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    return {
+        start: formatUtcDate(previousStart),
+        end: formatUtcDate(previousEnd),
+    };
+}
+
 // Input: '2026-05-08'
 // Output: 'Fri, May 8'
 export function formatDateDisplay(dateString: string): string {

@@ -16,12 +16,16 @@ import { DatePickerModal } from '../components/modals/task/DatePickerModal';
 import useWorkspaceMetrics from '../hooks/useWorkspaceMetrics';
 import useWorkspaceThroughputTasks from '../hooks/useWorkspaceThroughputTasks';
 
-import { formatDateShort, getDateString } from '../utils/dateHelpers';
+import {
+    formatDateShort,
+    getDateString,
+    getPreviousDateRange,
+} from '../utils/dateHelpers';
 
 import { dashboardLoader } from './loaders/DashboardPage.loader';
 
 type TimeframeValue = 'current' | 'last' | 'custom';
-type UnitValue = 'day' | 'week' | 'month' | 'year';
+type UnitValue = 'week' | 'month' | 'year';
 type DatePickerMode = 'from' | 'to' | null;
 
 const DEFAULT_TIMEFRAME: TimeframeValue = 'current';
@@ -34,14 +38,12 @@ const TIMEFRAME_LABELS: Record<TimeframeValue, string> = {
 };
 
 const UNIT_LABELS: Record<UnitValue, string> = {
-    day: 'Day',
     week: 'Week',
     month: 'Month',
     year: 'Year',
 };
 
 const UNIT_TO_GROUP_BY: Record<UnitValue, 'day' | 'week' | 'month'> = {
-    day: 'day',
     week: 'day',
     month: 'week',
     year: 'month',
@@ -70,7 +72,6 @@ const getDateRangeForSelection = (
     customEnd: string
 ): { start: string; end: string; groupBy: 'day' | 'week' | 'month' } | null => {
     const today = startOfDay(new Date());
-    const todayString = getDateString(today);
 
     if (timeframe === 'custom') {
         if (!customStart || !customEnd) {
@@ -87,22 +88,14 @@ const getDateRangeForSelection = (
         };
     }
 
-    if (unit === 'day') {
-        const day =
-            timeframe === 'current'
-                ? todayString
-                : getDateString(
-                      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-                  );
-        return { start: day, end: day, groupBy: UNIT_TO_GROUP_BY[unit] };
-    }
-
     if (unit === 'week') {
         const currentWeekStart = getStartOfWeekMonday(today);
         if (timeframe === 'current') {
+            const currentWeekEnd = new Date(currentWeekStart);
+            currentWeekEnd.setDate(currentWeekEnd.getDate() + 6);
             return {
                 start: getDateString(currentWeekStart),
-                end: todayString,
+                end: getDateString(currentWeekEnd),
                 groupBy: UNIT_TO_GROUP_BY[unit],
             };
         }
@@ -122,7 +115,7 @@ const getDateRangeForSelection = (
         if (timeframe === 'current') {
             return {
                 start: getDateString(new Date(today.getFullYear(), today.getMonth(), 1)),
-                end: todayString,
+                end: getDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0)),
                 groupBy: UNIT_TO_GROUP_BY[unit],
             };
         }
@@ -137,7 +130,7 @@ const getDateRangeForSelection = (
     if (timeframe === 'current') {
         return {
             start: getDateString(new Date(today.getFullYear(), 0, 1)),
-            end: todayString,
+            end: getDateString(new Date(today.getFullYear(), 11, 31)),
             groupBy: UNIT_TO_GROUP_BY[unit],
         };
     }
@@ -263,6 +256,21 @@ export const DashboardPage = () => {
         };
     }, [activeGroupBy, activeRange]);
 
+    const previousRange = useMemo(
+        () => (activeRange ? getPreviousDateRange(activeRange) : null),
+        [activeRange]
+    );
+
+    const previousOpts = useMemo(() => {
+        if (!previousRange) return undefined;
+
+        return {
+            groupBy: activeGroupBy,
+            start: new Date(`${previousRange.start}T00:00:00`).toISOString(),
+            end: endOfDayIso(previousRange.end),
+        };
+    }, [activeGroupBy, previousRange]);
+
     const currentRangeLabel = useMemo(
         () => getRangeSummary(timeframe, unit, customStart, customEnd),
         [timeframe, unit, customStart, customEnd]
@@ -285,6 +293,21 @@ export const DashboardPage = () => {
     };
 
     const { data, isLoading, error } = useWorkspaceMetrics(numericWorkspaceId, opts);
+    const {
+        data: previousData,
+        isLoading: isPreviousLoading,
+        error: previousError,
+    } = useWorkspaceMetrics(activeRange ? numericWorkspaceId : null, previousOpts);
+    const previousSummary =
+        previousData &&
+        previousOpts &&
+        previousData.window.start === previousOpts.start &&
+        previousData.window.end === previousOpts.end
+            ? previousData.summary
+            : null;
+    const isComparisonLoading = Boolean(
+        activeRange && (isPreviousLoading || (!previousSummary && !previousError))
+    );
 
     const metrics = data ?? loaderData?.metrics;
     const projects = metrics?.projects ?? [];
@@ -459,7 +482,6 @@ export const DashboardPage = () => {
                                                             >
                                                                 {(
                                                                     [
-                                                                        'day',
                                                                         'week',
                                                                         'month',
                                                                         'year',
@@ -563,10 +585,9 @@ export const DashboardPage = () => {
                         />
 
                         <OverviewCards
-                            tasksCreated={metrics.summary.tasksCreated}
-                            tasksCompleted={metrics.summary.tasksCompleted}
-                            avgLeadHours={metrics.summary.avgLeadHours}
-                            avgCycleHours={metrics.summary.avgCycleHours}
+                            summary={metrics.summary}
+                            previousSummary={previousSummary}
+                            isComparisonLoading={isComparisonLoading}
                         />
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

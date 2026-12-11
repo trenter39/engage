@@ -1184,6 +1184,15 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "avgCycleHours",
                     (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.startedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "cycleTimeSampleCount",
+                    (
                         select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.createdAt})) / 3600.0), 0)::float
                         from ${tasks}
                         where ${tasks.workspaceId} = ${workspaceId}
@@ -1191,6 +1200,15 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.resolvedAt} >= ${startDateParam}
                           and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "avgLeadHours",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.createdAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "leadTimeSampleCount",
                     (
                         select count(*)::int
                         from ${comments}
@@ -1256,6 +1274,18 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.resolvedAt} >= ${startDateParam}
                           and ${tasks.resolvedAt} <= ${endDateParam}
                     )::int as "tasksCompleted",
+                    count(${tasks.id}) filter (
+                        where ${tasks.resolvedAt} is not null
+                          and ${tasks.startedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    )::int as "cycleTimeSampleCount",
+                    count(${tasks.id}) filter (
+                        where ${tasks.resolvedAt} is not null
+                          and ${tasks.createdAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    )::int as "leadTimeSampleCount",
                     count(${tasks.id}) filter (
                         where ${tasks.resolvedAt} is null
                     )::int as "openTasks",
@@ -1324,6 +1354,26 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                           and ${tasks.resolvedAt} <= ${endDateParam}
                     ) as "tasksCompleted",
                     (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.completedById} = ${users.id}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.startedAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "cycleTimeSampleCount",
+                    (
+                        select count(*)::int
+                        from ${tasks}
+                        where ${tasks.workspaceId} = ${workspaceId}
+                          and ${tasks.completedById} = ${users.id}
+                          and ${tasks.resolvedAt} is not null
+                          and ${tasks.createdAt} is not null
+                          and ${tasks.resolvedAt} >= ${startDateParam}
+                          and ${tasks.resolvedAt} <= ${endDateParam}
+                    ) as "leadTimeSampleCount",
+                    (
                         select coalesce(avg(extract(epoch from (${tasks.resolvedAt} - ${tasks.startedAt})) / 3600.0), 0)::float
                         from ${tasks}
                         where ${tasks.workspaceId} = ${workspaceId}
@@ -1377,6 +1427,8 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
             overdueTasks: toNumber(summary?.overdueTasks),
             avgCycleHours: toMetricOneDecimal(summary?.avgCycleHours),
             avgLeadHours: toMetricOneDecimal(summary?.avgLeadHours),
+            cycleTimeSampleCount: toNumber(summary?.cycleTimeSampleCount),
+            leadTimeSampleCount: toNumber(summary?.leadTimeSampleCount),
             commentsCount: toNumber(summary?.commentsCount),
             eventsCount: toNumber(summary?.eventsCount),
         };
@@ -1412,6 +1464,8 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                     overdueTasks: toNumber(data.overdueTasks),
                     avgLeadHours: toMetricOneDecimal(data.avgLeadHours),
                     avgCycleHours: toMetricOneDecimal(data.avgCycleHours),
+                    cycleTimeSampleCount: toNumber(data.cycleTimeSampleCount),
+                    leadTimeSampleCount: toNumber(data.leadTimeSampleCount),
                     commentsCount: toNumber(data.commentsCount),
                     eventsCount: toNumber(data.eventsCount),
                 };
@@ -1425,6 +1479,8 @@ export const getWorkspaceMetrics = async (req: AuthRequest, res: Response): Prom
                     tasksCompleted: toNumber(data.tasksCompleted),
                     avgCycleHours: toMetricOneDecimal(data.avgCycleHours),
                     avgLeadHours: toMetricOneDecimal(data.avgLeadHours),
+                    cycleTimeSampleCount: toNumber(data.cycleTimeSampleCount),
+                    leadTimeSampleCount: toNumber(data.leadTimeSampleCount),
                     commentsCount: toNumber(data.commentsCount),
                     eventsCount: toNumber(data.eventsCount),
                 };

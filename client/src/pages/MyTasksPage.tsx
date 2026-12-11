@@ -87,11 +87,56 @@ export const MyTasksPage = () => {
         readStoredSettings(workspaceId)
     );
 
-    const { tasks, isLoading, handleTaskUpdated, handleTaskDeleted, refetchTasks } = useUserTasks(
-        workspaceIdNumber,
-        currentTab
-    );
+    const {
+        tasks: assignedTasks,
+        isLoading: isAssignedLoading,
+        error: assignedError,
+        handleTaskUpdated: handleAssignedTaskUpdated,
+        handleTaskDeleted: handleAssignedTaskDeleted,
+        refetchTasks: refetchAssignedTasks,
+    } = useUserTasks(workspaceIdNumber, 'assigned');
+    const {
+        tasks: createdTasks,
+        isLoading: isCreatedLoading,
+        error: createdError,
+        handleTaskUpdated: handleCreatedTaskUpdated,
+        handleTaskDeleted: handleCreatedTaskDeleted,
+        refetchTasks: refetchCreatedTasks,
+    } = useUserTasks(workspaceIdNumber, 'created');
+    const tasks = currentTab === 'assigned' ? assignedTasks : createdTasks;
+    const otherTasks = currentTab === 'assigned' ? createdTasks : assignedTasks;
+    const isLoading = currentTab === 'assigned' ? isAssignedLoading : isCreatedLoading;
+    const isOtherLoading = currentTab === 'assigned' ? isCreatedLoading : isAssignedLoading;
+    const error = currentTab === 'assigned' ? assignedError : createdError;
+    const otherError = currentTab === 'assigned' ? createdError : assignedError;
+    const handleTaskUpdated =
+        currentTab === 'assigned' ? handleAssignedTaskUpdated : handleCreatedTaskUpdated;
+    const handleTaskDeleted =
+        currentTab === 'assigned' ? handleAssignedTaskDeleted : handleCreatedTaskDeleted;
+    const refetchOtherTasks =
+        currentTab === 'assigned' ? refetchCreatedTasks : refetchAssignedTasks;
     const { members, isLoading: isMembersLoading } = useWorkspaceMembers(workspaceIdNumber);
+
+    const refreshAllTasks = useCallback(() => {
+        void refetchAssignedTasks();
+        void refetchCreatedTasks();
+    }, [refetchAssignedTasks, refetchCreatedTasks]);
+
+    const handleWorkspaceTaskUpdated = useCallback(
+        (updatedTask: Task) => {
+            handleTaskUpdated(updatedTask);
+            refreshAllTasks();
+        },
+        [handleTaskUpdated, refreshAllTasks]
+    );
+
+    const handleWorkspaceTaskDeleted = useCallback(
+        async (taskId: number) => {
+            await handleTaskDeleted(taskId);
+            await refetchOtherTasks();
+        },
+        [handleTaskDeleted, refetchOtherTasks]
+    );
 
     // Save display settings to localStorage
     useEffect(() => {
@@ -100,6 +145,22 @@ export const MyTasksPage = () => {
             JSON.stringify(displaySettings)
         );
     }, [workspaceId, displaySettings]);
+
+    useEffect(() => {
+        const handleTasksUpdated = (event: Event) => {
+            const customEvent = event as CustomEvent<{ workspaceId?: number }>;
+            const updatedWorkspaceId = customEvent.detail?.workspaceId;
+
+            if (updatedWorkspaceId && updatedWorkspaceId !== workspaceIdNumber) {
+                return;
+            }
+
+            refreshAllTasks();
+        };
+
+        window.addEventListener(TASKS_UPDATED_EVENT, handleTasksUpdated);
+        return () => window.removeEventListener(TASKS_UPDATED_EVENT, handleTasksUpdated);
+    }, [refreshAllTasks, workspaceIdNumber]);
 
     // Filter tasks by project if selected
     const filteredByProject = useMemo(() => {
@@ -114,6 +175,24 @@ export const MyTasksPage = () => {
         () => filterTasksByCompletion(filteredByProject, displaySettings.completedTasks),
         [filteredByProject, displaySettings.completedTasks]
     );
+
+    const filteredOtherTasks = useMemo(() => {
+        if (!displaySettings.selectedProjectId) {
+            return otherTasks;
+        }
+
+        return otherTasks.filter((task) => task.projectId === displaySettings.selectedProjectId);
+    }, [otherTasks, displaySettings.selectedProjectId]);
+
+    const visibleOtherTasks = useMemo(
+        () => filterTasksByCompletion(filteredOtherTasks, displaySettings.completedTasks),
+        [filteredOtherTasks, displaySettings.completedTasks]
+    );
+
+    const currentTabCount = isLoading || error ? null : visibleTasks.length;
+    const otherTabCount = isOtherLoading || otherError ? null : visibleOtherTasks.length;
+    const assignedCount = currentTab === 'assigned' ? currentTabCount : otherTabCount;
+    const createdCount = currentTab === 'created' ? currentTabCount : otherTabCount;
 
     const handleDisplaySettingsChange = useCallback((newSettings: DisplaySettings) => {
         setDisplaySettings(newSettings);
@@ -193,10 +272,17 @@ export const MyTasksPage = () => {
                     ? error?.response?.data?.error || "Couldn't save any changes"
                     : "Couldn't save any changes";
                 toast.error(message);
-                refetchTasks();
+                refreshAllTasks();
             }
         },
-        [displaySettings.groupBy, handleTaskUpdated, tasks, members, refetchTasks]
+        [
+            displaySettings.groupBy,
+            handleTaskUpdated,
+            tasks,
+            members,
+            refreshAllTasks,
+            workspaceIdNumber,
+        ]
     );
 
     return (
@@ -224,24 +310,34 @@ export const MyTasksPage = () => {
                             <button
                                 type="button"
                                 onClick={() => setCurrentTab('assigned')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                className={`relative inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
                                     currentTab === 'assigned'
                                         ? 'bg-gray-100 text-black'
                                         : 'text-gray-600 hover:bg-gray-50 hover:text-black'
                                 }`}
                             >
                                 Assigned
+                                {assignedCount !== null && (
+                                    <span className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full bg-gray-200 text-xs leading-none text-gray-700 ring-2 ring-white">
+                                        {assignedCount}
+                                    </span>
+                                )}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setCurrentTab('created')}
-                                className={`inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
+                                className={`relative inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold transition-colors hover:cursor-pointer ${
                                     currentTab === 'created'
                                         ? 'bg-gray-100 text-black'
                                         : 'text-gray-600 hover:bg-gray-50 hover:text-black'
                                 }`}
                             >
                                 Created
+                                {createdCount !== null && (
+                                    <span className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full bg-gray-200 text-xs leading-none text-gray-700 ring-2 ring-white">
+                                        {createdCount}
+                                    </span>
+                                )}
                             </button>
                         </div>
 
@@ -289,8 +385,8 @@ export const MyTasksPage = () => {
                                 sortBy={displaySettings.sortBy}
                                 sortDirection={displaySettings.sortDirection}
                                 onTaskCreated={() => undefined}
-                                onTaskUpdated={handleTaskUpdated}
-                                onTaskDeleted={handleTaskDeleted}
+                                onTaskUpdated={handleWorkspaceTaskUpdated}
+                                onTaskDeleted={handleWorkspaceTaskDeleted}
                                 allowCreateTask={false}
                             />
                         ) : (
@@ -304,8 +400,8 @@ export const MyTasksPage = () => {
                                 sortBy={displaySettings.sortBy}
                                 sortDirection={displaySettings.sortDirection}
                                 onTaskCreated={() => undefined}
-                                onTaskUpdated={handleTaskUpdated}
-                                onTaskDeleted={handleTaskDeleted}
+                                onTaskUpdated={handleWorkspaceTaskUpdated}
+                                onTaskDeleted={handleWorkspaceTaskDeleted}
                                 onDragEnd={handleBoardDragEnd}
                                 allowCreateTask={false}
                             />
